@@ -1,0 +1,7 @@
+{
+  "metrics": [
+    {"timestamp": "2026-12-20T13:00:00Z", "name": "gcs_429_rate", "value": 0.0},
+    {"timestamp": "2026-12-20T13:12:00Z", "name": "gcs_429_rate", "value": 0.42},
+    {"timestamp": "2026-12-20T13:12:00Z", "name": "pipeline_failure_count", "value": 1}
+  ]
+}

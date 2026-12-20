@@ -1,0 +1,7 @@
+{
+  "metrics": [
+    {"timestamp": "2026-12-20T12:00:00Z", "name": "transform_failure_count", "value": 0},
+    {"timestamp": "2026-12-20T12:18:00Z", "name": "transform_failure_count", "value": 1},
+    {"timestamp": "2026-12-20T12:18:00Z", "name": "output_row_count", "value": 0}
+  ]
+}

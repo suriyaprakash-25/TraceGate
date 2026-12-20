@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-20T14:18:00Z","level":"WARN","component":"parcel_sla_aggregator","message":"High null ratio detected in delivery_timestamp column (38.0% vs 0.2% baseline)"}
+{"timestamp":"2026-12-20T14:20:00Z","level":"ERROR","component":"parcel_sla_aggregator","message":"Data quality threshold breached: null_rate exceeded 0.05 limit on partition 2026-12-20"}

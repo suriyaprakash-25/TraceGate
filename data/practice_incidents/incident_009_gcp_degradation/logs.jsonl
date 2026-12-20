@@ -1,0 +1,3 @@
+{"timestamp":"2026-12-20T13:10:00Z","level":"WARN","component":"shipment_ingest_worker","message":"Cloud Storage API returned HTTP 429 quota exceeded for write requests in us-central1"}
+{"timestamp":"2026-12-20T13:11:30Z","level":"ERROR","component":"shipment_ingest_worker","message":"Upload retry budget exhausted against cloud_storage_api (HTTP 503 service unavailable)"}
+{"timestamp":"2026-12-20T13:12:00Z","level":"ERROR","component":"shipment_ingest_worker","message":"Batch ingest aborted after 3 consecutive cloud storage errors"}

@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-20T13:44:50Z","level":"ERROR","component":"analytics_export_job","message":"HTTP 403 ACCESS_DENIED: service account lacking storage.objects.create permission on target bucket"}
+{"timestamp":"2026-12-20T13:45:00Z","level":"ERROR","component":"analytics_export_job","message":"Export job failed during authentication/authorization check; owner contact secops-bot@example.com"}

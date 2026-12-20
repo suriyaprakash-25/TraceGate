@@ -1,0 +1,14 @@
+{
+  "changes": [
+    {
+      "change_id": "CHG-409",
+      "change_type": "iam_policy_update",
+      "component": "analytics_export_job",
+      "previous_version": "iam-v12",
+      "version": "iam-v13",
+      "timestamp": "2026-12-20T13:36:00Z",
+      "author": "iam-automation@example.com",
+      "summary": "Tightened bucket IAM binding and removed legacy writer role"
+    }
+  ]
+}

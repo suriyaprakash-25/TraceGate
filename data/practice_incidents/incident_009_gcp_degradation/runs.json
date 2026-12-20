@@ -1,0 +1,11 @@
+{
+  "runs": [
+    {
+      "run_id": "RUN-901",
+      "component": "shipment_ingest_worker",
+      "started_at": "2026-12-20T13:08:00Z",
+      "ended_at": "2026-12-20T13:12:00Z",
+      "status": "FAILED"
+    }
+  ]
+}

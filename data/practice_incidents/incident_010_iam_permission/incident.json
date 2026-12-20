@@ -1,0 +1,22 @@
+{
+  "incident_id": "INC-010",
+  "synthetic_data": true,
+  "signal": {
+    "name": "export_permission_denied",
+    "source": "airflow_alert",
+    "timestamp": "2026-12-20T13:45:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "analytics_export_job",
+    "environment": "staging",
+    "business_impact": "stale_executive_dashboard"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json",
+    "changes": "changes.json",
+    "configuration": "config.json"
+  }
+}

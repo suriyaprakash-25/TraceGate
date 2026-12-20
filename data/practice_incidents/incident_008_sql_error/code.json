@@ -1,0 +1,13 @@
+{
+  "files": [
+    {
+      "repository": "data-transforms",
+      "path": "sql/revenue_agg.sql",
+      "component": "billing_revenue_transform",
+      "commit": "a1b2c3d4e5f67890",
+      "timestamp": "2026-12-20T12:05:00Z",
+      "note": "Changed SAFE_CAST(unit_price AS NUMERIC) to strict CAST(unit_price AS NUMERIC)",
+      "snippet": "SELECT invoice_id, CAST(unit_price AS NUMERIC) AS amount FROM raw_invoices WHERE status = 'SETTLED';"
+    }
+  ]
+}

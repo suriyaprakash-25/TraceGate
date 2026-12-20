@@ -1,0 +1,11 @@
+{
+  "runs": [
+    {
+      "run_id": "RUN-1001",
+      "component": "analytics_export_job",
+      "started_at": "2026-12-20T13:44:00Z",
+      "ended_at": "2026-12-20T13:45:00Z",
+      "status": "FAILED"
+    }
+  ]
+}

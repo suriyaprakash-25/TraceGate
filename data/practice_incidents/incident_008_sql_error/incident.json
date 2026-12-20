@@ -1,0 +1,23 @@
+{
+  "incident_id": "INC-008",
+  "synthetic_data": true,
+  "signal": {
+    "name": "sql_transform_failed",
+    "source": "scheduler_monitor",
+    "timestamp": "2026-12-20T12:18:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "billing_revenue_transform",
+    "environment": "staging",
+    "business_impact": "delayed_finance_reporting"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json",
+    "changes": "changes.json",
+    "code": "code.json",
+    "past_incidents": "past_incidents.json"
+  }
+}

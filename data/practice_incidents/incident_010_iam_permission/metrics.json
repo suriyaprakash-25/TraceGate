@@ -1,0 +1,6 @@
+{
+  "metrics": [
+    {"timestamp": "2026-12-20T13:30:00Z", "name": "auth_failure_count", "value": 0},
+    {"timestamp": "2026-12-20T13:45:00Z", "name": "auth_failure_count", "value": 3}
+  ]
+}

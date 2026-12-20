@@ -1,0 +1,22 @@
+{
+  "incident_id": "INC-009",
+  "synthetic_data": true,
+  "signal": {
+    "name": "gcp_storage_quota_exceeded",
+    "source": "cloud_monitoring",
+    "timestamp": "2026-12-20T13:12:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "shipment_ingest_worker",
+    "environment": "staging",
+    "business_impact": "delayed_tracking_updates"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json",
+    "configuration": "config.json",
+    "dependencies": "dependencies.json"
+  }
+}

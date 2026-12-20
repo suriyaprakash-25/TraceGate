@@ -1,0 +1,18 @@
+{
+  "dependencies": [
+    {
+      "name": "carrier_scan_feed",
+      "direction": "upstream",
+      "status": "DEGRADED",
+      "timestamp": "2026-12-20T14:10:00Z",
+      "latency_ms": 540
+    },
+    {
+      "name": "sla_reporting_mart",
+      "direction": "downstream",
+      "status": "HEALTHY",
+      "timestamp": "2026-12-20T14:20:05Z",
+      "latency_ms": 22
+    }
+  ]
+}

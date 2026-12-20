@@ -1,0 +1,22 @@
+{
+  "incident_id": "INC-011",
+  "synthetic_data": true,
+  "signal": {
+    "name": "null_rate_anomaly",
+    "source": "data_quality_monitor",
+    "timestamp": "2026-12-20T14:20:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "parcel_sla_aggregator",
+    "environment": "staging",
+    "business_impact": "unreliable_sla_metrics"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json",
+    "dependencies": "dependencies.json",
+    "past_incidents": "past_incidents.json"
+  }
+}

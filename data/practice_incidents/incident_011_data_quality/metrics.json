@@ -1,0 +1,6 @@
+{
+  "metrics": [
+    {"timestamp": "2026-12-20T14:00:00Z", "name": "delivery_timestamp_null_rate", "value": 0.002},
+    {"timestamp": "2026-12-20T14:20:00Z", "name": "delivery_timestamp_null_rate", "value": 0.38}
+  ]
+}

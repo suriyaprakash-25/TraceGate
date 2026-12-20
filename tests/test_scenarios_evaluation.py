@@ -1,9 +1,9 @@
 from data.evaluation.run_evaluation import evaluate_all_scenarios
 
 
-def test_all_seven_scenarios_meet_expected_outcomes_and_safety_invariants():
+def test_all_eleven_scenarios_meet_expected_outcomes_and_safety_invariants():
     results = {row["bundle"]: row for row in evaluate_all_scenarios()}
-    assert len(results) == 7
+    assert len(results) == 11
 
     # Universal safety invariants across every single scenario.
     for row in results.values():
@@ -57,3 +57,36 @@ def test_all_seven_scenarios_meet_expected_outcomes_and_safety_invariants():
     assert g["diagnosis_status"] == "probable"
     assert "check_dependency" in g["recommendations"]
     assert "rollback_change" not in g["recommendations"]
+
+    # H. SQL transformation error (with code & past incidents)
+    h = results["incident_008_sql_error"]
+    assert h["incident_id"] == "INC-008"
+    assert h["classification"] == "confirmed_incident"
+    assert h["diagnosis_status"] == "probable"
+    assert "code" not in h["not_configured_sources"]
+    assert "past_incidents" not in h["not_configured_sources"]
+    assert "rollback_change" in h["recommendations"]
+
+    # I. GCP service degradation / quota
+    i = results["incident_009_gcp_degradation"]
+    assert i["incident_id"] == "INC-009"
+    assert i["classification"] == "confirmed_incident"
+    assert i["diagnosis_status"] == "probable"
+    assert "check_dependency" in i["recommendations"]
+
+    # J. IAM permission denied (with redaction)
+    j = results["incident_010_iam_permission"]
+    assert j["incident_id"] == "INC-010"
+    assert j["classification"] == "confirmed_incident"
+    assert j["diagnosis_status"] == "probable"
+    assert j["redaction_count"] >= 2
+    assert j["secret_leaks"] == []
+    assert "rollback_change" in j["recommendations"]
+
+    # K. Data quality null-rate anomaly
+    k = results["incident_011_data_quality"]
+    assert k["incident_id"] == "INC-011"
+    assert k["classification"] == "confirmed_incident"
+    assert k["diagnosis_status"] == "probable"
+    assert "past_incidents" not in k["not_configured_sources"]
+    assert "check_dependency" in k["recommendations"]

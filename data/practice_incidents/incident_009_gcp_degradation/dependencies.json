@@ -1,0 +1,18 @@
+{
+  "dependencies": [
+    {
+      "name": "cloud_storage_api",
+      "direction": "upstream",
+      "status": "DEGRADED",
+      "timestamp": "2026-12-20T13:09:45Z",
+      "latency_ms": 2480
+    },
+    {
+      "name": "tracking_events_table",
+      "direction": "downstream",
+      "status": "DEGRADED",
+      "timestamp": "2026-12-20T13:12:05Z",
+      "latency_ms": 910
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "component": "analytics_export_job",
+  "version": "2.0.3",
+  "environment": "staging",
+  "timestamp": "2026-12-20T13:36:00Z",
+  "settings": {
+    "target_bucket": "synthetic-analytics-exports",
+    "service_account": "export-runner-sa",
+    "api_token": "SYNTHETIC_TOKEN_SHOULD_BE_REDACTED_12345"
+  }
+}

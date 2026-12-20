@@ -1,0 +1,12 @@
+{
+  "incidents": [
+    {
+      "incident_id": "HIST-078",
+      "component": "parcel_sla_aggregator",
+      "failure_domain": "data_quality",
+      "timestamp": "2026-11-18T16:40:00Z",
+      "summary": "Unexpected null delivery_timestamp values arrived from carrier_scan_feed causing SLA null_rate anomaly",
+      "resolution_note": "Quarantined affected partition and requested upstream feed backfill after manual verification"
+    }
+  ]
+}

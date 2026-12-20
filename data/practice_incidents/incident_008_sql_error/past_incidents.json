@@ -1,0 +1,12 @@
+{
+  "incidents": [
+    {
+      "incident_id": "HIST-042",
+      "component": "billing_revenue_transform",
+      "failure_domain": "sql_or_transformation",
+      "timestamp": "2026-11-04T09:10:00Z",
+      "summary": "SQL transform failed after strict CAST encountered non-numeric sentinel values in unit_price",
+      "resolution_note": "Restored SAFE_CAST and added upstream non-numeric data check after engineer review"
+    }
+  ]
+}
