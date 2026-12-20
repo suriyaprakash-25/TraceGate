@@ -1,0 +1,703 @@
+"""Semantic Light & Dark mode design tokens and CSS for TraceGate."""
+
+_LIGHT_TOKENS = """
+--tg-bg: #f6f7f9;
+--tg-surface: #ffffff;
+--tg-surface-subtle: #f1f3f6;
+--tg-surface-hover: #eaedf2;
+--tg-border: #e1e5ec;
+--tg-border-strong: #cbd2de;
+--tg-text: #101828;
+--tg-text-secondary: #475467;
+--tg-text-muted: #667085;
+--tg-accent: #1d4ed8;
+--tg-accent-hover: #1e40af;
+--tg-accent-soft: #eff6ff;
+--tg-accent-text: #1d4ed8;
+--tg-danger: #b42318;
+--tg-danger-soft: #fef3f2;
+--tg-danger-border: #fecdca;
+--tg-warn: #b54708;
+--tg-warn-soft: #fffaeb;
+--tg-warn-border: #fedf89;
+--tg-ok: #067647;
+--tg-ok-soft: #ecfdf3;
+--tg-ok-border: #abefc6;
+--tg-neutral-soft: #f2f4f7;
+--tg-neutral-border: #d0d5dd;
+--tg-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+--tg-shadow-md: 0 4px 14px rgba(16, 24, 40, 0.06);
+--tg-code-bg: #f4f6f9;
+"""
+
+_DARK_TOKENS = """
+--tg-bg: #0b0f17;
+--tg-surface: #121826;
+--tg-surface-subtle: #182032;
+--tg-surface-hover: #1f2940;
+--tg-border: #243044;
+--tg-border-strong: #33415a;
+--tg-text: #e8edf5;
+--tg-text-secondary: #aeb8c9;
+--tg-text-muted: #7f8ca3;
+--tg-accent: #3b82f6;
+--tg-accent-hover: #60a5fa;
+--tg-accent-soft: rgba(59, 130, 246, 0.14);
+--tg-accent-text: #93c5fd;
+--tg-danger: #fda29b;
+--tg-danger-soft: rgba(240, 68, 56, 0.14);
+--tg-danger-border: rgba(240, 68, 56, 0.34);
+--tg-warn: #fec84b;
+--tg-warn-soft: rgba(247, 144, 9, 0.14);
+--tg-warn-border: rgba(247, 144, 9, 0.34);
+--tg-ok: #6ce9a6;
+--tg-ok-soft: rgba(18, 183, 106, 0.14);
+--tg-ok-border: rgba(18, 183, 106, 0.34);
+--tg-neutral-soft: #1a2335;
+--tg-neutral-border: #2b3852;
+--tg-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+--tg-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+--tg-code-bg: #0f1522;
+"""
+
+
+def build_theme_css(dark_mode: bool) -> str:
+    """Return scoped, cohesive CSS for the selected light or dark palette."""
+    tokens = _DARK_TOKENS if dark_mode else _LIGHT_TOKENS
+    color_scheme = "dark" if dark_mode else "light"
+
+    return f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {{
+  color-scheme: {color_scheme};
+  {tokens}
+  --tg-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --tg-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --tg-radius: 10px;
+  --tg-radius-sm: 6px;
+}}
+
+/* App canvas & typography */
+html, body, .stApp {{
+  font-family: var(--tg-font) !important;
+  background-color: var(--tg-bg) !important;
+  color: var(--tg-text) !important;
+}}
+
+.block-container {{
+  padding-top: 1.75rem !important;
+  padding-bottom: 3rem !important;
+  max-width: 1240px !important;
+}}
+
+#MainMenu, footer {{ visibility: hidden; }}
+header[data-testid="stHeader"] {{
+  background: transparent !important;
+}}
+
+/* Sidebar surface */
+section[data-testid="stSidebar"] {{
+  background-color: var(--tg-surface) !important;
+  border-right: 1px solid var(--tg-border) !important;
+}}
+
+section[data-testid="stSidebar"] > div {{
+  padding-top: 1.25rem !important;
+}}
+
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] span,
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3 {{
+  color: var(--tg-text) !important;
+}}
+
+section[data-testid="stSidebar"] .stCaption,
+section[data-testid="stSidebar"] small {{
+  color: var(--tg-text-muted) !important;
+}}
+
+/* Headings & body copy */
+h1, h2, h3, h4, p, li, label, .stMarkdown {{
+  font-family: var(--tg-font) !important;
+  color: var(--tg-text);
+}}
+
+[data-testid="stCaptionContainer"], .stCaption {{
+  color: var(--tg-text-muted) !important;
+}}
+
+code {{
+  font-family: var(--tg-mono) !important;
+  font-size: 0.84em !important;
+  background: var(--tg-code-bg) !important;
+  color: var(--tg-text) !important;
+  border: 1px solid var(--tg-border) !important;
+  border-radius: 5px !important;
+  padding: 0.08rem 0.34rem !important;
+}}
+
+pre, [data-testid="stCode"] pre {{
+  font-family: var(--tg-mono) !important;
+  background: var(--tg-code-bg) !important;
+  border: 1px solid var(--tg-border) !important;
+  border-radius: var(--tg-radius-sm) !important;
+  color: var(--tg-text) !important;
+}}
+
+/* Hide Streamlit default title anchor icon noise */
+h1 a, h2 a, h3 a {{ display: none !important; }}
+
+/* Brand masthead */
+.tg-masthead {{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.15rem 0 1rem 0;
+  border-bottom: 1px solid var(--tg-border);
+  margin-bottom: 1.25rem;
+}}
+
+.tg-brand {{
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}}
+
+.tg-logo {{
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--tg-accent);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--tg-shadow);
+}}
+
+.tg-wordmark {{
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--tg-text);
+  line-height: 1.1;
+}}
+
+.tg-tagline {{
+  font-size: 0.84rem;
+  color: var(--tg-text-muted);
+  margin-top: 0.15rem;
+}}
+
+.tg-badge-row {{
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}}
+
+/* Pills */
+.tg-pill {{
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid var(--tg-neutral-border);
+  background: var(--tg-neutral-soft);
+  color: var(--tg-text-secondary);
+  white-space: nowrap;
+}}
+
+.tg-pill-ok {{
+  background: var(--tg-ok-soft);
+  border-color: var(--tg-ok-border);
+  color: var(--tg-ok);
+}}
+
+.tg-pill-warn {{
+  background: var(--tg-warn-soft);
+  border-color: var(--tg-warn-border);
+  color: var(--tg-warn);
+}}
+
+.tg-pill-danger {{
+  background: var(--tg-danger-soft);
+  border-color: var(--tg-danger-border);
+  color: var(--tg-danger);
+}}
+
+.tg-pill-info {{
+  background: var(--tg-accent-soft);
+  border-color: color-mix(in srgb, var(--tg-accent) 28%, transparent);
+  color: var(--tg-accent-text);
+}}
+
+.tg-mono-id {{
+  font-family: var(--tg-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--tg-text);
+  background: var(--tg-surface-subtle);
+  border: 1px solid var(--tg-border);
+  border-radius: 5px;
+  padding: 0.12rem 0.42rem;
+}}
+
+/* Cards & surfaces */
+.tg-card {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--tg-shadow);
+  margin-bottom: 0.9rem;
+}}
+
+.tg-card-title {{
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--tg-text);
+  letter-spacing: -0.01em;
+  margin-bottom: 0.45rem;
+}}
+
+.tg-card-muted {{
+  font-size: 0.84rem;
+  color: var(--tg-text-secondary);
+  line-height: 1.5;
+}}
+
+.tg-verdict {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-left: 3.5px solid var(--tg-accent);
+  border-radius: var(--tg-radius);
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--tg-shadow);
+}}
+
+.tg-verdict-danger {{ border-left-color: var(--tg-danger); }}
+.tg-verdict-warn {{ border-left-color: var(--tg-warn); }}
+.tg-verdict-ok {{ border-left-color: var(--tg-ok); }}
+
+.tg-verdict-eyebrow {{
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tg-text-muted);
+  margin-bottom: 0.25rem;
+}}
+
+.tg-verdict-headline {{
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--tg-text);
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}}
+
+.tg-verdict-sub {{
+  font-size: 0.84rem;
+  color: var(--tg-text-secondary);
+  margin-top: 0.3rem;
+}}
+
+/* Streamlit metric tiles */
+[data-testid="stMetric"] {{
+  background: var(--tg-surface) !important;
+  border: 1px solid var(--tg-border) !important;
+  border-radius: var(--tg-radius) !important;
+  padding: 0.85rem 1rem !important;
+  box-shadow: var(--tg-shadow) !important;
+}}
+
+[data-testid="stMetricLabel"] {{
+  font-size: 0.74rem !important;
+  font-weight: 500 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.045em !important;
+  color: var(--tg-text-muted) !important;
+}}
+
+[data-testid="stMetricValue"] {{
+  font-size: 1.2rem !important;
+  font-weight: 600 !important;
+  color: var(--tg-text) !important;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums !important;
+}}
+
+/* Empty-state hero */
+.tg-hero {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: 12px;
+  padding: 2.4rem 2.2rem;
+  margin-top: 0.75rem;
+  box-shadow: var(--tg-shadow-md);
+}}
+
+.tg-hero h2 {{
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.5rem 0;
+  color: var(--tg-text);
+}}
+
+.tg-hero p {{
+  font-size: 0.96rem;
+  color: var(--tg-text-secondary);
+  max-width: 64ch;
+  line-height: 1.55;
+  margin: 0 0 1.6rem 0;
+}}
+
+.tg-steps {{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}}
+
+@media (max-width: 820px) {{
+  .tg-steps {{ grid-template-columns: 1fr; }}
+}}
+
+.tg-step {{
+  background: var(--tg-surface-subtle);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.9rem 1rem;
+}}
+
+.tg-step-num {{
+  font-family: var(--tg-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--tg-accent-text);
+  margin-bottom: 0.3rem;
+}}
+
+.tg-step-title {{
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tg-text);
+  margin-bottom: 0.25rem;
+}}
+
+.tg-step-desc {{
+  font-size: 0.81rem;
+  color: var(--tg-text-secondary);
+  line-height: 1.45;
+}}
+
+/* Tabs — clean hairline + cobalt active underline */
+div[data-testid="stTabs"] [role="tablist"] {{
+  gap: 0.35rem !important;
+  border-bottom: 1px solid var(--tg-border) !important;
+  margin-bottom: 1rem !important;
+  padding-bottom: 0 !important;
+}}
+
+div[data-testid="stTabs"] button[role="tab"] {{
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  padding: 0.55rem 0.8rem !important;
+  color: var(--tg-text-muted) !important;
+  font-size: 0.87rem !important;
+  font-weight: 500 !important;
+}}
+
+div[data-testid="stTabs"] button[role="tab"]:hover {{
+  color: var(--tg-text) !important;
+}}
+
+div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+  color: var(--tg-text) !important;
+  font-weight: 600 !important;
+  border-bottom-color: var(--tg-accent) !important;
+}}
+
+/* Remove default Streamlit red tab highlight bar */
+div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
+  background-color: var(--tg-accent) !important;
+  height: 2px !important;
+}}
+
+/* Buttons */
+.stButton > button, .stDownloadButton > button {{
+  border-radius: var(--tg-radius-sm) !important;
+  font-family: var(--tg-font) !important;
+  font-weight: 500 !important;
+  font-size: 0.87rem !important;
+  border: 1px solid var(--tg-border-strong) !important;
+  background: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+  box-shadow: var(--tg-shadow) !important;
+  transition: background 120ms ease, border-color 120ms ease !important;
+}}
+
+.stButton > button:hover, .stDownloadButton > button:hover {{
+  background: var(--tg-surface-hover) !important;
+  border-color: var(--tg-text-muted) !important;
+}}
+
+.stButton > button[kind="primary"] {{
+  background: var(--tg-accent) !important;
+  border-color: var(--tg-accent) !important;
+  color: #ffffff !important;
+}}
+
+.stButton > button[kind="primary"]:hover {{
+  background: var(--tg-accent-hover) !important;
+  border-color: var(--tg-accent-hover) !important;
+}}
+
+/* Inputs, selects, textareas */
+[data-baseweb="select"] > div,
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stNumberInput"] input {{
+  background: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+  border-color: var(--tg-border-strong) !important;
+  border-radius: var(--tg-radius-sm) !important;
+}}
+
+[data-testid="stExpander"] {{
+  background: var(--tg-surface) !important;
+  border: 1px solid var(--tg-border) !important;
+  border-radius: var(--tg-radius-sm) !important;
+}}
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p {{
+  color: var(--tg-text) !important;
+  font-weight: 500 !important;
+  font-size: 0.87rem !important;
+}}
+
+/* File uploader */
+[data-testid="stFileUploaderDropzone"] {{
+  background: var(--tg-surface-subtle) !important;
+  border: 1px dashed var(--tg-border-strong) !important;
+  border-radius: var(--tg-radius-sm) !important;
+}}
+
+/* Key-value compact grid */
+.tg-kv-grid {{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1.2rem;
+}}
+
+.tg-kv-label {{
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tg-text-muted);
+}}
+
+.tg-kv-val {{
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--tg-text);
+  margin-top: 0.1rem;
+  word-break: break-word;
+}}
+
+/* Vertical timeline rail */
+.tg-timeline {{
+  position: relative;
+  margin-left: 0.4rem;
+  padding-left: 1.5rem;
+  border-left: 1.5px solid var(--tg-border-strong);
+}}
+
+.tg-tl-item {{
+  position: relative;
+  padding-bottom: 1rem;
+}}
+
+.tg-tl-dot {{
+  position: absolute;
+  left: -1.87rem;
+  top: 0.35rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--tg-accent);
+  border: 2px solid var(--tg-surface);
+  box-shadow: 0 0 0 1px var(--tg-border-strong);
+}}
+
+.tg-tl-dot-failure {{ background: var(--tg-danger); }}
+.tg-tl-dot-warning {{ background: var(--tg-warn); }}
+.tg-tl-dot-ok {{ background: var(--tg-ok); }}
+.tg-tl-dot-neutral {{ background: var(--tg-text-muted); }}
+
+.tg-tl-card {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.68rem 0.9rem;
+}}
+
+.tg-tl-meta {{
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.25rem;
+}}
+
+.tg-tl-time {{
+  font-family: var(--tg-mono);
+  font-size: 0.75rem;
+  color: var(--tg-text-muted);
+  font-variant-numeric: tabular-nums;
+}}
+
+.tg-tl-desc {{
+  font-size: 0.87rem;
+  color: var(--tg-text);
+  line-height: 1.45;
+}}
+
+/* Progress bars (source coverage & confidence rubric) */
+.tg-bar-row {{
+  margin-bottom: 0.55rem;
+}}
+
+.tg-bar-head {{
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  margin-bottom: 0.2rem;
+}}
+
+.tg-bar-track {{
+  height: 6px;
+  border-radius: 999px;
+  background: var(--tg-surface-subtle);
+  overflow: hidden;
+  border: 1px solid var(--tg-border);
+}}
+
+.tg-bar-fill {{
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tg-accent);
+}}
+
+.tg-bar-fill-danger {{ background: var(--tg-danger); }}
+.tg-bar-fill-warn {{ background: var(--tg-warn); }}
+.tg-bar-fill-ok {{ background: var(--tg-ok); }}
+
+/* Fact vs Hypothesis split cards */
+.tg-fact-card {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-left: 3px solid var(--tg-ok);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.95rem 1.1rem;
+  height: 100%;
+}}
+
+.tg-hyp-card {{
+  background: var(--tg-surface);
+  border: 1px dashed var(--tg-border-strong);
+  border-left: 3px solid var(--tg-warn);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.95rem 1.1rem;
+  height: 100%;
+}}
+
+/* Action cards */
+.tg-action-card {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius);
+  padding: 1rem 1.15rem;
+  margin-bottom: 0.85rem;
+  box-shadow: var(--tg-shadow);
+}}
+
+.tg-action-head {{
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}}
+
+.tg-action-title {{
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--tg-text);
+  letter-spacing: -0.01em;
+}}
+
+.tg-action-grid {{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1.2rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--tg-border);
+}}
+
+@media (max-width: 760px) {{
+  .tg-action-grid, .tg-kv-grid {{ grid-template-columns: 1fr; }}
+}}
+
+.tg-muted-note {{
+  font-size: 0.78rem;
+  color: var(--tg-text-muted);
+  margin-top: 0.25rem;
+}}
+
+/* Sidebar brand */
+.tg-sb-brand {{
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-bottom: 0.8rem;
+  margin-bottom: 0.8rem;
+  border-bottom: 1px solid var(--tg-border);
+}}
+
+.tg-sb-section {{
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tg-text-muted);
+  margin: 1rem 0 0.35rem 0;
+}}
+
+/* Horizontal rule */
+hr {{
+  border-color: var(--tg-border) !important;
+  margin: 1.1rem 0 !important;
+}}
+</style>
+"""
