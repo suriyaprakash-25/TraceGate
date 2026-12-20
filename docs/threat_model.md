@@ -1,4 +1,4 @@
-# SelfHeal AI — Threat Model
+# TraceGate — Threat Model
 
 **Scope:** Read-only incident investigation framework (`app/`), synthetic bundles (`data/`), Streamlit UI (`app/ui/`), and exported approval packages (`outputs/`).
 

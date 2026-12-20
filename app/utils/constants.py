@@ -1,4 +1,4 @@
-"""Shared domain constants replacing duplicated magic values across SelfHeal AI."""
+"""Shared domain constants replacing duplicated magic values across TraceGate."""
 
 # Bundle & upload safety limits
 MAX_MANIFEST_BYTES = 1024 * 1024           # 1 MB

@@ -258,7 +258,7 @@ class EvidencedRollbackRule:
                 recommendation_id=next_id(),
                 category="rollback_change",
                 title="Consider rolling back the evidenced recent change (recommendation only)",
-                description="If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. SelfHeal AI will NOT execute this rollback.",
+                description="If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. TraceGate will NOT execute this rollback.",
                 target_component=ctx.target_component,
                 rationale=(
                     "Change-history evidence precedes failure onset. "

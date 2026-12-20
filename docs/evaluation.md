@@ -1,4 +1,4 @@
-# SelfHeal AI — Scenario Evaluation Report
+# TraceGate — Scenario Evaluation Report
 
 **Evaluation date:** 2026-12-20  
 **Mode / Provider / Model / Prompt:** `deterministic` (`none` / `none (deterministic rules)` / `none`)  

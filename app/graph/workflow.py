@@ -56,7 +56,7 @@ def route_after_detection(state: IncidentState) -> str:
 
 
 def build_workflow():
-    """Build and compile the initial Milestone 01 SelfHeal AI graph."""
+    """Build and compile the initial Milestone 01 TraceGate graph."""
     builder = StateGraph(IncidentState)
 
     builder.add_node("normalize", normalize_signal)
@@ -99,7 +99,7 @@ incident_graph = build_workflow()
 # ---------------------------------------------------------------------------
 
 def build_investigation_workflow():
-    """Build and compile the full read-only SelfHeal AI investigation graph."""
+    """Build and compile the full read-only TraceGate investigation graph."""
     builder = StateGraph(InvestigationState)
 
     builder.add_node("normalize_signal", normalize_signal_node)

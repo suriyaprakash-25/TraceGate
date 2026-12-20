@@ -1,4 +1,4 @@
-# SelfHeal AI — Live Demo Script (3–5 Minutes)
+# TraceGate — Live Demo Script (3–5 Minutes)
 
 **One-command launch:**
 ```bash
@@ -9,14 +9,14 @@ streamlit run app/ui/streamlit_app.py
 **Pre-demo checklist**
 - Terminal activated inside `.venv`, Streamlit running on localhost before presenting.
 - Keep `python run.py` and sample `outputs/INC-001/approval_package.md` + `outputs/INC-002/approval_package.md` ready as offline backups.
-- Remember: **do not** claim production readiness or "fully autonomous self-healing." SelfHeal AI is a **read-only investigation and recommendation advisor** operating on **synthetic practice bundles**.
+- Remember: **do not** claim production readiness or "fully autonomous self-healing." TraceGate is a **read-only investigation and recommendation advisor** operating on **synthetic practice bundles**.
 
 ---
 
 ## Demo Sequence (~4 minutes)
 
 1. **Hook (15–20 sec)**  
-   *"An alert tells us something broke—not why. SelfHeal AI investigates the evidence, builds a timeline, separates fact from hypothesis, and prepares a human-approved remediation package—without ever touching production."*  
+   *"An alert tells us something broke—not why. TraceGate investigates the evidence, builds a timeline, separates fact from hypothesis, and prepares a human-approved remediation package—without ever touching production."*  
    Point to the **`READ-ONLY MODE`** badge and **`Actions Executed = 0`** KPI.
 
 2. **Signal intake (20 sec)**  

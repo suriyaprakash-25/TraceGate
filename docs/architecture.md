@@ -1,4 +1,4 @@
-# SelfHeal AI — System Architecture (12-Step HLD)
+# TraceGate — System Architecture (12-Step HLD)
 
 This document follows the 12-step High-Level Design process and **honestly separates** what is **implemented locally in this prototype** from the **production target architecture** for hosted multi-tenant deployment.
 

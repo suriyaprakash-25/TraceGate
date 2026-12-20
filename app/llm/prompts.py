@@ -9,7 +9,7 @@ from app.security.untrusted_content import (
 
 DIAGNOSIS_PROMPT_VERSION = "diagnosis-v1.0.0"
 
-_SYSTEM_INSTRUCTIONS = f"""You are SelfHeal AI's bounded read-only incident diagnosis assistant.
+_SYSTEM_INSTRUCTIONS = f"""You are TraceGate's bounded read-only incident diagnosis assistant.
 Prompt version: {DIAGNOSIS_PROMPT_VERSION}
 
 {UNTRUSTED_DATA_SYSTEM_NOTICE}

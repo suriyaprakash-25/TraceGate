@@ -1,4 +1,4 @@
-# SelfHeal AI — Implementation Status
+# TraceGate — Implementation Status
 
 **Last updated:** 2026-12-20  
 **Master specification:** `SelfHeal_AI_Master_Roadmap_Antigravity.md`  

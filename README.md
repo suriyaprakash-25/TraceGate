@@ -182,14 +182,14 @@ Live demo script: [docs/demo_script.md](docs/demo_script.md).
 
 - **Synthetic data only:** All bundled incidents are synthetic practice bundles, not live FedEx or production platform data.
 - **No live connectors yet:** Uses read-only local bundle adapters; live monitoring/Git/cloud connectors are future extensions.
-- **Deterministic core without live LLM benchmark:** Default mode runs offline deterministically. Optional Gemini REST mode is tested via mocked `httpx.MockTransport` because no API key is stored in this repository.
+- **Deterministic default + live-verified optional LLM:** Default mode runs offline deterministically. Optional Gemini REST mode is tested offline via mocked `httpx.MockTransport` and was also smoke-tested live on `INC-002` with `gemini-3.5-flash-lite` (no API key is stored in this repository).
 - **No calibrated probabilities:** Confidence scores are heuristic engineering estimates (`is_calibrated_probability = false`), not statistically calibrated probabilities.
 - **Advisory injection detection:** Regex flags assist reviewers; enforcement relies on structural `<untrusted_evidence>` framing and `ToolPolicy`'s allowlist.
 
 ## Model & API Usage Declaration
 
 - **Default / evaluated mode:** Deterministic rule-based engine (`provider: none`, `model: none`, `prompt_version: none`, `tokens: 0`, `external API calls: 0`).
-- **Optional LLM adapter:** Google Gemini REST API (`gemini-2.5-flash` default, configurable via `LLM_PROVIDER` / `LLM_MODEL` / `LLM_API_KEY`, prompt version `diagnosis-v1.0.0`). Not invoked unless `SELFHEAL_DETERMINISTIC_MODE=false` and a valid key is supplied in `.env`.
+- **Optional LLM adapter:** Google Gemini REST API (`gemini-3.5-flash-lite` default, configurable via `LLM_PROVIDER` / `LLM_MODEL` / `LLM_API_KEY`, prompt version `diagnosis-v1.0.0`). Live smoke test on `INC-002`: `1,779` input + `283` output = `2,062` total tokens, `2.05 s` latency, `1` attempt, `fallback_used: false`. Not invoked unless `SELFHEAL_DETERMINISTIC_MODE=false` (or **Gemini LLM** is selected in the UI) and a valid key is supplied in `.env`.
 - **Tool calls:** Read-only local bundle/reader calls only (`0` write/mutation calls).
 - **External services:** None in deterministic mode. Optional Gemini endpoint only when explicitly configured by the user.
 

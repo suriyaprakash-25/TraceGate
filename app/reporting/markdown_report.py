@@ -15,7 +15,7 @@ def render_approval_package_markdown(package: ApprovalPackage) -> str:
     meta = package.run_metadata
 
     lines: list[str] = [
-        f"# SelfHeal AI — Incident Approval Package ({package.incident_id})",
+        f"# TraceGate — Incident Approval Package ({package.incident_id})",
         "",
         f"> **READ-ONLY GUARANTEE:** {READ_ONLY_MODE_LABEL}. "
         f"Actions executed: **{len(package.safety.actions_executed)}**. "

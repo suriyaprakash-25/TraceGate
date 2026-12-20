@@ -1,15 +1,15 @@
-# SelfHeal AI — Design Document
+# TraceGate — Design Document
 
 **Event:** SHAASTRA 2027 / IITM FedEx SMART Center Hackathon — Self-Healing Platform  
 **Mode:** Read-only, evidence-grounded investigation & human-approved remediation advisor
 
 ## 1. Problem and Motivation
 
-Data platforms link ingestion jobs, pipelines, cloud services, schemas, configuration, dependencies, and application code. Alerts typically trigger on downstream symptoms rather than root causes, leaving on-call engineers to correlate scattered logs, metrics, run records, configs, and change history manually. SelfHeal AI automates the *investigation and evidence packaging* while keeping humans firmly in control of every remediation decision.
+Data platforms link ingestion jobs, pipelines, cloud services, schemas, configuration, dependencies, and application code. Alerts typically trigger on downstream symptoms rather than root causes, leaving on-call engineers to correlate scattered logs, metrics, run records, configs, and change history manually. TraceGate automates the *investigation and evidence packaging* while keeping humans firmly in control of every remediation decision.
 
 ## 2. Architecture
 
-SelfHeal AI uses a modular layered architecture separating deterministic enforcement from optional bounded LLM synthesis:
+TraceGate uses a modular layered architecture separating deterministic enforcement from optional bounded LLM synthesis:
 
 1. **Intake & UI (`app/ui/`, `run.py`, `app/main.py`):** Streamlit operator interface (scenario selector, safe `.zip`/`incident.json` upload, mode toggle, 7 inspection tabs, download buttons) and CLI runner.
 2. **Read-Only Adapters (`app/adapters/bundle_adapter.py`):** Enforces filesystem containment, symlink escape rejection, allowed extensions (`.json`, `.jsonl`, `.txt`), 1 MB manifest / 5 MB source limits, and per-line JSONL error reporting.
