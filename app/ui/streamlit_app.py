@@ -104,7 +104,14 @@ with st.sidebar:
     )
 
 # Inject selected Light/Dark theme CSS right after reading toggle state.
-st.markdown(build_theme_css(dark_mode), unsafe_allow_html=True)
+if "prev_dark_mode" not in st.session_state:
+    st.session_state["prev_dark_mode"] = dark_mode
+animate_theme_switch = st.session_state["prev_dark_mode"] != dark_mode
+st.session_state["prev_dark_mode"] = dark_mode
+st.markdown(
+    build_theme_css(dark_mode, animate_theme_switch=animate_theme_switch),
+    unsafe_allow_html=True,
+)
 
 # ---------------------------------------------------------------------------
 # Run Investigation Handler

@@ -61,10 +61,73 @@ _DARK_TOKENS = """
 """
 
 
-def build_theme_css(dark_mode: bool) -> str:
+def build_theme_css(dark_mode: bool, animate_theme_switch: bool = False) -> str:
     """Return scoped, cohesive CSS for the selected light or dark palette."""
     tokens = _DARK_TOKENS if dark_mode else _LIGHT_TOKENS
     color_scheme = "dark" if dark_mode else "light"
+    theme_switch_css = ""
+    if animate_theme_switch:
+        if dark_mode:
+            reveal_name = "tgRevealToDark"
+            logo_flip_name = "tgLogoFlipDark"
+            reveal_bg = (
+                "radial-gradient(circle at 120px 155px, "
+                "rgba(11, 15, 23, 0.58) 0%, "
+                "rgba(29, 78, 216, 0.22) 38%, "
+                "rgba(11, 15, 23, 0.0) 76%)"
+            )
+        else:
+            reveal_name = "tgRevealToLight"
+            logo_flip_name = "tgLogoFlipLight"
+            reveal_bg = (
+                "radial-gradient(circle at 120px 155px, "
+                "rgba(255, 255, 255, 0.78) 0%, "
+                "rgba(147, 197, 253, 0.24) 38%, "
+                "rgba(255, 255, 255, 0.0) 76%)"
+            )
+        theme_switch_css = f"""
+/* One-shot directional theme transition wave from sidebar toggle */
+@keyframes {reveal_name} {{
+  0% {{
+    opacity: 0.95;
+    clip-path: circle(0% at 120px 155px);
+  }}
+  55% {{
+    opacity: 0.58;
+    clip-path: circle(110% at 120px 155px);
+  }}
+  100% {{
+    opacity: 0;
+    clip-path: circle(155% at 120px 155px);
+  }}
+}}
+
+@keyframes {logo_flip_name} {{
+  0% {{
+    transform: rotate(-18deg) scale(0.9);
+  }}
+  55% {{
+    transform: rotate(6deg) scale(1.08);
+  }}
+  100% {{
+    transform: rotate(0deg) scale(1);
+  }}
+}}
+
+.stApp::before {{
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999998;
+  background: {reveal_bg};
+  animation: {reveal_name} 640ms var(--tg-ease) both;
+}}
+
+.tg-logo {{
+  animation: {logo_flip_name} 520ms var(--tg-ease) both;
+}}
+"""
 
     return f"""
 <style>
@@ -123,7 +186,46 @@ html, body, .stApp {{
   font-family: var(--tg-font) !important;
   background-color: var(--tg-bg) !important;
   color: var(--tg-text) !important;
+  transition: background-color 380ms var(--tg-ease), color 320ms var(--tg-ease) !important;
 }}
+
+/* Theme-switch cross-fade across surfaces, borders, text, and icons */
+section[data-testid="stSidebar"],
+[data-testid="stExpander"],
+[data-testid="stExpander"] details,
+[data-testid="stExpander"] summary,
+[data-testid="stExpanderDetails"],
+[data-baseweb="select"] > div,
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stNumberInput"] input,
+[data-testid="stNumberInput"] > div,
+[data-testid="stFileUploaderDropzone"],
+[data-testid="stDataFrame"],
+.tg-masthead,
+.tg-timeline,
+.tg-sb-brand,
+.tg-action-grid,
+.tg-hero,
+code, pre, [data-testid="stCode"] pre {{
+  transition: background-color 360ms var(--tg-ease), color 300ms var(--tg-ease), border-color 340ms var(--tg-ease), box-shadow 340ms var(--tg-ease);
+}}
+
+h1, h2, h3, h4, p, li, label, .stMarkdown,
+.tg-wordmark, .tg-tagline, .tg-card-title, .tg-card-muted,
+.tg-verdict-headline, .tg-verdict-sub, .tg-tl-time, .tg-tl-desc,
+.tg-kv-label, .tg-kv-val, .tg-sb-section, .tg-action-title, .tg-muted-note,
+[data-testid="stMetricLabel"], [data-testid="stMetricValue"] {{
+  transition: color 300ms var(--tg-ease);
+}}
+
+/* Springy light/dark toggle knob & track transition */
+[data-testid="stToggle"] [data-baseweb="checkbox"] > div,
+[data-testid="stToggle"] label div {{
+  transition: background-color 260ms var(--tg-ease), border-color 260ms var(--tg-ease), transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 260ms ease !important;
+}}
+
+{theme_switch_css}
 
 .block-container {{
   padding-top: 3.5rem !important;
@@ -333,7 +435,7 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   box-shadow: var(--tg-shadow);
   margin-bottom: 0.9rem;
   animation: tgFadeUp 340ms var(--tg-ease) both;
-  transition: transform 180ms var(--tg-ease), border-color 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms var(--tg-ease), border-color 340ms var(--tg-ease), background-color 360ms var(--tg-ease), box-shadow 340ms var(--tg-ease);
 }}
 
 .tg-card:hover {{
@@ -568,7 +670,7 @@ button[data-testid="baseButton-secondary"],
   box-shadow: var(--tg-shadow) !important;
   position: relative !important;
   overflow: hidden !important;
-  transition: transform 120ms var(--tg-ease), background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
+  transition: transform 120ms var(--tg-ease), background-color 340ms var(--tg-ease), border-color 320ms var(--tg-ease), color 280ms var(--tg-ease), box-shadow 320ms var(--tg-ease) !important;
 }}
 
 .stButton > button:hover,
@@ -1102,6 +1204,9 @@ hr {{
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transform: none !important;
+  }}
+  .stApp::before {{
+    content: none !important;
   }}
 }}
 </style>

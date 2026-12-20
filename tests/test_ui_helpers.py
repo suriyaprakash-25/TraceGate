@@ -105,6 +105,15 @@ def test_theme_css_supports_light_and_dark_modes_and_components_escape_xss():
     assert "@keyframes tgGrowX" in light
     assert "@keyframes tgShimmer" in light
     assert "prefers-reduced-motion: reduce" in light
+    assert "tgRevealToDark" not in dark
+    assert "tgRevealToLight" not in light
+
+    to_dark = build_theme_css(dark_mode=True, animate_theme_switch=True)
+    to_light = build_theme_css(dark_mode=False, animate_theme_switch=True)
+    assert "@keyframes tgRevealToDark" in to_dark
+    assert "@keyframes tgLogoFlipDark" in to_dark
+    assert "@keyframes tgRevealToLight" in to_light
+    assert "@keyframes tgLogoFlipLight" in to_light
 
     xss = '<script>alert("xss")</script>'
     tl_html = render_timeline_html([{"timestamp": "2026-12-20T10:00:00Z", "event_type": "failure", "evidence_ids": [xss], "description": xss}])
@@ -128,9 +137,11 @@ def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():
     at.toggle[0].set_value(True).run()
     assert not at.exception
     assert any("color-scheme: dark" in md.value for md in at.markdown)
+    assert any("tgRevealToDark" in md.value for md in at.markdown)
 
     at.button[0].click().run()
     assert not at.exception
+    assert not any("tgRevealToDark" in md.value for md in at.markdown)
     metric_labels = [m.label for m in at.metric]
     assert "Classification" in metric_labels
     assert "Diagnosis" in metric_labels
