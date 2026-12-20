@@ -9,7 +9,7 @@ def main():
     bundle_path = Path("data/practice_incidents/incident_001")
 
     print("\n================================")
-    print("          SELFHEAL AI")
+    print("           TRACEGATE")
     print("  LangGraph Investigation Engine")
     print(f"  {READ_ONLY_MODE_LABEL}")
     print("================================\n")

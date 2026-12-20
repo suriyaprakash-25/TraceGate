@@ -98,7 +98,7 @@ with st.sidebar:
     deterministic_mode = model_mode.startswith("Deterministic")
 
     st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
-    run_clicked = st.button("Run investigation", type="primary", use_container_width=True)
+    run_clicked = st.button("Run investigation", type="primary", width="stretch")
 
     st.markdown('<div class="tg-sb-section">Safety Guarantees</div>', unsafe_allow_html=True)
     st.markdown(
@@ -373,7 +373,7 @@ with t_summary:
 
         if cls.get("rules_fired"):
             with st.expander("View fired classification rules"):
-                st.dataframe(cls["rules_fired"], use_container_width=True, hide_index=True)
+                st.dataframe(cls["rules_fired"], width="stretch", hide_index=True)
 
     with right:
         src_summary = result.get("source_summary") or {}
@@ -499,7 +499,7 @@ with t_evidence:
                 }
                 for r in page_result["items"]
             ],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
         with st.expander("Inspect raw redacted JSON (current page)"):
@@ -522,7 +522,7 @@ with t_timeline:
         inferred = timeline.get("inferred_relationships") or []
         if inferred:
             with st.expander(f"Inferred metric changes ({len(inferred)}) — correlation, not causation"):
-                st.dataframe(inferred, use_container_width=True, hide_index=True)
+                st.dataframe(inferred, width="stretch", hide_index=True)
 
 with t_rca:
     if not diag:
@@ -736,7 +736,7 @@ with t_approval:
                     }
                     for r in pkg_recs
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
@@ -754,11 +754,11 @@ with t_approval:
             reviewer_notes = st.text_area("Notes", value="", placeholder="Rationale, checks performed, or follow-up requested", key="gate_notes", height=84)
             g1, g2, g3 = st.columns(3)
             chosen_decision = None
-            if g1.button("Approve (record only)", use_container_width=True):
+            if g1.button("Approve (record only)", width="stretch"):
                 chosen_decision = "approved_for_manual_execution"
-            if g2.button("Reject", use_container_width=True):
+            if g2.button("Reject", width="stretch"):
                 chosen_decision = "rejected"
-            if g3.button("Request more info", use_container_width=True):
+            if g3.button("Request more info", width="stretch"):
                 chosen_decision = "request_more_investigation"
 
             if chosen_decision is not None:
@@ -792,14 +792,14 @@ with t_approval:
                 data=json_text,
                 file_name=f"{inc_id}_approval_package.json",
                 mime="application/json",
-                use_container_width=True,
+                width="stretch",
             )
             st.download_button(
                 "Download approval_package.md",
                 data=md_text,
                 file_name=f"{inc_id}_approval_package.md",
                 mime="text/markdown",
-                use_container_width=True,
+                width="stretch",
             )
             if st.session_state.get("last_human_decision"):
                 st.download_button(
@@ -807,7 +807,7 @@ with t_approval:
                     data=json.dumps(st.session_state["last_human_decision"], indent=2) + "\n",
                     file_name=f"{inc_id}_decision_record.json",
                     mime="application/json",
-                    use_container_width=True,
+                    width="stretch",
                 )
 
         st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
@@ -876,7 +876,7 @@ with t_audit:
                 }
                 for t in trace
             ],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
         st.caption("Stage durations are measured per node; overall UTC timestamp is recorded above as `Generated at`.")
@@ -894,7 +894,7 @@ with t_audit:
                     }
                     for tc in tools_called
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         else:
@@ -912,7 +912,7 @@ with t_audit:
                     }
                     for ev in ev_returned
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         else:
@@ -932,7 +932,7 @@ with t_audit:
                     }
                     for h in hyps_trace
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
 
