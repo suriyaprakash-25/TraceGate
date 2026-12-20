@@ -256,3 +256,22 @@ def test_e2e_llm_mode_without_key_falls_back_safely_in_workflow(monkeypatch):
     assert result["diagnosis"]["status"] == "insufficient_evidence"
     assert result["run_metadata"]["llm_usage"]["fallback_used"] is True
     assert any("LLM_API_KEY" in w for w in result["warnings"])
+
+
+def test_validate_diagnosis_node_preserves_llm_synthesis():
+    from app.graph.investigation_nodes import validate_diagnosis_node
+
+    base = run_investigation(bundle_path=Path("data/practice_incidents/incident_002"))
+    sample_synthesis = {
+        "root_cause_hypothesis": "Deployment CHG-204 preceded failure onset.",
+        "rationale": "Temporal correlation pending diff review.",
+        "supporting_evidence_ids": ["EV-0010"],
+        "contradicting_evidence_ids": [],
+        "requested_tools": [],
+    }
+    state = dict(base)
+    state["diagnosis"] = dict(base["diagnosis"])
+    state["diagnosis"]["llm_synthesis"] = sample_synthesis
+
+    out = validate_diagnosis_node(state)
+    assert out["diagnosis"]["llm_synthesis"] == sample_synthesis

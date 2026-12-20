@@ -524,6 +524,8 @@ def validate_diagnosis_node(state: InvestigationState) -> dict[str, Any]:
     diagnosis = Diagnosis.model_validate(state["diagnosis"])
     validated = validate_diagnosis_evidence_ids(diagnosis, valid_ids)
     diag_dict = validated.model_dump(mode="json")
+    if state["diagnosis"].get("llm_synthesis") is not None:
+        diag_dict["llm_synthesis"] = state["diagnosis"]["llm_synthesis"]
 
     warnings = list(state.get("warnings", []))
     warnings.extend(validated.validation_warnings)
