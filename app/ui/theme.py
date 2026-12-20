@@ -322,17 +322,25 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
 }}
 
 .tg-logo {{
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
   background: var(--tg-accent);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
   box-shadow: var(--tg-shadow);
   transition: transform 200ms var(--tg-ease), box-shadow 200ms var(--tg-ease);
+}}
+
+.tg-logo-img {{
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }}
 
 .tg-brand:hover .tg-logo,

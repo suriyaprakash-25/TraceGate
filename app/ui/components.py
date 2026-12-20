@@ -1,7 +1,12 @@
 """XSS-safe HTML rendering components for the TraceGate Streamlit console."""
 
+import base64
 import html
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
+
+LOGO_ICON_PATH = Path(__file__).resolve().parent / "assets" / "tracegate_logo_icon.png"
 
 
 def esc(value: Any) -> str:
@@ -17,6 +22,15 @@ _BRAND_SVG = (
     '<circle cx="20" cy="12" r="1.5" fill="currentColor" stroke="none"/>'
     '</svg>'
 )
+
+
+@lru_cache(maxsize=1)
+def _load_logo_markup() -> str:
+    """Return embedded PNG logo markup, falling back to inline SVG if missing."""
+    if LOGO_ICON_PATH.is_file():
+        encoded = base64.b64encode(LOGO_ICON_PATH.read_bytes()).decode("ascii")
+        return f'<img class="tg-logo-img" src="data:image/png;base64,{encoded}" alt="TraceGate logo" />'
+    return _BRAND_SVG
 
 _CATEGORY_LABELS = {
     "inspect_verify": "Inspect first",
@@ -55,7 +69,7 @@ def render_masthead(*, synthetic: bool = False) -> str:
     return (
         '<div class="tg-masthead">'
         '  <div class="tg-brand">'
-        f'    <span class="tg-logo">{_BRAND_SVG}</span>'
+        f'    <span class="tg-logo">{_load_logo_markup()}</span>'
         '    <div>'
         '      <div class="tg-wordmark">TraceGate</div>'
         '      <div class="tg-tagline">Evidence-grounded incident investigation &middot; Human-approved decisions</div>'
@@ -73,7 +87,7 @@ def render_masthead(*, synthetic: bool = False) -> str:
 def render_sidebar_brand() -> str:
     return (
         '<div class="tg-sb-brand">'
-        f'  <span class="tg-logo" style="width:28px;height:28px;border-radius:7px;">{_BRAND_SVG}</span>'
+        f'  <span class="tg-logo" style="width:30px;height:30px;border-radius:7px;">{_load_logo_markup()}</span>'
         '  <div>'
         '    <div style="font-weight:700;font-size:0.98rem;letter-spacing:-0.02em;line-height:1.1;">TraceGate</div>'
         '    <div style="font-size:0.72rem;color:var(--tg-text-muted);">Ops Investigation Console</div>'

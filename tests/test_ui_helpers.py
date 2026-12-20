@@ -7,7 +7,13 @@ import pytest
 
 from app.main import run_investigation
 from app.security.policy import READ_ONLY_MODE_LABEL
-from app.ui.components import render_recommendation_card, render_timeline_html
+from app.ui.components import (
+    LOGO_ICON_PATH,
+    render_masthead,
+    render_recommendation_card,
+    render_sidebar_brand,
+    render_timeline_html,
+)
 from app.ui.helpers import (
     build_download_payloads,
     discover_scenarios,
@@ -123,6 +129,10 @@ def test_theme_css_supports_light_and_dark_modes_and_components_escape_xss():
     rec_html = render_recommendation_card({"recommendation_id": "REC-1", "title": xss, "description": xss, "category": "inspect_verify", "risk": "low"})
     assert "<script>" not in rec_html
     assert "&lt;script&gt;" in rec_html
+
+    assert LOGO_ICON_PATH.is_file()
+    assert "data:image/png;base64," in render_masthead()
+    assert "data:image/png;base64," in render_sidebar_brand()
 
 
 def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():

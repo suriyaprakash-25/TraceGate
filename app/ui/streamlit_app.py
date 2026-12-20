@@ -12,6 +12,7 @@ import streamlit as st
 from app.main import run_investigation
 from app.reporting import record_human_decision
 from app.ui.components import (
+    LOGO_ICON_PATH,
     esc,
     humanize_label,
     render_bar_row,
@@ -34,6 +35,7 @@ from app.utils.pagination import paginate
 
 st.set_page_config(
     page_title="TraceGate — Incident Investigation Console",
+    page_icon=str(LOGO_ICON_PATH) if LOGO_ICON_PATH.is_file() else None,
     layout="wide",
     initial_sidebar_state="expanded",
 )
