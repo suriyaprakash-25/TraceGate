@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
 from app.graph.workflow import investigation_graph
 from app.models.report import ApprovalPackage
 from app.reporting import (
@@ -10,6 +12,9 @@ from app.reporting import (
     export_reasoning_trace,
     resolve_safe_output_path,
 )
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
 
 
 def run_investigation(

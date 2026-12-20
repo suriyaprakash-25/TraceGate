@@ -8,6 +8,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
 
 from app.main import run_investigation
 from app.reporting import record_human_decision
