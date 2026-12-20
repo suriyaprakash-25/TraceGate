@@ -1,8 +1,8 @@
-# SelfHeal AI
+# TraceGate
 
-**Evidence-grounded incident investigation. Read-only. Human-approved remediation.**
+**Traceable evidence. Hard human approval gate.** *(Formerly SelfHeal AI — built for the SHAASTRA 2027 / IITM FedEx SMART Center Hackathon — Self-Healing Platform.)*
 
-> **READ-ONLY GUARANTEE:** SelfHeal AI is an advisor, never an operator. It never executes remediation, edits code, alters configuration, restarts services, or mutates infrastructure. Every recommendation requires human approval (`execution_status: "not_executed"`, `applied: false`).
+> **READ-ONLY GUARANTEE:** TraceGate is an advisor, never an operator. It never executes remediation, edits code, alters configuration, restarts services, or mutates infrastructure. Every recommendation requires human approval (`execution_status: "not_executed"`, `applied: false`).
 
 ## Problem Statement
 
@@ -10,11 +10,13 @@ Modern data platforms chain together pipelines, cloud services, schemas, configu
 
 ## Solution Overview
 
-SelfHeal AI is a read-only, 12-stage LangGraph investigation framework that ingests a structured incident bundle (synthetic practice bundles for this prototype; pluggable read-only adapter interface for future live platforms), validates and classifies the signal, collects and redacts evidence, constructs a chronological timeline, produces an evidence-cited diagnosis with honest uncertainty, proposes safe non-executing remediation steps, and exports machine-readable (`approval_package.json`) and human-readable (`approval_package.md`) approval packages.
+TraceGate is a read-only, 12-stage LangGraph investigation framework that ingests a structured incident bundle (synthetic practice bundles for this prototype; pluggable read-only adapter interface for future live platforms), validates and classifies the signal, collects and redacts evidence across 8 read-only source readers, constructs a chronological timeline and multi-hop blast-radius graph, selects a failure-class playbook (with generic fallback), loops back once when evidence is thin, produces an evidence-cited diagnosis with honest uncertainty, proposes safe non-executing remediation steps, and exports machine-readable (`approval_package.json`), human-readable (`approval_package.md`), and standalone trace (`reasoning_trace.json`) artifacts.
 
 ## Features
 
-- **Read-only by design:** Immutable `ToolPolicy` allowlist (`load_incident_bundle`, `read_logs`, `read_metrics`, `read_execution_history`, `read_configuration`, `read_change_history`, `read_dependencies`). Zero write/shell/deploy tools exist.
+- **Read-only by design:** Immutable `ToolPolicy` allowlist (`load_incident_bundle`, `read_logs`, `read_metrics`, `read_execution_history`, `read_configuration`, `read_change_history`, `read_dependencies`, `read_code`, `read_past_incidents`). Zero write/shell/deploy tools exist.
+- **9-class playbook framework + generic fallback:** Reusable investigation templates across all 9 hackathon failure classes plus automatic `generic_fallback` for unseen classes (`app/playbooks/`).
+- **Bounded loop-back & blast-radius tracing:** Loops back once from `validate_diagnosis` → `investigate` on `insufficient_evidence` (recording every loop), groups related alerts (`group_related_alerts()`), and performs cycle-safe multi-hop upstream/downstream BFS blast-radius tracing.
 - **Secure bundle ingestion:** Blocks path traversal (`..`), absolute paths, symlink escapes, disallowed extensions, and oversized files (1 MB manifest / 5 MB source). Reports malformed JSON/JSONL records individually without crashing.
 - **Secret redaction & prompt-injection isolation:** Masks PEM keys, DB DSN credentials, Bearer tokens, JWTs, API key prefixes, credential assignments, emails, and formatted phone numbers *before* storage/LLM calls. Wraps evidence inside delimiter-escaped `<untrusted_evidence>` blocks with advisory injection detection.
 - **Chronological timeline:** Handles mixed timezone offsets via UTC comparison, deterministic tie-breaking, naive/missing timestamps honestly, and separates `direct_observation` from `inferred_relationship`.
@@ -48,8 +50,8 @@ SelfHeal AI is a read-only, 12-stage LangGraph investigation framework that inge
   (RO)     (EV-0001...)  (redacted only)
               │
               ▼
-  Exports: `approval_package.json` + `approval_package.md`
-  (human approval status = `pending`, actions_executed = `[]`)
+  Exports: `approval_package.json` + `approval_package.md` + `reasoning_trace.json`
+  (human decision gate: Approve / Reject / Request More Investigation — `actions_executed = []`)
 ```
 
 ## Agent Workflow & Routing
@@ -101,8 +103,8 @@ No fabricated screenshots are included. Run `streamlit run app/ui/streamlit_app.
 ## Setup
 
 ```bash
-git clone <repository-url>
-cd selfheal-ai
+git clone https://github.com/suriyaprakash-25/TraceGate.git
+cd TraceGate
 
 # Create Python 3.11+ virtual environment
 python3.11 -m venv .venv
@@ -124,8 +126,8 @@ cp .env.example .env
 **One-command Docker launch:**
 
 ```bash
-docker build -t selfheal-ai .
-docker run --rm -p 8501:8501 selfheal-ai
+docker build -t tracegate .
+docker run --rm -p 8501:8501 tracegate
 ```
 
 **One-command Streamlit demo (local):**
@@ -193,4 +195,4 @@ Live demo script: [docs/demo_script.md](docs/demo_script.md).
 
 ## Team & Contribution Statement
 
-Solo-developer hackathon project for the **SHAASTRA 2027 / IITM FedEx SMART Center Hackathon — Self-Healing Platform**, built incrementally across Phases 0–14 with open-source libraries (`langgraph`, `pydantic`, `streamlit`, `httpx`, `pytest`, `python-dotenv`).
+Solo-developer hackathon project for the **SHAASTRA 2027 / IITM FedEx SMART Center Hackathon — Self-Healing Platform**, licensed under the [MIT License](LICENSE), built with open-source libraries (`langgraph`, `pydantic`, `streamlit`, `httpx`, `pytest`, `python-dotenv`).
