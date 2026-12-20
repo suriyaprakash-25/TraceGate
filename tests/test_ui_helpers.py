@@ -101,6 +101,10 @@ def test_theme_css_supports_light_and_dark_modes_and_components_escape_xss():
     assert "color-scheme: dark" in dark
     assert "#f6f7f9" in light
     assert "#0b0f17" in dark
+    assert "@keyframes tgFadeUp" in light
+    assert "@keyframes tgGrowX" in light
+    assert "@keyframes tgShimmer" in light
+    assert "prefers-reduced-motion: reduce" in light
 
     xss = '<script>alert("xss")</script>'
     tl_html = render_timeline_html([{"timestamp": "2026-12-20T10:00:00Z", "event_type": "failure", "evidence_ids": [xss], "description": xss}])

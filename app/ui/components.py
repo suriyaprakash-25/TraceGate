@@ -170,7 +170,8 @@ def render_bar_row(label: str, value_text: str, pct: float, tone: str = "accent"
 
 def render_timeline_html(events: list[dict[str, Any]]) -> str:
     rows: list[str] = ['<div class="tg-timeline">']
-    for ev in events:
+    for idx, ev in enumerate(events):
+        delay_ms = min(idx * 45, 360)
         etype = str(ev.get("event_type", "observation"))
         dot_cls = {
             "failure": "tg-tl-dot-failure",
@@ -195,7 +196,7 @@ def render_timeline_html(events: list[dict[str, Any]]) -> str:
             for eid in ev.get("evidence_ids", [])
         )
         rows.append(
-            '<div class="tg-tl-item">'
+            f'<div class="tg-tl-item" style="animation-delay:{delay_ms}ms;">'
             f'  <span class="tg-tl-dot {dot_cls}"></span>'
             '  <div class="tg-tl-card">'
             '    <div class="tg-tl-meta">'

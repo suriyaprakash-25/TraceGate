@@ -70,6 +70,44 @@ def build_theme_css(dark_mode: bool) -> str:
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
+/* Motion tokens & keyframes (GPU-composited, subtle Linear-style easing) */
+@keyframes tgFadeUp {{
+  from {{
+    opacity: 0;
+    transform: translateY(10px);
+  }}
+  to {{
+    opacity: 1;
+    transform: translateY(0);
+  }}
+}}
+
+@keyframes tgFadeIn {{
+  from {{ opacity: 0; }}
+  to {{ opacity: 1; }}
+}}
+
+@keyframes tgScaleIn {{
+  from {{
+    opacity: 0;
+    transform: translateY(6px) scale(0.988);
+  }}
+  to {{
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }}
+}}
+
+@keyframes tgGrowX {{
+  from {{ transform: scaleX(0); }}
+  to {{ transform: scaleX(1); }}
+}}
+
+@keyframes tgShimmer {{
+  0% {{ transform: translateX(-120%) skewX(-18deg); }}
+  100% {{ transform: translateX(260%) skewX(-18deg); }}
+}}
+
 :root {{
   color-scheme: {color_scheme};
   {tokens}
@@ -77,6 +115,7 @@ def build_theme_css(dark_mode: bool) -> str:
   --tg-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --tg-radius: 10px;
   --tg-radius-sm: 6px;
+  --tg-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }}
 
 /* App canvas & typography */
@@ -171,6 +210,7 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   padding: 0.15rem 0 1rem 0;
   border-bottom: 1px solid var(--tg-border);
   margin-bottom: 1.25rem;
+  animation: tgFadeIn 320ms var(--tg-ease) both;
 }}
 
 .tg-brand {{
@@ -190,6 +230,13 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   justify-content: center;
   flex-shrink: 0;
   box-shadow: var(--tg-shadow);
+  transition: transform 200ms var(--tg-ease), box-shadow 200ms var(--tg-ease);
+}}
+
+.tg-brand:hover .tg-logo,
+.tg-sb-brand:hover .tg-logo {{
+  transform: scale(1.06) translateY(-1px);
+  box-shadow: var(--tg-shadow-md);
 }}
 
 .tg-wordmark {{
@@ -227,6 +274,12 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   background: var(--tg-neutral-soft);
   color: var(--tg-text-secondary);
   white-space: nowrap;
+  transition: transform 150ms var(--tg-ease), border-color 150ms ease, filter 150ms ease;
+}}
+
+.tg-pill:hover {{
+  transform: translateY(-1px);
+  filter: brightness(0.98);
 }}
 
 .tg-pill-ok {{
@@ -262,6 +315,13 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   border: 1px solid var(--tg-border);
   border-radius: 5px;
   padding: 0.12rem 0.42rem;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms var(--tg-ease);
+}}
+
+.tg-mono-id:hover {{
+  border-color: var(--tg-accent);
+  background: var(--tg-accent-soft);
+  transform: translateY(-1px);
 }}
 
 /* Cards & surfaces */
@@ -272,6 +332,14 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   padding: 1.15rem 1.25rem;
   box-shadow: var(--tg-shadow);
   margin-bottom: 0.9rem;
+  animation: tgFadeUp 340ms var(--tg-ease) both;
+  transition: transform 180ms var(--tg-ease), border-color 180ms ease, box-shadow 180ms ease;
+}}
+
+.tg-card:hover {{
+  border-color: var(--tg-border-strong);
+  box-shadow: var(--tg-shadow-md);
+  transform: translateY(-1px);
 }}
 
 .tg-card-title {{
@@ -296,6 +364,13 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   padding: 1rem 1.2rem;
   margin-bottom: 1rem;
   box-shadow: var(--tg-shadow);
+  animation: tgScaleIn 380ms var(--tg-ease) both;
+  transition: box-shadow 200ms ease, transform 200ms var(--tg-ease);
+}}
+
+.tg-verdict:hover {{
+  box-shadow: var(--tg-shadow-md);
+  transform: translateY(-1px);
 }}
 
 .tg-verdict-danger {{ border-left-color: var(--tg-danger); }}
@@ -332,7 +407,19 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   border-radius: var(--tg-radius) !important;
   padding: 0.85rem 1rem !important;
   box-shadow: var(--tg-shadow) !important;
+  animation: tgFadeUp 380ms var(--tg-ease) both;
+  transition: transform 180ms var(--tg-ease), border-color 180ms ease, box-shadow 180ms ease !important;
 }}
+
+[data-testid="stMetric"]:hover {{
+  transform: translateY(-2px);
+  border-color: var(--tg-border-strong) !important;
+  box-shadow: var(--tg-shadow-md) !important;
+}}
+
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) [data-testid="stMetric"] {{ animation-delay: 50ms; }}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(3) [data-testid="stMetric"] {{ animation-delay: 100ms; }}
+[data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(4) [data-testid="stMetric"] {{ animation-delay: 150ms; }}
 
 [data-testid="stMetricLabel"] {{
   font-size: 0.74rem !important;
@@ -358,6 +445,7 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   padding: 2.4rem 2.2rem;
   margin-top: 0.75rem;
   box-shadow: var(--tg-shadow-md);
+  animation: tgScaleIn 400ms var(--tg-ease) both;
 }}
 
 .tg-hero h2 {{
@@ -391,6 +479,19 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   border: 1px solid var(--tg-border);
   border-radius: var(--tg-radius-sm);
   padding: 0.9rem 1rem;
+  animation: tgFadeUp 420ms var(--tg-ease) both;
+  transition: transform 200ms var(--tg-ease), border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}}
+
+.tg-step:nth-child(1) {{ animation-delay: 60ms; }}
+.tg-step:nth-child(2) {{ animation-delay: 140ms; }}
+.tg-step:nth-child(3) {{ animation-delay: 220ms; }}
+
+.tg-step:hover {{
+  transform: translateY(-3px);
+  border-color: var(--tg-accent);
+  background: var(--tg-surface);
+  box-shadow: var(--tg-shadow-md);
 }}
 
 .tg-step-num {{
@@ -465,7 +566,50 @@ button[data-testid="baseButton-secondary"],
   background-color: var(--tg-surface) !important;
   color: var(--tg-text) !important;
   box-shadow: var(--tg-shadow) !important;
-  transition: background 120ms ease, border-color 120ms ease !important;
+  position: relative !important;
+  overflow: hidden !important;
+  transition: transform 120ms var(--tg-ease), background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
+}}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover,
+button[data-testid="stBaseButton-secondary"]:hover,
+button[data-testid="baseButton-secondary"]:hover,
+[data-testid="stFileUploaderDropzone"] button:hover,
+[data-testid="stNumberInput"] button:hover {{
+  background-color: var(--tg-surface-hover) !important;
+  border-color: var(--tg-text-muted) !important;
+  color: var(--tg-text) !important;
+  transform: translateY(-1px) !important;
+  box-shadow: var(--tg-shadow-md) !important;
+}}
+
+.stButton > button:active,
+.stDownloadButton > button:active,
+button[data-testid="stBaseButton-secondary"]:active,
+button[data-testid="baseButton-secondary"]:active,
+[data-testid="stFileUploaderDropzone"] button:active,
+[data-testid="stNumberInput"] button:active {{
+  transform: scale(0.972) translateY(0.5px) !important;
+  box-shadow: var(--tg-shadow) !important;
+}}
+
+.stButton > button[kind="primary"]::after,
+button[data-testid="stBaseButton-primary"]::after,
+button[data-testid="baseButton-primary"]::after {{
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}}
+
+.stButton > button[kind="primary"]:hover::after,
+button[data-testid="stBaseButton-primary"]:hover::after,
+button[data-testid="baseButton-primary"]:hover::after {{
+  animation: tgShimmer 620ms var(--tg-ease);
 }}
 
 .stButton > button span,
@@ -483,17 +627,6 @@ button[data-testid="baseButton-secondary"],
 [data-testid="stNumberInput"] button svg {{
   color: var(--tg-text) !important;
   fill: currentColor !important;
-}}
-
-.stButton > button:hover,
-.stDownloadButton > button:hover,
-button[data-testid="stBaseButton-secondary"]:hover,
-button[data-testid="baseButton-secondary"]:hover,
-[data-testid="stFileUploaderDropzone"] button:hover,
-[data-testid="stNumberInput"] button:hover {{
-  background-color: var(--tg-surface-hover) !important;
-  border-color: var(--tg-text-muted) !important;
-  color: var(--tg-text) !important;
 }}
 
 .stButton > button[kind="primary"],
@@ -763,6 +896,7 @@ ul[role="listbox"] li:hover,
 .tg-tl-item {{
   position: relative;
   padding-bottom: 1rem;
+  animation: tgFadeUp 340ms var(--tg-ease) both;
 }}
 
 .tg-tl-dot {{
@@ -775,6 +909,12 @@ ul[role="listbox"] li:hover,
   background: var(--tg-accent);
   border: 2px solid var(--tg-surface);
   box-shadow: 0 0 0 1px var(--tg-border-strong);
+  transition: transform 180ms var(--tg-ease), box-shadow 180ms ease;
+}}
+
+.tg-tl-item:hover .tg-tl-dot {{
+  transform: scale(1.25);
+  box-shadow: 0 0 0 4px var(--tg-accent-soft);
 }}
 
 .tg-tl-dot-failure {{ background: var(--tg-danger); }}
@@ -787,6 +927,13 @@ ul[role="listbox"] li:hover,
   border: 1px solid var(--tg-border);
   border-radius: var(--tg-radius-sm);
   padding: 0.68rem 0.9rem;
+  transition: transform 180ms var(--tg-ease), border-color 180ms ease, box-shadow 180ms ease;
+}}
+
+.tg-tl-item:hover .tg-tl-card {{
+  transform: translateX(3px);
+  border-color: var(--tg-border-strong);
+  box-shadow: var(--tg-shadow-md);
 }}
 
 .tg-tl-meta {{
@@ -834,6 +981,8 @@ ul[role="listbox"] li:hover,
   height: 100%;
   border-radius: 999px;
   background: var(--tg-accent);
+  transform-origin: left center;
+  animation: tgGrowX 640ms var(--tg-ease) both;
 }}
 
 .tg-bar-fill-danger {{ background: var(--tg-danger); }}
@@ -848,6 +997,8 @@ ul[role="listbox"] li:hover,
   border-radius: var(--tg-radius-sm);
   padding: 0.95rem 1.1rem;
   height: 100%;
+  animation: tgFadeUp 340ms var(--tg-ease) both;
+  transition: transform 180ms var(--tg-ease), box-shadow 180ms ease;
 }}
 
 .tg-hyp-card {{
@@ -857,6 +1008,13 @@ ul[role="listbox"] li:hover,
   border-radius: var(--tg-radius-sm);
   padding: 0.95rem 1.1rem;
   height: 100%;
+  animation: tgFadeUp 380ms var(--tg-ease) 60ms both;
+  transition: transform 180ms var(--tg-ease), box-shadow 180ms ease;
+}}
+
+.tg-fact-card:hover, .tg-hyp-card:hover {{
+  transform: translateY(-2px);
+  box-shadow: var(--tg-shadow-md);
 }}
 
 /* Action cards */
@@ -867,6 +1025,14 @@ ul[role="listbox"] li:hover,
   padding: 1rem 1.15rem;
   margin-bottom: 0.85rem;
   box-shadow: var(--tg-shadow);
+  animation: tgFadeUp 360ms var(--tg-ease) both;
+  transition: transform 180ms var(--tg-ease), border-color 180ms ease, box-shadow 180ms ease;
+}}
+
+.tg-action-card:hover {{
+  transform: translateY(-2px);
+  border-color: var(--tg-border-strong);
+  box-shadow: var(--tg-shadow-md);
 }}
 
 .tg-action-head {{
@@ -927,6 +1093,16 @@ ul[role="listbox"] li:hover,
 hr {{
   border-color: var(--tg-border) !important;
   margin: 1.1rem 0 !important;
+}}
+
+/* Respect user reduced-motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {{
+  *, *::before, *::after {{
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }}
 }}
 </style>
 """
