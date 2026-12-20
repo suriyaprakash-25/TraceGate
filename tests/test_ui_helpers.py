@@ -7,11 +7,13 @@ import pytest
 
 from app.main import run_investigation
 from app.security.policy import READ_ONLY_MODE_LABEL
+from app.ui.components import render_recommendation_card, render_timeline_html
 from app.ui.helpers import (
     build_download_payloads,
     discover_scenarios,
     run_uploaded_bundle_investigation,
 )
+from app.ui.theme import build_theme_css
 
 
 def _zip_bytes(entries: dict[str, str]) -> bytes:
@@ -72,37 +74,57 @@ def test_uploaded_zip_bundle_valid_and_security_rejections():
     assert result["final_status"] == "evidence_gap"
     assert result["classification"]["label"] == "confirmed_incident"
 
-    # Reject zip-slip path traversal.
     evil_zip = _zip_bytes({"../escape.json": "{}"})
     with pytest.raises(ValueError, match="Unsafe path"):
         run_uploaded_bundle_investigation(filename="evil.zip", file_bytes=evil_zip)
 
-    # Reject disallowed extension.
     sh_zip = _zip_bytes({"run.sh": "echo pwned"})
     with pytest.raises(ValueError, match="Disallowed file type"):
         run_uploaded_bundle_investigation(filename="bad.zip", file_bytes=sh_zip)
 
-    # Reject invalid upload format.
     with pytest.raises(ValueError, match="Unsupported upload format"):
         run_uploaded_bundle_investigation(filename="notes.txt", file_bytes=b"hi")
 
 
 def test_streamlit_app_has_no_execution_action_buttons():
     source = Path("app/ui/streamlit_app.py").read_text(encoding="utf-8")
+    comp_source = Path("app/ui/components.py").read_text(encoding="utf-8")
     for forbidden_label in ('button("Fix"', 'button("Execute"', 'button("Deploy"', 'button("Apply"'):
         assert forbidden_label not in source
-    assert "READ-ONLY MODE" in source
+    assert "READ-ONLY MODE" in comp_source
 
 
-def test_streamlit_app_renders_and_runs_scenario_without_errors():
+def test_theme_css_supports_light_and_dark_modes_and_components_escape_xss():
+    light = build_theme_css(dark_mode=False)
+    dark = build_theme_css(dark_mode=True)
+    assert "color-scheme: light" in light
+    assert "color-scheme: dark" in dark
+    assert "#f6f7f9" in light
+    assert "#0b0f17" in dark
+
+    xss = '<script>alert("xss")</script>'
+    tl_html = render_timeline_html([{"timestamp": "2026-12-20T10:00:00Z", "event_type": "failure", "evidence_ids": [xss], "description": xss}])
+    assert "<script>" not in tl_html
+    assert "&lt;script&gt;" in tl_html
+
+    rec_html = render_recommendation_card({"recommendation_id": "REC-1", "title": xss, "description": xss, "category": "inspect_verify", "risk": "low"})
+    assert "<script>" not in rec_html
+    assert "&lt;script&gt;" in rec_html
+
+
+def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():
     from streamlit.testing.v1 import AppTest
 
     app_path = Path(__file__).resolve().parents[1] / "app" / "ui" / "streamlit_app.py"
     at = AppTest.from_file(app_path, default_timeout=20).run()
     assert not at.exception
-    assert any("SelfHeal AI" in t.value for t in at.title)
+    assert any("TraceGate" in md.value for md in at.markdown)
 
-    # Trigger "Run investigation" button and verify KPIs & tabs render cleanly.
+    # Switch Dark mode toggle and run investigation.
+    at.toggle[0].set_value(True).run()
+    assert not at.exception
+    assert any("color-scheme: dark" in md.value for md in at.markdown)
+
     at.button[0].click().run()
     assert not at.exception
     metric_labels = [m.label for m in at.metric]
