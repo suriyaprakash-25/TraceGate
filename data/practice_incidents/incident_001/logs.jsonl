@@ -1,0 +1,4 @@
+{"timestamp":"2026-12-20T10:40:00Z","level":"INFO","component":"customer_etl","message":"Pipeline execution started"}
+{"timestamp":"2026-12-20T10:41:00Z","level":"INFO","component":"customer_etl","message":"Source data loaded successfully"}
+{"timestamp":"2026-12-20T10:42:00Z","level":"ERROR","component":"customer_etl","message":"Transformation execution failed"}
+{"timestamp":"2026-12-20T10:42:05Z","level":"ERROR","component":"customer_etl","message":"Pipeline execution terminated"}

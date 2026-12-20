@@ -1,0 +1,11 @@
+{
+  "runs": [
+    {
+      "run_id": "RUN-401",
+      "component": "ledger_loader",
+      "started_at": "2026-12-20T08:12:00Z",
+      "ended_at": "2026-12-20T08:15:03Z",
+      "status": "FAILED"
+    }
+  ]
+}

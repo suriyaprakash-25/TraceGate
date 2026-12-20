@@ -1,0 +1,14 @@
+{
+  "changes": [
+    {
+      "change_id": "CHG-204",
+      "change_type": "deployment",
+      "component": "orders_etl_pipeline",
+      "previous_version": "2.3.0",
+      "version": "2.4.0",
+      "timestamp": "2026-12-20T11:08:00Z",
+      "author": "release-bot@example.com",
+      "summary": "Rolled out updated batch processing release"
+    }
+  ]
+}

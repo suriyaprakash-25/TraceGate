@@ -1,0 +1,6 @@
+{
+  "metrics": [
+    {"timestamp": "2026-12-20T12:04:00Z", "name": "quote_timeout_error_count", "value": 0},
+    {"timestamp": "2026-12-20T12:05:00Z", "name": "quote_timeout_error_count", "value": 14}
+  ]
+}

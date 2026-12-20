@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-20T12:04:40Z","level":"WARN","component":"shipment_pricing_svc","message":"Upstream FX quote latency rising"}
+{"timestamp":"2026-12-20T12:05:00Z","level":"ERROR","component":"shipment_pricing_svc","message":"Quote calculation aborted after upstream wait"}

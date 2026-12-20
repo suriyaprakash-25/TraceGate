@@ -1,0 +1,19 @@
+{
+  "incident_id": "INC-006",
+  "synthetic_data": true,
+  "signal": {
+    "name": "worker_job_failed",
+    "source": "monitoring_system",
+    "timestamp": "2026-12-20T06:20:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "notification_worker",
+    "environment": "staging"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json"
+  }
+}

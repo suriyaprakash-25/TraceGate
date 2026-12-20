@@ -1,0 +1,22 @@
+{
+  "incident_id": "INC-002",
+  "synthetic_data": true,
+  "signal": {
+    "name": "pipeline_execution_failed",
+    "source": "monitoring_system",
+    "timestamp": "2026-12-20T11:15:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "orders_etl_pipeline",
+    "environment": "staging"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json",
+    "changes": "changes.json",
+    "dependencies": "dependencies.json",
+    "configuration": "config.json"
+  }
+}

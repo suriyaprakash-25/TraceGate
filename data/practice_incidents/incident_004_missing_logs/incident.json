@@ -1,0 +1,19 @@
+{
+  "incident_id": "INC-004",
+  "synthetic_data": true,
+  "signal": {
+    "name": "batch_load_failed",
+    "source": "scheduler_monitor",
+    "timestamp": "2026-12-20T08:15:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "ledger_loader",
+    "environment": "staging"
+  },
+  "sources": {
+    "logs": "missing_logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json"
+  }
+}

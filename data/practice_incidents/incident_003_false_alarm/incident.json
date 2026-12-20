@@ -1,0 +1,19 @@
+{
+  "incident_id": "INC-003",
+  "synthetic_data": true,
+  "signal": {
+    "name": "pipeline_delay_alert",
+    "source": "monitoring_system",
+    "timestamp": "2026-12-20T09:30:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "inventory_sync_job",
+    "environment": "staging"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "incident_id": "INC-001",
+  "signal": {
+    "name": "pipeline_execution_failed",
+    "source": "monitoring_system",
+    "timestamp": "2026-12-20T10:42:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "customer_etl_pipeline",
+    "environment": "staging"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json"
+  }
+}

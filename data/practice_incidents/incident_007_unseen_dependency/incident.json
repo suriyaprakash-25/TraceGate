@@ -1,0 +1,20 @@
+{
+  "incident_id": "UNSEEN-907",
+  "synthetic_data": true,
+  "signal": {
+    "name": "quote_timeout_spike",
+    "source": "edge_telemetry",
+    "timestamp": "2026-12-20T12:05:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "shipment_pricing_svc",
+    "environment": "staging"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json",
+    "dependencies": "dependencies.json"
+  }
+}

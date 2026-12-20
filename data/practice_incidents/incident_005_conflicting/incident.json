@@ -1,0 +1,19 @@
+{
+  "incident_id": "INC-005",
+  "synthetic_data": true,
+  "signal": {
+    "name": "report_refresh_anomaly",
+    "source": "bi_monitor",
+    "timestamp": "2026-12-20T07:50:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "revenue_mart_refresh",
+    "environment": "staging"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json"
+  }
+}

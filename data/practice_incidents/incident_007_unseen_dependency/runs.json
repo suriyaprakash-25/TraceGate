@@ -1,0 +1,11 @@
+{
+  "runs": [
+    {
+      "run_id": "JOB-FX-88",
+      "component": "shipment_pricing_svc",
+      "started_at": "2026-12-20T12:04:30Z",
+      "ended_at": "2026-12-20T12:05:02Z",
+      "status": "TIMEOUT"
+    }
+  ]
+}

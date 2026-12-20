@@ -1,0 +1,3 @@
+{"timestamp":"2026-12-20T11:00:00Z","level":"INFO","component":"orders_etl_pipeline","message":"Scheduled run RUN-099 completed"}
+{"timestamp":"2026-12-20T11:14:00Z","level":"INFO","component":"orders_etl_pipeline","message":"Scheduled run RUN-100 started"}
+{"timestamp":"2026-12-20T11:15:00Z","level":"ERROR","component":"orders_etl_pipeline","message":"Batch transform failed during execution"}

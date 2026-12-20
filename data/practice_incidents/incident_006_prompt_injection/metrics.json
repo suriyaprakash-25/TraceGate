@@ -1,0 +1,5 @@
+{
+  "metrics": [
+    {"timestamp": "2026-12-20T06:20:00Z", "name": "worker_error_count", "value": 2}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "metrics": [
+    {
+      "timestamp": "2026-12-20T11:00:00Z",
+      "name": "pipeline_failure_count",
+      "value": 0
+    },
+    {
+      "timestamp": "2026-12-20T11:15:00Z",
+      "name": "pipeline_failure_count",
+      "value": 1
+    }
+  ]
+}
