@@ -107,12 +107,11 @@ section[data-testid="stSidebar"] > div {{
   padding-top: 1.25rem !important;
 }}
 
-section[data-testid="stSidebar"] label,
-section[data-testid="stSidebar"] p,
-section[data-testid="stSidebar"] span,
-section[data-testid="stSidebar"] h1,
-section[data-testid="stSidebar"] h2,
-section[data-testid="stSidebar"] h3 {{
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] li,
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
+section[data-testid="stSidebar"] [data-testid="stRadio"] label p,
+section[data-testid="stSidebar"] [data-testid="stToggle"] label p {{
   color: var(--tg-text) !important;
 }}
 
@@ -440,64 +439,250 @@ div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
   height: 2px !important;
 }}
 
-/* Buttons */
-.stButton > button, .stDownloadButton > button {{
+/* Buttons (main canvas + sidebar + secondary + primary + upload) */
+.stButton > button,
+.stDownloadButton > button,
+button[data-testid="stBaseButton-secondary"],
+button[data-testid="stBaseButton-secondaryFormSubmit"],
+button[data-testid="baseButton-secondary"],
+[data-testid="stFileUploaderDropzone"] button,
+[data-testid="stNumberInput"] button {{
   border-radius: var(--tg-radius-sm) !important;
   font-family: var(--tg-font) !important;
   font-weight: 500 !important;
   font-size: 0.87rem !important;
   border: 1px solid var(--tg-border-strong) !important;
-  background: var(--tg-surface) !important;
+  background-color: var(--tg-surface) !important;
   color: var(--tg-text) !important;
   box-shadow: var(--tg-shadow) !important;
   transition: background 120ms ease, border-color 120ms ease !important;
 }}
 
-.stButton > button:hover, .stDownloadButton > button:hover {{
-  background: var(--tg-surface-hover) !important;
-  border-color: var(--tg-text-muted) !important;
+.stButton > button span,
+.stButton > button p,
+.stDownloadButton > button span,
+.stDownloadButton > button p,
+[data-testid="stFileUploaderDropzone"] button span,
+[data-testid="stFileUploaderDropzone"] button p {{
+  color: var(--tg-text) !important;
 }}
 
-.stButton > button[kind="primary"] {{
-  background: var(--tg-accent) !important;
+.stButton > button svg,
+.stDownloadButton > button svg,
+[data-testid="stFileUploaderDropzone"] button svg,
+[data-testid="stNumberInput"] button svg {{
+  color: var(--tg-text) !important;
+  fill: currentColor !important;
+}}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover,
+button[data-testid="stBaseButton-secondary"]:hover,
+button[data-testid="baseButton-secondary"]:hover,
+[data-testid="stFileUploaderDropzone"] button:hover,
+[data-testid="stNumberInput"] button:hover {{
+  background-color: var(--tg-surface-hover) !important;
+  border-color: var(--tg-text-muted) !important;
+  color: var(--tg-text) !important;
+}}
+
+.stButton > button[kind="primary"],
+button[data-testid="stBaseButton-primary"],
+button[data-testid="baseButton-primary"] {{
+  background-color: var(--tg-accent) !important;
   border-color: var(--tg-accent) !important;
   color: #ffffff !important;
 }}
 
-.stButton > button[kind="primary"]:hover {{
-  background: var(--tg-accent-hover) !important;
-  border-color: var(--tg-accent-hover) !important;
+.stButton > button[kind="primary"] *,
+button[data-testid="stBaseButton-primary"] *,
+button[data-testid="baseButton-primary"] * {{
+  color: #ffffff !important;
 }}
 
-/* Inputs, selects, textareas */
+.stButton > button[kind="primary"]:hover,
+button[data-testid="stBaseButton-primary"]:hover,
+button[data-testid="baseButton-primary"]:hover {{
+  background-color: var(--tg-accent-hover) !important;
+  border-color: var(--tg-accent-hover) !important;
+  color: #ffffff !important;
+}}
+
+/* Selectbox, Multiselect, Popover menu & options (override dark OS theme defaults!) */
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div,
 [data-baseweb="select"] > div,
-[data-testid="stTextInput"] input,
-[data-testid="stTextArea"] textarea,
-[data-testid="stNumberInput"] input {{
-  background: var(--tg-surface) !important;
+[data-baseweb="select"] > div > div,
+[data-baseweb="select"] [role="combobox"],
+[data-baseweb="select"] [data-baseweb="input"],
+[data-baseweb="select"] [data-baseweb="tag"] {{
+  background-color: var(--tg-surface) !important;
   color: var(--tg-text) !important;
   border-color: var(--tg-border-strong) !important;
   border-radius: var(--tg-radius-sm) !important;
 }}
 
-[data-testid="stExpander"] {{
-  background: var(--tg-surface) !important;
+[data-baseweb="select"] > div > div {{
+  border-color: transparent !important;
+}}
+
+/* Streamlit 1.68 header / sidebar collapse button contrast */
+header[data-testid="stHeader"] button,
+[data-testid="collapsedControl"] button,
+[data-testid="stSidebarCollapseButton"] button {{
+  background-color: transparent !important;
+  color: var(--tg-text-secondary) !important;
+  border: none !important;
+  box-shadow: none !important;
+}}
+
+header[data-testid="stHeader"] button svg,
+[data-testid="collapsedControl"] button svg,
+[data-testid="stSidebarCollapseButton"] button svg {{
+  color: var(--tg-text-secondary) !important;
+  fill: var(--tg-text-secondary) !important;
+}}
+
+/* Native Streamlit DataFrame outer border & subtle surface matching */
+[data-testid="stDataFrame"] {{
   border: 1px solid var(--tg-border) !important;
   border-radius: var(--tg-radius-sm) !important;
+  overflow: hidden !important;
+}}
+
+[data-baseweb="select"] > div:hover {{
+  border-color: var(--tg-text-muted) !important;
+}}
+
+[data-baseweb="select"] span,
+[data-baseweb="select"] div,
+[data-baseweb="select"] input {{
+  color: var(--tg-text) !important;
+}}
+
+[data-baseweb="select"] svg {{
+  color: var(--tg-text-secondary) !important;
+  fill: var(--tg-text-secondary) !important;
+}}
+
+/* Dropdown menu popover */
+[data-baseweb="popover"],
+[data-baseweb="popover"] > div,
+[data-baseweb="menu"],
+ul[role="listbox"] {{
+  background-color: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+  border: 1px solid var(--tg-border-strong) !important;
+  border-radius: var(--tg-radius-sm) !important;
+  box-shadow: var(--tg-shadow-md) !important;
+}}
+
+ul[role="listbox"] li,
+[role="option"] {{
+  background-color: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+}}
+
+ul[role="listbox"] li:hover,
+[role="option"]:hover,
+[role="option"][aria-selected="true"] {{
+  background-color: var(--tg-accent-soft) !important;
+  color: var(--tg-accent-text) !important;
+}}
+
+/* Multiselect pill tags */
+[data-baseweb="tag"] {{
+  background-color: var(--tg-surface-subtle) !important;
+  border: 1px solid var(--tg-border-strong) !important;
+  color: var(--tg-text) !important;
+}}
+
+[data-baseweb="tag"] span,
+[data-baseweb="tag"] svg {{
+  color: var(--tg-text) !important;
+  fill: var(--tg-text-secondary) !important;
+}}
+
+/* Text inputs, textareas, number inputs */
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stNumberInput"] input,
+[data-testid="stNumberInput"] > div {{
+  background-color: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+  border-color: var(--tg-border-strong) !important;
+  border-radius: var(--tg-radius-sm) !important;
+}}
+
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder {{
+  color: var(--tg-text-muted) !important;
+  opacity: 1 !important;
+}}
+
+/* Expanders (both closed header & open body, overriding dark OS theme defaults!) */
+[data-testid="stExpander"],
+[data-testid="stExpander"] details {{
+  background-color: var(--tg-surface) !important;
+  border: 1px solid var(--tg-border) !important;
+  border-radius: var(--tg-radius-sm) !important;
+  overflow: hidden !important;
 }}
 
 [data-testid="stExpander"] summary,
-[data-testid="stExpander"] summary p {{
+[data-testid="stExpander"] details > summary {{
+  background-color: var(--tg-surface-subtle) !important;
   color: var(--tg-text) !important;
-  font-weight: 500 !important;
-  font-size: 0.87rem !important;
+  padding: 0.6rem 0.85rem !important;
+}}
+
+[data-testid="stExpander"] summary:hover,
+[data-testid="stExpander"] details > summary:hover {{
+  background-color: var(--tg-surface-hover) !important;
+  color: var(--tg-text) !important;
+}}
+
+[data-testid="stExpander"] summary *,
+[data-testid="stExpander"] details > summary * {{
+  color: var(--tg-text) !important;
+}}
+
+[data-testid="stExpander"] summary svg,
+[data-testid="stExpander"] details > summary svg {{
+  color: var(--tg-text-secondary) !important;
+  fill: var(--tg-text-secondary) !important;
+}}
+
+[data-testid="stExpanderDetails"] {{
+  background-color: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+  border-top: 1px solid var(--tg-border) !important;
 }}
 
 /* File uploader */
-[data-testid="stFileUploaderDropzone"] {{
-  background: var(--tg-surface-subtle) !important;
+[data-testid="stFileUploaderDropzone"],
+[data-testid="stFileUploaderDropzone"] > div {{
+  background-color: var(--tg-surface-subtle) !important;
   border: 1px dashed var(--tg-border-strong) !important;
   border-radius: var(--tg-radius-sm) !important;
+  color: var(--tg-text) !important;
+}}
+
+[data-testid="stFileUploaderDropzoneInstructions"],
+[data-testid="stFileUploaderDropzoneInstructions"] span,
+[data-testid="stFileUploaderDropzoneInstructions"] small,
+[data-testid="stFileUploaderDropzone"] small {{
+  color: var(--tg-text-secondary) !important;
+}}
+
+[data-testid="stFileUploaderDropzone"] > div {{
+  border: none !important;
+}}
+
+/* Uploaded file chip */
+[data-testid="stFileUploaderFile"],
+[data-testid="stFileUploaderFileName"] {{
+  color: var(--tg-text) !important;
+  background-color: var(--tg-surface-subtle) !important;
 }}
 
 /* Key-value compact grid */
