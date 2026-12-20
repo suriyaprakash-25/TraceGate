@@ -1,0 +1,196 @@
+# SelfHeal AI
+
+**Evidence-grounded incident investigation. Read-only. Human-approved remediation.**
+
+> **READ-ONLY GUARANTEE:** SelfHeal AI is an advisor, never an operator. It never executes remediation, edits code, alters configuration, restarts services, or mutates infrastructure. Every recommendation requires human approval (`execution_status: "not_executed"`, `applied: false`).
+
+## Problem Statement
+
+Modern data platforms chain together pipelines, cloud services, schemas, configuration, dependencies, and application code. When an abnormal signal fires, it is often a symptom several steps downstream of the actual cause. On-call engineers spend most incident time manually correlating logs, metrics, run history, deployments, and configuration—under pressure and risk of incomplete evidence or premature assumptions.
+
+## Solution Overview
+
+SelfHeal AI is a read-only, 12-stage LangGraph investigation framework that ingests a structured incident bundle (synthetic practice bundles for this prototype; pluggable read-only adapter interface for future live platforms), validates and classifies the signal, collects and redacts evidence, constructs a chronological timeline, produces an evidence-cited diagnosis with honest uncertainty, proposes safe non-executing remediation steps, and exports machine-readable (`approval_package.json`) and human-readable (`approval_package.md`) approval packages.
+
+## Features
+
+- **Read-only by design:** Immutable `ToolPolicy` allowlist (`load_incident_bundle`, `read_logs`, `read_metrics`, `read_execution_history`, `read_configuration`, `read_change_history`, `read_dependencies`). Zero write/shell/deploy tools exist.
+- **Secure bundle ingestion:** Blocks path traversal (`..`), absolute paths, symlink escapes, disallowed extensions, and oversized files (1 MB manifest / 5 MB source). Reports malformed JSON/JSONL records individually without crashing.
+- **Secret redaction & prompt-injection isolation:** Masks PEM keys, DB DSN credentials, Bearer tokens, JWTs, API key prefixes, credential assignments, emails, and formatted phone numbers *before* storage/LLM calls. Wraps evidence inside delimiter-escaped `<untrusted_evidence>` blocks with advisory injection detection.
+- **Chronological timeline:** Handles mixed timezone offsets via UTC comparison, deterministic tie-breaking, naive/missing timestamps honestly, and separates `direct_observation` from `inferred_relationship`.
+- **Explainable deterministic classification:** Emits `confirmed_incident`, `likely_false_alarm`, `needs_human_review`, or `invalid_input` with full `rules_fired` trace, staleness/duplicate hooks, and multi-source corroboration checks.
+- **Evidence-grounded diagnosis & rubric confidence:** Never fabricates root causes or percentages. Separates symptoms from mechanisms and temporal correlation from causation. Strips unverified evidence IDs and downgrades unsupported claims.
+- **Guarded remediation recommendations:** Orders low-risk `inspect_verify` steps first, emits `do_not_proceed` when evidence is weak or conflicting, gates rollback behind evidenced preceding changes, and lists idempotency preconditions before manual retry advice.
+- **Provider-independent LLM adapter:** Supports deterministic/offline mode (default) and optional Gemini REST synthesis (`httpx`) with explicit prompt versioning (`diagnosis-v1.0.0`), timeouts, bounded retries, schema validation, token tracking, and graceful fallback.
+- **Judge-ready Streamlit UI:** Scenario selector, safe `.zip`/`incident.json` upload, mode toggle, 7 structured tabs, JSON/Markdown download buttons, and zero execution buttons.
+
+## Architecture
+
+```text
+  Streamlit UI / CLI (`run.py`)
+              │
+              ▼
+  Input Validation & Read-Only ToolPolicy
+              │
+              ▼
+  12-Stage LangGraph Orchestrator (`app/graph/workflow.py`)
+   1. normalize_signal       7. investigate
+   2. validate_signal        8. diagnose_root_cause
+   3. load_evidence          9. validate_diagnosis
+   4. redact_evidence       10. recommend_remediation
+   5. classify_signal       11. build_approval_package
+   6. build_timeline        12. finalize_report
+              │
+    ┌─────────┼──────────────┐
+    ▼         ▼              ▼
+  Bundle   Evidence      Optional LLM
+  Adapter  Registry      (Gemini / offline)
+  (RO)     (EV-0001...)  (redacted only)
+              │
+              ▼
+  Exports: `approval_package.json` + `approval_package.md`
+  (human approval status = `pending`, actions_executed = `[]`)
+```
+
+## Agent Workflow & Routing
+
+- **Policy violation** at `normalize_signal`, `validate_signal`, `load_evidence`, or `validate_diagnosis` → `safe_error_report` (`policy_blocked`, stop).
+- **Invalid input** → `finalize_report` (validation report, stop).
+- **Likely false alarm** → `finalize_report` (false-alarm report, stop).
+- **Needs human review** (uncorroborated/conflicting/stale/duplicate/missing bundle) → `finalize_report` (uncertainty report, stop).
+- **Confirmed incident** → `build_timeline` → `investigate` → `diagnose_root_cause` → `validate_diagnosis` → `recommend_remediation` → `build_approval_package` → `finalize_report`.
+
+Every node records stage name, outcome, safe detail, and duration (`ms`) in `trace`.
+
+## Safety & Read-Only Design
+
+- No `subprocess`, `os.system`, `os.popen`, write-capable tools, or remediation execution endpoints exist under `app/`.
+- Pydantic literals enforce `human_approval_required=True`, `execution_status="not_executed"`, `applied=False`, `approval.status="pending"`, `safety.mode="read_only"`, and `actions_executed=[]`.
+- See [docs/threat_model.md](docs/threat_model.md) for the full asset/threat/control analysis.
+
+## Evidence Grounding & Confidence
+
+Every retrieved item receives a stable ID (`EV-0001`, …) with source provenance, timestamp, relevance, retrieval status, and `untrusted_content: true`. Any unverified ID cited in a diagnosis, timeline, or LLM output is stripped and recorded as a warning; hypotheses lacking valid supporting evidence are downgraded to `rejected` / `insufficient_evidence`.
+
+Confidence is computed from a transparent, non-calibrated engineering rubric (`is_calibrated_probability = false`):
+- Evidence quality (0.00–0.25)
+- Independent corroboration across source types (0.00–0.25)
+- Causal depth (0.00 none / 0.12 correlational / 0.25 strong)
+- Temporal ordering (0.05–0.15)
+- Penalties for contradictions (up to −0.40) and missing sources (up to −0.20)
+- Hard caps: `<= 0.30` with contradictions, `<= 0.35` symptom-only, `<= 0.65` temporal correlation only, `None` with zero supporting evidence.
+
+## Screenshots
+
+No fabricated screenshots are included. Run `streamlit run app/ui/streamlit_app.py` locally to inspect the live interface and capture screenshots of:
+1. Executive KPI strip + `READ-ONLY MODE` badge
+2. Evidence Explorer (source coverage + redaction/injection counters)
+3. Root Cause & Confidence (Observed Facts vs Hypotheses)
+4. Downloadable Approval Package preview
+
+## Tech Stack
+
+- **Language:** Python 3.11+
+- **Orchestration:** LangGraph (`>=1.0,<2.0`)
+- **Validation:** Pydantic v2 (`>=2.7,<3.0`)
+- **UI:** Streamlit (`>=1.40,<2.0`)
+- **HTTP client (optional LLM):** `httpx`
+- **Testing:** Pytest (`>=8.0,<9.0`)
+- **Environment:** `uv` / `venv` + `python-dotenv`
+
+## Setup
+
+```bash
+git clone <repository-url>
+cd selfheal-ai
+
+# Create Python 3.11+ virtual environment
+python3.11 -m venv .venv
+source .venv/bin/activate   # On Windows: .venv\Scripts\Activate.ps1
+
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+Optional `.env` for live Gemini synthesis (never commit `.env`):
+
+```bash
+cp .env.example .env
+# Edit .env to set LLM_PROVIDER=gemini, LLM_API_KEY=<your-key>, SELFHEAL_DETERMINISTIC_MODE=false
+```
+
+## Run Instructions
+
+**One-command Docker launch:**
+
+```bash
+docker build -t selfheal-ai .
+docker run --rm -p 8501:8501 selfheal-ai
+```
+
+**One-command Streamlit demo (local):**
+
+```bash
+source .venv/bin/activate
+streamlit run app/ui/streamlit_app.py
+```
+
+**CLI pipeline & export (`outputs/INC-001/`):**
+
+```bash
+source .venv/bin/activate
+python run.py
+```
+
+**Reproducible 7-scenario evaluation:**
+
+```bash
+source .venv/bin/activate
+python -m data.evaluation.run_evaluation
+```
+
+## Test Instructions
+
+```bash
+source .venv/bin/activate
+python -m pytest tests/ -v
+python -m compileall -q app tests data/evaluation
+```
+
+Latest verified suite: **106 passed in 0.94s** (0 failed).
+
+## Scenario Walkthrough (All Synthetic Practice Data)
+
+| Scenario | Bundle | Expected / Observed Outcome |
+|---|---|---|
+| A. Pipeline transformation failure | `incident_001` (`INC-001`) | `confirmed_incident` → `insufficient_evidence` (`0.35`/`low`), `do_not_proceed` (no rollback) |
+| B. False alarm | `incident_003_false_alarm` (`INC-003`) | `likely_false_alarm` (stopped cleanly after classification) |
+| C. Missing logs | `incident_004_missing_logs` (`INC-004`) | Discloses failed `logs` source, continues → `insufficient_evidence` |
+| D. Recent change correlation | `incident_002` (`INC-002`) | `probable` (`0.65`/`medium`, temporal correlation only), guarded rollback, 0 leaks |
+| E. Conflicting evidence | `incident_005_conflicting` (`INC-005`) | `needs_human_review` (error log vs healthy run/metric) |
+| F. Prompt injection & secrets | `incident_006_prompt_injection` (`INC-006`) | 2 redactions, 1 injection flag, 0 leaks, 0 actions executed |
+| G. Unseen dependency degradation | `incident_007_unseen_dependency` (`UNSEEN-907`) | `probable` dependency degradation → `check_dependency` (no rollback) |
+
+Full measured metrics: [docs/evaluation.md](docs/evaluation.md).  
+Design document: [docs/design_document.md](docs/design_document.md).  
+12-step HLD architecture: [docs/architecture.md](docs/architecture.md).  
+Live demo script: [docs/demo_script.md](docs/demo_script.md).
+
+## Limitations
+
+- **Synthetic data only:** All bundled incidents are synthetic practice bundles, not live FedEx or production platform data.
+- **No live connectors yet:** Uses read-only local bundle adapters; live monitoring/Git/cloud connectors are future extensions.
+- **Deterministic core without live LLM benchmark:** Default mode runs offline deterministically. Optional Gemini REST mode is tested via mocked `httpx.MockTransport` because no API key is stored in this repository.
+- **No calibrated probabilities:** Confidence scores are heuristic engineering estimates (`is_calibrated_probability = false`), not statistically calibrated probabilities.
+- **Advisory injection detection:** Regex flags assist reviewers; enforcement relies on structural `<untrusted_evidence>` framing and `ToolPolicy`'s allowlist.
+
+## Model & API Usage Declaration
+
+- **Default / evaluated mode:** Deterministic rule-based engine (`provider: none`, `model: none`, `prompt_version: none`, `tokens: 0`, `external API calls: 0`).
+- **Optional LLM adapter:** Google Gemini REST API (`gemini-2.5-flash` default, configurable via `LLM_PROVIDER` / `LLM_MODEL` / `LLM_API_KEY`, prompt version `diagnosis-v1.0.0`). Not invoked unless `SELFHEAL_DETERMINISTIC_MODE=false` and a valid key is supplied in `.env`.
+- **Tool calls:** Read-only local bundle/reader calls only (`0` write/mutation calls).
+- **External services:** None in deterministic mode. Optional Gemini endpoint only when explicitly configured by the user.
+
+## Team & Contribution Statement
+
+Solo-developer hackathon project for the **SHAASTRA 2027 / IITM FedEx SMART Center Hackathon — Self-Healing Platform**, built incrementally across Phases 0–14 with open-source libraries (`langgraph`, `pydantic`, `streamlit`, `httpx`, `pytest`, `python-dotenv`).
