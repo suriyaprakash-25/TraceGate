@@ -1136,7 +1136,101 @@ ul[role="listbox"] li:hover,
   margin-bottom: 0.85rem;
   box-shadow: var(--tg-shadow);
   animation: tgFadeUp 360ms var(--tg-ease) both;
-  transition: transform 180ms var(--tg-ease), border-color 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms var(--tg-ease), border-color 340ms var(--tg-ease), background-color 360ms var(--tg-ease), box-shadow 340ms var(--tg-ease);
+}}
+
+/* Compact evidence & confidence summary strip */
+.tg-conf-strip {{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.1rem;
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.6rem 0.9rem;
+  margin: 0.25rem 0 0.95rem 0;
+  font-size: 0.8rem;
+  color: var(--tg-text-secondary);
+  box-shadow: var(--tg-shadow);
+  animation: tgFadeIn 340ms var(--tg-ease) both;
+  transition: background-color 360ms var(--tg-ease), border-color 340ms var(--tg-ease), color 300ms var(--tg-ease);
+}}
+
+.tg-conf-strip strong {{
+  color: var(--tg-text);
+  font-weight: 600;
+}}
+
+.tg-kpi-caption {{
+  font-size: 0.72rem;
+  color: var(--tg-text-muted);
+  margin: -0.55rem 0 0.35rem 0.1rem;
+  line-height: 1.3;
+  transition: color 300ms var(--tg-ease);
+}}
+
+.tg-verdict-ev {{
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--tg-border-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  font-size: 0.79rem;
+  color: var(--tg-text-secondary);
+}}
+
+/* Unmistakable human approval / execution boundary bar */
+.tg-boundary-bar {{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border-strong);
+  border-left: 4px solid var(--tg-accent);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.9rem;
+  box-shadow: var(--tg-shadow);
+  animation: tgFadeUp 320ms var(--tg-ease) both;
+  transition: background-color 360ms var(--tg-ease), border-color 340ms var(--tg-ease);
+}}
+
+.tg-boundary-title {{
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--tg-text);
+}}
+
+.tg-boundary-sub {{
+  font-size: 0.78rem;
+  color: var(--tg-text-secondary);
+  margin-top: 0.12rem;
+}}
+
+.tg-action-list {{
+  margin: 0.18rem 0 0 1.05rem;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--tg-text-secondary);
+  line-height: 1.48;
+}}
+
+.tg-action-list li {{
+  margin-bottom: 0.18rem;
+}}
+
+.tg-pill-not-exec {{
+  background: var(--tg-neutral-soft);
+  border-color: var(--tg-border-strong);
+  color: var(--tg-text);
+  font-family: var(--tg-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
 }}
 
 .tg-action-card:hover {{

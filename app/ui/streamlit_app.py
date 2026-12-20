@@ -16,9 +16,12 @@ from app.main import run_investigation
 from app.reporting import record_human_decision
 from app.ui.components import (
     LOGO_ICON_PATH,
+    build_confidence_summary,
     esc,
     humanize_label,
     render_bar_row,
+    render_boundary_bar,
+    render_confidence_strip,
     render_empty_state,
     render_evidence_pills,
     render_kv_card,
@@ -179,6 +182,55 @@ safety_info = (result.get("final_report") or {}).get("safety") or {"mode": "read
 cls_label = str(cls.get("label") or result.get("final_status") or "unknown")
 diag_status = diag.get("status") if isinstance(diag, dict) else None
 inc_id = signal_meta.get("incident_id") or "incident"
+evidence_records_all = result.get("evidence_records") or []
+ev_by_id = {str(r.get("evidence_id")): r for r in evidence_records_all if r.get("evidence_id")}
+conf_summary = build_confidence_summary(result)
+
+# Build evidence-specific context for the verdict banner (A) from actual retrieved records.
+evidence_line_parts: list[str] = []
+if diag_status in {"probable", "supported"}:
+    selected_hyp_id = diag.get("selected_hypothesis_id")
+    selected_hyp = next(
+        (h for h in (diag.get("hypotheses") or []) if h.get("hypothesis_id") == selected_hyp_id),
+        None,
+    )
+    earliest_fail_id = diag.get("earliest_failure_evidence_id")
+    earliest_fail = ev_by_id.get(str(earliest_fail_id)) if earliest_fail_id else None
+
+    # Prefer change_history evidence if cited; otherwise first non-failure supporting record.
+    lead_id = None
+    for sid in (diag.get("supporting_evidence_ids") or []):
+        rec_item = ev_by_id.get(str(sid))
+        if rec_item and rec_item.get("source_type") == "change_history":
+            lead_id = str(sid)
+            break
+    if lead_id is None and diag.get("supporting_evidence_ids"):
+        lead_id = str(diag["supporting_evidence_ids"][0])
+
+    lead_rec = ev_by_id.get(lead_id) if lead_id else None
+    if lead_rec:
+        lead_ts = lead_rec.get("timestamp") or "unknown-time"
+        lead_src = str(lead_rec.get("source_type") or lead_rec.get("source_name") or "evidence").replace("_", " ")
+        evidence_line_parts.append(
+            f'<span>Lead evidence:</span> <span class="tg-mono-id">{esc(lead_id)}</span> '
+            f'<span>({esc(lead_ts)} &middot; {esc(lead_src)})</span>'
+        )
+    if earliest_fail and str(earliest_fail_id) != lead_id:
+        fail_ts = earliest_fail.get("timestamp") or "unknown-time"
+        evidence_line_parts.append(
+            f'<span>&rarr; Earliest failure:</span> <span class="tg-mono-id">{esc(earliest_fail_id)}</span> '
+            f'<span>({esc(fail_ts)})</span>'
+        )
+    if selected_hyp and selected_hyp.get("rationale"):
+        evidence_line_parts.append(f'<span>&middot; {esc(selected_hyp["rationale"])}</span>')
+elif diag_status in {"insufficient_evidence", "conflicting_evidence"}:
+    earliest_fail_id = diag.get("earliest_failure_evidence_id")
+    earliest_fail = ev_by_id.get(str(earliest_fail_id)) if earliest_fail_id else None
+    if earliest_fail:
+        evidence_line_parts.append(
+            f'<span>Earliest observed failure:</span> <span class="tg-mono-id">{esc(earliest_fail_id)}</span> '
+            f'<span>({esc(earliest_fail.get("timestamp") or "unknown-time")})</span>'
+        )
 
 if cls_label == "likely_false_alarm":
     headline = "Likely false alarm — retrieved evidence shows healthy execution."
@@ -197,10 +249,30 @@ elif diag_status == "conflicting_evidence":
     subtext = "Reconcile contradictory logs and execution records before taking action."
 elif diag_status in {"probable", "supported"}:
     headline = diag.get("root_cause_hypothesis") or "Candidate root cause identified."
-    subtext = "Review supporting evidence, verify manually, and record approval before any change."
+    subtext = "Candidate only — review cited evidence, verify manually, and record human approval before any change."
 else:
     headline = f"Investigation finished with status: {humanize_label(result.get('final_status'))}"
     subtext = f"{inc_id} · {context_meta.get('component', 'unknown')}"
+
+# Distinct terminology pills separating Detection vs Diagnosis vs Evidence strength (D).
+det_tone = (
+    "tg-pill-ok" if cls_label == "likely_false_alarm"
+    else "tg-pill-danger" if cls_label in {"confirmed_incident", "invalid_input"}
+    else "tg-pill-warn"
+)
+diag_pill_text = f"Diagnosis: {humanize_label(diag_status)}" if diag_status else "Diagnosis: Stopped early"
+diag_tone = (
+    "tg-pill-warn" if diag_status in {"probable", "insufficient_evidence", "conflicting_evidence"}
+    else "tg-pill-ok" if diag_status == "supported"
+    else ""
+)
+conf_level_text = str(conf.get("level") or "").capitalize()
+role_pills = [
+    (f"Detection: {humanize_label(cls_label)}", det_tone),
+    (diag_pill_text, diag_tone),
+]
+if conf_level_text:
+    role_pills.append((f"Evidence strength: {conf_level_text} confidence", "tg-pill-info"))
 
 st.markdown(
     render_verdict_banner(
@@ -208,6 +280,8 @@ st.markdown(
         diag_status=diag_status,
         headline=headline,
         subtext=subtext,
+        role_pills=role_pills,
+        evidence_line_html=" ".join(evidence_line_parts),
     ),
     unsafe_allow_html=True,
 )
@@ -216,10 +290,37 @@ score = conf.get("score")
 conf_display = f"{score:.2f} · {conf.get('level', 'low')}" if score is not None else humanize_label(conf.get("level")) if conf else "—"
 
 k1, k2, k3, k4 = st.columns(4)
-k1.metric("Classification", humanize_label(cls_label))
-k2.metric("Diagnosis", humanize_label(diag_status) if diag_status else "Stopped early")
-k3.metric("Confidence", conf_display)
-k4.metric("Actions Executed", str(len(safety_info.get("actions_executed", []))))
+with k1:
+    st.metric(
+        "Classification",
+        humanize_label(cls_label),
+        help="Detection result: whether the incoming signal is a genuine incident or false alarm.",
+    )
+    st.markdown('<div class="tg-kpi-caption">Detection result</div>', unsafe_allow_html=True)
+with k2:
+    st.metric(
+        "Diagnosis",
+        humanize_label(diag_status) if diag_status else "Stopped early",
+        help="Diagnosis result: probable or supported hypothesis — never assumed confirmed without proof.",
+    )
+    st.markdown('<div class="tg-kpi-caption">Diagnosis result (not confirmed root cause)</div>', unsafe_allow_html=True)
+with k3:
+    st.metric(
+        "Confidence",
+        conf_display,
+        help="Strength of available evidence from a transparent rubric (not a calibrated probability).",
+    )
+    st.markdown('<div class="tg-kpi-caption">Strength of available evidence</div>', unsafe_allow_html=True)
+with k4:
+    st.metric(
+        "Actions Executed",
+        str(len(safety_info.get("actions_executed", []))),
+        help="Read-only guarantee: TraceGate never mutates code, config, or infrastructure.",
+    )
+    st.markdown('<div class="tg-kpi-caption">Read-only boundary &middot; 0 mutations</div>', unsafe_allow_html=True)
+
+if diag:
+    st.markdown(render_confidence_strip(conf_summary), unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
 # Tabbed SRE Workspace
@@ -284,6 +385,23 @@ with t_summary:
                 f'<div class="tg-card"><div class="tg-card-title">Source coverage</div>{"".join(bars)}</div>',
                 unsafe_allow_html=True,
             )
+            unconfigured = [n for n, info in src_summary.items() if str(info.get("status")) == "not_configured"]
+            configured_count = len(src_summary) - len(unconfigured)
+            if unconfigured:
+                with st.expander(
+                    f"Partial source coverage ({configured_count}/{len(src_summary)} configured)"
+                ):
+                    st.write(
+                        "TraceGate operates safely with partial telemetry. "
+                        "Unconfigured sources are never fabricated or assumed healthy — "
+                        "missing visibility is surfaced explicitly in limitations and confidence scoring."
+                    )
+                    for src_name in unconfigured:
+                        pretty = src_name.replace("_", " ").title()
+                        st.write(f"- **{pretty}**: not configured in this incident bundle.")
+                    st.caption(
+                        "To include additional sources, add the corresponding file reference under `sources` in `incident.json`."
+                    )
 
         blast = result.get("blast_radius") or {}
         if blast:
@@ -416,10 +534,25 @@ with t_rca:
                 render_bar_row("Causal depth", f"{breakdown.get('causal_depth', 0):.2f} / 0.25", (breakdown.get("causal_depth", 0) / 0.25) * 100, "warn" if breakdown.get("causal_depth", 0) < 0.2 else "ok"),
                 render_bar_row("Temporal ordering", f"{breakdown.get('temporal_ordering', 0):.2f} / 0.15", (breakdown.get("temporal_ordering", 0) / 0.15) * 100, "accent"),
             ]
+            penalty_bits = []
+            if breakdown.get("contradiction_penalty"):
+                penalty_bits.append(f"Contradiction penalty: -{float(breakdown['contradiction_penalty']):.2f}")
+            if breakdown.get("missing_source_penalty"):
+                penalty_bits.append(f"Missing-source penalty: -{float(breakdown['missing_source_penalty']):.2f}")
+            if breakdown.get("cap_applied"):
+                penalty_bits.append(f"Cap applied: {str(breakdown['cap_applied']).replace('_', ' ')}")
+            penalty_html = (
+                '<div class="tg-badge-row" style="margin-top:0.5rem;">'
+                + "".join(f'<span class="tg-pill tg-pill-warn">{esc(bit)}</span>' for bit in penalty_bits)
+                + "</div>"
+                if penalty_bits
+                else ""
+            )
             st.markdown(
                 '<div class="tg-card">'
                 '  <div class="tg-card-title">Confidence rubric <span class="tg-muted-note" style="font-weight:400;">(engineering estimate, not calibrated probability)</span></div>'
                 f'  {"".join(c_bars)}'
+                f'  {penalty_html}'
                 f'  <div class="tg-muted-note" style="margin-top:0.5rem;">{esc(conf.get("rationale", ""))}</div>'
                 '</div>',
                 unsafe_allow_html=True,
@@ -469,12 +602,39 @@ with t_rca:
 
 with t_actions:
     recs = result.get("recommendations") or []
+    recorded_dec = st.session_state.get("last_human_decision")
+    current_approval_status = str(
+        (recorded_dec or {}).get("status")
+        or ((result.get("approval_package") or {}).get("approval") or {}).get("status")
+        or "pending_human_review"
+    )
     if not recs:
         st.info("No remediation actions were generated for this investigation outcome.")
     else:
-        st.caption("Ordered safe-first. TraceGate never applies changes — every recommendation stays not executed until a human acts manually.")
+        risk_counts = {"high": 0, "medium": 0, "low": 0}
+        for r_item in recs:
+            rk = str(r_item.get("risk", "low")).lower()
+            if rk in risk_counts:
+                risk_counts[rk] += 1
+        st.markdown(
+            render_boundary_bar(
+                title=f"Human Approval Boundary — {len(recs)} proposal(s), 0 executed",
+                subtitle=(
+                    "Ordered safe-first. TraceGate never modifies code, config, or infrastructure. "
+                    f"Risk breakdown: {risk_counts['high']} high, {risk_counts['medium']} medium, {risk_counts['low']} low."
+                ),
+                badges=[
+                    (f"Approval: {current_approval_status.replace('_', ' ').capitalize()}", "tg-pill-warn" if "pending" in current_approval_status else "tg-pill-ok"),
+                    ("NOT EXECUTED", "tg-pill-not-exec"),
+                ],
+            ),
+            unsafe_allow_html=True,
+        )
         for rec in recs:
-            st.markdown(render_recommendation_card(rec), unsafe_allow_html=True)
+            st.markdown(
+                render_recommendation_card(rec, approval_status=current_approval_status),
+                unsafe_allow_html=True,
+            )
             if rec.get("proposed_patch"):
                 with st.expander(f"Proposed non-applied patch ({rec.get('target_file') or 'diff'})"):
                     st.code(rec["proposed_patch"], language="diff")
@@ -492,11 +652,48 @@ with t_approval:
         with st.expander("Preview early-stop report JSON"):
             st.code(json.dumps(result.get("final_report", {}), indent=2), language="json")
     else:
+        pkg_recs = result.get("recommendations") or []
+        recorded_dec = st.session_state.get("last_human_decision")
+        pkg_approval = recorded_dec or ((result.get("approval_package") or {}).get("approval") or {})
+        app_status = str(pkg_approval.get("status") or "pending_human_review")
+        st.markdown(
+            render_boundary_bar(
+                title="Mandatory Human Approval Gate — Zero Automated Execution",
+                subtitle=(
+                    f"{len(pkg_recs)} recommendation(s) packaged for review. "
+                    "Recording a decision updates the audit log only — applied remains false."
+                ),
+                badges=[
+                    (f"Status: {app_status.replace('_', ' ').capitalize()}", "tg-pill-ok" if app_status == "approved_for_manual_execution" else "tg-pill-danger" if app_status == "rejected" else "tg-pill-warn"),
+                    ("applied: false", "tg-pill-not-exec"),
+                    ("NOT EXECUTED", "tg-pill-not-exec"),
+                ],
+            ),
+            unsafe_allow_html=True,
+        )
+
+        if pkg_recs:
+            st.markdown("**Proposals under review**")
+            st.dataframe(
+                [
+                    {
+                        "ID": r.get("recommendation_id"),
+                        "Recommended action": r.get("title"),
+                        "Risk": str(r.get("risk", "low")).capitalize(),
+                        "Approval required": "Yes" if r.get("human_approval_required", True) else "No",
+                        "Execution status": str(r.get("execution_status") or "not_executed"),
+                    }
+                    for r in pkg_recs
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+
         gate_col, dl_col = st.columns([1.3, 1])
         with gate_col:
             st.markdown(
                 '<div class="tg-card">'
-                '  <div class="tg-card-title">Human decision gate</div>'
+                '  <div class="tg-card-title">Record human decision</div>'
                 '  <div class="tg-card-muted">Record an engineer decision for the audit log. '
                 '  <strong>Nothing is executed automatically</strong> — manual execution remains outside TraceGate.</div>'
                 '</div>',
@@ -524,7 +721,7 @@ with t_approval:
 
             if st.session_state.get("last_human_decision"):
                 dec = st.session_state["last_human_decision"]
-                st.success(f"Recorded `{dec['status']}` — executed: `false`.")
+                st.success(f"Recorded `{dec['status']}` — applied: `false`, execution: `not_executed`.")
                 with st.expander("View recorded decision JSON"):
                     st.json(dec)
 
@@ -559,23 +756,53 @@ with t_approval:
 
 with t_audit:
     meta = result.get("run_metadata") or {}
+    rtrace = result.get("reasoning_trace") or {}
+    llm_usage = meta.get("llm_usage") or {}
     trace = result.get("trace") or []
     total_ms = sum(float(t.get("duration_ms", 0.0)) for t in trace)
+    tools_called = rtrace.get("tools_called") or []
+    ev_returned = rtrace.get("evidence_returned") or []
 
     a1, a2, a3, a4 = st.columns(4)
     a1.metric("Total runtime", f"{total_ms:.2f} ms")
     a2.metric("Mode", str(meta.get("execution_mode", "deterministic")))
-    a3.metric("Playbook", str(meta.get("playbook_used", "generic_fallback")))
+    a3.metric("Tool calls", str(rtrace.get("tools_called_count", meta.get("tool_calls", len(tools_called)))))
     a4.metric("Seed", str(meta.get("seed", 0)))
 
+    total_tokens = llm_usage.get("total_tokens")
+    token_display = str(total_tokens) if total_tokens is not None else "N/A (offline)"
+    llm_latency = llm_usage.get("latency_ms")
+    latency_display = f"{float(llm_latency):.1f} ms" if llm_usage.get("provider") not in {None, "none"} and llm_latency else "N/A (offline)"
+
+    st.markdown(
+        render_kv_card(
+            "Model, prompt & reproducibility metadata",
+            [
+                ("Investigation ID", str(rtrace.get("investigation_id") or meta.get("investigation_id") or "—")),
+                ("Generated at (UTC)", str(rtrace.get("generated_at") or "—")),
+                ("Model provider", str(meta.get("model_provider") or rtrace.get("model_provider") or "none")),
+                ("Model name", str(meta.get("model_name") or rtrace.get("model_name") or "none")),
+                ("Prompt version", str(meta.get("prompt_version") or rtrace.get("prompt_version") or "none")),
+                ("Playbook used", str(meta.get("playbook_used") or rtrace.get("playbook_used") or "generic_fallback")),
+                ("Tokens (total)", token_display),
+                ("LLM latency", latency_display),
+            ],
+        ),
+        unsafe_allow_html=True,
+    )
+
+    if llm_usage.get("fallback_used"):
+        st.info(f"LLM fallback used: {llm_usage.get('fallback_reason') or 'Fell back cleanly to deterministic diagnosis.'}")
+
     if trace:
-        st.markdown("**Stage execution trace**")
+        st.markdown("**Investigation stages**")
         st.dataframe(
             [
                 {
                     "Stage": t.get("stage"),
                     "Outcome": t.get("outcome"),
-                    "Duration (ms)": t.get("duration_ms"),
+                    "Duration (ms)": round(float(t.get("duration_ms", 0.0)), 3),
+                    "Share (%)": round((float(t.get("duration_ms", 0.0)) / total_ms) * 100, 1) if total_ms > 0 else 0.0,
                     "Detail": t.get("detail"),
                 }
                 for t in trace
@@ -583,6 +810,44 @@ with t_audit:
             use_container_width=True,
             hide_index=True,
         )
+        st.caption("Stage durations are measured per node; overall UTC timestamp is recorded above as `Generated at`.")
+
+    tc_col, er_col = st.columns(2)
+    with tc_col:
+        st.markdown(f"**Tool calls ({len(tools_called)} read-only adapters logged)**")
+        if tools_called:
+            st.dataframe(
+                [
+                    {
+                        "Tool": tc.get("tool"),
+                        "Status": tc.get("status"),
+                        "Records": tc.get("records_collected", 0),
+                    }
+                    for tc in tools_called
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.caption("No adapter tool calls recorded.")
+    with er_col:
+        st.markdown(f"**Evidence IDs returned ({len(ev_returned)})**")
+        if ev_returned:
+            st.dataframe(
+                [
+                    {
+                        "Evidence ID": ev.get("evidence_id"),
+                        "Source": ev.get("source_name"),
+                        "Type": ev.get("source_type"),
+                        "Status": ev.get("retrieval_status"),
+                    }
+                    for ev in ev_returned
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+        else:
+            st.caption("No evidence records returned.")
 
     if result.get("loop_history"):
         with st.expander(f"Recorded investigation loops ({len(result['loop_history'])})"):

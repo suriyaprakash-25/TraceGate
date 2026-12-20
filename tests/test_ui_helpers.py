@@ -9,6 +9,9 @@ from app.main import run_investigation
 from app.security.policy import READ_ONLY_MODE_LABEL
 from app.ui.components import (
     LOGO_ICON_PATH,
+    build_confidence_summary,
+    render_boundary_bar,
+    render_confidence_strip,
     render_masthead,
     render_recommendation_card,
     render_sidebar_brand,
@@ -129,10 +132,31 @@ def test_theme_css_supports_light_and_dark_modes_and_components_escape_xss():
     rec_html = render_recommendation_card({"recommendation_id": "REC-1", "title": xss, "description": xss, "category": "inspect_verify", "risk": "low"})
     assert "<script>" not in rec_html
     assert "&lt;script&gt;" in rec_html
+    assert "NOT EXECUTED" in rec_html
+    assert "Approval: Pending human review" in rec_html
+
+    boundary_html = render_boundary_bar(title=xss, subtitle=xss, badges=[(xss, "tg-pill-warn")])
+    assert "<script>" not in boundary_html
+    assert "&lt;script&gt;" in boundary_html
 
     assert LOGO_ICON_PATH.is_file()
     assert "data:image/png;base64," in render_masthead()
     assert "data:image/png;base64," in render_sidebar_brand()
+
+
+def test_confidence_summary_computes_real_counts_for_incident_002():
+    result = run_investigation(bundle_path=Path("data/practice_incidents/incident_002"))
+    summary = build_confidence_summary(result)
+
+    assert summary["supporting_count"] == len(result["diagnosis"]["supporting_evidence_ids"])
+    assert summary["contradicting_count"] == len(result["diagnosis"]["contradicting_evidence_ids"])
+    assert "code" in summary["unconfigured_sources"]
+    assert "past_incidents" in summary["unconfigured_sources"]
+    assert "Temporal association" in summary["reason"]
+
+    strip_html = render_confidence_strip(summary)
+    assert f"{summary['supporting_count']} record(s)" in strip_html
+    assert "Temporal association" in strip_html
 
 
 def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():
@@ -157,3 +181,10 @@ def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():
     assert "Diagnosis" in metric_labels
     assert "Actions Executed" in metric_labels
     assert any(m.label == "Actions Executed" and m.value == "0" for m in at.metric)
+    joined_md = "\n".join(md.value for md in at.markdown)
+    assert "Detection:" in joined_md
+    assert "Diagnosis:" in joined_md
+    assert "Supporting evidence:" in joined_md
+    assert "Human Approval Boundary" in joined_md
+    assert "NOT EXECUTED" in joined_md
+    assert "Model, prompt &amp; reproducibility metadata" in joined_md
