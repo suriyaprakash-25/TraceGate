@@ -87,7 +87,7 @@ html, body, .stApp {{
 }}
 
 .block-container {{
-  padding-top: 1.75rem !important;
+  padding-top: 3.5rem !important;
   padding-bottom: 3rem !important;
   max-width: 1240px !important;
 }}
@@ -95,6 +95,16 @@ html, body, .stApp {{
 #MainMenu, footer {{ visibility: hidden; }}
 header[data-testid="stHeader"] {{
   background: transparent !important;
+  pointer-events: none !important;
+  z-index: 999990 !important;
+}}
+
+header[data-testid="stHeader"] button,
+header[data-testid="stHeader"] [data-testid="stToolbar"],
+[data-testid="stExpandSidebarButton"] {{
+  pointer-events: auto !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }}
 
 /* Sidebar surface */
@@ -525,21 +535,55 @@ button[data-testid="baseButton-primary"]:hover {{
   border-color: transparent !important;
 }}
 
-/* Streamlit 1.68 header / sidebar collapse button contrast */
+/* Streamlit 1.68 header / expand & collapse sidebar buttons (Material icon + SVG) */
+button[data-testid="stExpandSidebarButton"],
+[data-testid="stExpandSidebarButton"] {{
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  background-color: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+  border: 1px solid var(--tg-border-strong) !important;
+  border-radius: 7px !important;
+  box-shadow: var(--tg-shadow) !important;
+  min-width: 2.15rem !important;
+  min-height: 2.15rem !important;
+  z-index: 999999 !important;
+}}
+
+button[data-testid="stExpandSidebarButton"]:hover {{
+  background-color: var(--tg-surface-hover) !important;
+  border-color: var(--tg-text-muted) !important;
+}}
+
+button[data-testid="stExpandSidebarButton"] span,
+button[data-testid="stExpandSidebarButton"] [data-testid="stIconMaterial"],
+[data-testid="stSidebarCollapseButton"] button span,
+[data-testid="stSidebarCollapseButton"] button [data-testid="stIconMaterial"] {{
+  color: var(--tg-text) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}}
+
 header[data-testid="stHeader"] button,
 [data-testid="collapsedControl"] button,
 [data-testid="stSidebarCollapseButton"] button {{
-  background-color: transparent !important;
-  color: var(--tg-text-secondary) !important;
-  border: none !important;
+  background-color: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+  border: 1px solid var(--tg-border) !important;
+  border-radius: 7px !important;
   box-shadow: none !important;
 }}
 
 header[data-testid="stHeader"] button svg,
+button[data-testid="stExpandSidebarButton"] svg,
 [data-testid="collapsedControl"] button svg,
 [data-testid="stSidebarCollapseButton"] button svg {{
-  color: var(--tg-text-secondary) !important;
-  fill: var(--tg-text-secondary) !important;
+  color: var(--tg-text) !important;
+  fill: var(--tg-text) !important;
 }}
 
 /* Native Streamlit DataFrame outer border & subtle surface matching */
