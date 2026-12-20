@@ -223,6 +223,15 @@ if diag_status in {"probable", "supported"}:
         )
     if selected_hyp and selected_hyp.get("rationale"):
         evidence_line_parts.append(f'<span>&middot; {esc(selected_hyp["rationale"])}</span>')
+    # Surface any corroborated code / past-incident citations alongside the lead record.
+    extra_links = [
+        str(sid) for sid in (diag.get("supporting_evidence_ids") or [])
+        if str(sid) not in {lead_id, str(earliest_fail_id)}
+        and (ev_by_id.get(str(sid)) or {}).get("source_type") in {"source_code", "past_incident"}
+    ]
+    if extra_links:
+        extra_pills = " ".join(f'<span class="tg-mono-id">{esc(eid)}</span>' for eid in extra_links[:4])
+        evidence_line_parts.append(f'<span>&middot; Corroborating context:</span> {extra_pills}')
 elif diag_status in {"insufficient_evidence", "conflicting_evidence"}:
     earliest_fail_id = diag.get("earliest_failure_evidence_id")
     earliest_fail = ev_by_id.get(str(earliest_fail_id)) if earliest_fail_id else None
@@ -386,16 +395,35 @@ with t_summary:
                 unsafe_allow_html=True,
             )
             unconfigured = [n for n, info in src_summary.items() if str(info.get("status")) == "not_configured"]
-            configured_count = len(src_summary) - len(unconfigured)
-            if unconfigured:
-                with st.expander(
-                    f"Partial source coverage ({configured_count}/{len(src_summary)} configured)"
-                ):
+            degraded = [
+                (n, info) for n, info in src_summary.items()
+                if str(info.get("status")) in {"failed", "partial"}
+            ]
+            healthy_count = sum(1 for info in src_summary.values() if str(info.get("status")) == "success")
+            if unconfigured or degraded:
+                expander_label = (
+                    f"Source coverage details ({healthy_count}/{len(src_summary)} healthy"
+                    + (f", {len(degraded)} failed/partial" if degraded else "")
+                    + (f", {len(unconfigured)} not configured" if unconfigured else "")
+                    + ")"
+                )
+                with st.expander(expander_label):
                     st.write(
                         "TraceGate operates safely with partial telemetry. "
-                        "Unconfigured sources are never fabricated or assumed healthy — "
-                        "missing visibility is surfaced explicitly in limitations and confidence scoring."
+                        "Missing or failed sources are never fabricated or assumed healthy — "
+                        "reduced visibility is surfaced explicitly in limitations and confidence scoring."
                     )
+                    for src_name, info in degraded:
+                        pretty = src_name.replace("_", " ").title()
+                        status_txt = str(info.get("status"))
+                        diag_msgs = info.get("diagnostics") or []
+                        skipped = int(info.get("skipped_records", 0))
+                        detail_parts = [status_txt]
+                        if skipped:
+                            detail_parts.append(f"{skipped} skipped record(s)")
+                        if diag_msgs:
+                            detail_parts.append("; ".join(str(m) for m in diag_msgs))
+                        st.write(f"- **{pretty}**: {' — '.join(detail_parts)}")
                     for src_name in unconfigured:
                         pretty = src_name.replace("_", " ").title()
                         st.write(f"- **{pretty}**: not configured in this incident bundle.")
@@ -597,8 +625,26 @@ with t_rca:
                 st.json(diag["hypotheses"])
 
         if diag.get("llm_synthesis"):
-            with st.expander("Advisory LLM interpretation"):
-                st.json(diag["llm_synthesis"])
+            syn = diag["llm_synthesis"]
+            with st.expander("Advisory LLM interpretation (non-authoritative)"):
+                st.markdown(
+                    '<div class="tg-card">'
+                    '  <div class="tg-verdict-eyebrow" style="color:var(--tg-accent-text);">Advisory synthesis &middot; never overrides deterministic evidence checks</div>'
+                    f'  <div class="tg-kv-label" style="margin-top:0.4rem;">Observed summary</div>'
+                    f'  <div class="tg-card-muted" style="color:var(--tg-text);margin-bottom:0.5rem;">{esc(syn.get("observed_summary") or "—")}</div>'
+                    f'  <div class="tg-kv-label">Proposed hypothesis</div>'
+                    f'  <div class="tg-card-muted" style="color:var(--tg-text);margin-bottom:0.5rem;">{esc(syn.get("root_cause_hypothesis") or "None established")}</div>'
+                    f'  <div class="tg-kv-label">Rationale</div>'
+                    f'  <div class="tg-card-muted" style="margin-bottom:0.55rem;">{esc(syn.get("rationale") or "—")}</div>'
+                    '  <div class="tg-kv-grid">'
+                    f'    <div><div class="tg-kv-label" style="margin-bottom:0.25rem;">Verified supporting citations</div>{render_evidence_pills(syn.get("supporting_evidence_ids") or [], "ok")}</div>'
+                    f'    <div><div class="tg-kv-label" style="margin-bottom:0.25rem;">Missing evidence flagged</div>{render_evidence_pills(syn.get("missing_evidence") or [], "warn")}</div>'
+                    '  </div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+                if st.checkbox("Show raw advisory JSON", value=False, key="tg_show_raw_llm"):
+                    st.json(syn)
 
 with t_actions:
     recs = result.get("recommendations") or []
@@ -616,6 +662,11 @@ with t_actions:
             rk = str(r_item.get("risk", "low")).lower()
             if rk in risk_counts:
                 risk_counts[rk] += 1
+        action_approval_tone = (
+            "tg-pill-ok" if current_approval_status == "approved_for_manual_execution"
+            else "tg-pill-danger" if current_approval_status == "rejected"
+            else "tg-pill-warn"
+        )
         st.markdown(
             render_boundary_bar(
                 title=f"Human Approval Boundary — {len(recs)} proposal(s), 0 executed",
@@ -624,7 +675,7 @@ with t_actions:
                     f"Risk breakdown: {risk_counts['high']} high, {risk_counts['medium']} medium, {risk_counts['low']} low."
                 ),
                 badges=[
-                    (f"Approval: {current_approval_status.replace('_', ' ').capitalize()}", "tg-pill-warn" if "pending" in current_approval_status else "tg-pill-ok"),
+                    (f"Approval: {current_approval_status.replace('_', ' ').capitalize()}", action_approval_tone),
                     ("NOT EXECUTED", "tg-pill-not-exec"),
                 ],
             ),
@@ -718,6 +769,9 @@ with t_approval:
                     notes=reviewer_notes,
                 )
                 st.session_state["last_human_decision"] = updated_pkg["approval"]
+                # Keep immutable agent-generated ApprovalPackage valid (`status: "pending"`);
+                # rerun so Actions tab & boundary bars immediately reflect `last_human_decision`.
+                st.rerun()
 
             if st.session_state.get("last_human_decision"):
                 dec = st.session_state["last_human_decision"]
@@ -747,6 +801,14 @@ with t_approval:
                 mime="text/markdown",
                 use_container_width=True,
             )
+            if st.session_state.get("last_human_decision"):
+                st.download_button(
+                    "Download decision_record.json",
+                    data=json.dumps(st.session_state["last_human_decision"], indent=2) + "\n",
+                    file_name=f"{inc_id}_decision_record.json",
+                    mime="application/json",
+                    use_container_width=True,
+                )
 
         st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
         with st.expander("Preview formatted report (Markdown)", expanded=False):
@@ -770,9 +832,16 @@ with t_audit:
     a4.metric("Seed", str(meta.get("seed", 0)))
 
     total_tokens = llm_usage.get("total_tokens")
-    token_display = str(total_tokens) if total_tokens is not None else "N/A (offline)"
+    fallback_used = bool(llm_usage.get("fallback_used"))
+    is_offline = bool(llm_usage.get("deterministic_mode", meta.get("execution_mode") == "deterministic"))
+    na_label = "N/A (fallback)" if fallback_used else "N/A (offline)" if is_offline else "N/A"
+    token_display = str(total_tokens) if total_tokens is not None else na_label
     llm_latency = llm_usage.get("latency_ms")
-    latency_display = f"{float(llm_latency):.1f} ms" if llm_usage.get("provider") not in {None, "none"} and llm_latency else "N/A (offline)"
+    latency_display = (
+        f"{float(llm_latency):.1f} ms"
+        if llm_usage.get("provider") not in {None, "none"} and llm_latency
+        else na_label
+    )
 
     st.markdown(
         render_kv_card(
@@ -848,6 +917,24 @@ with t_audit:
             )
         else:
             st.caption("No evidence records returned.")
+
+    hyps_trace = rtrace.get("hypotheses_opened_and_closed") or []
+    if hyps_trace:
+        with st.expander(f"Hypotheses opened & closed ({len(hyps_trace)})"):
+            st.dataframe(
+                [
+                    {
+                        "ID": h.get("hypothesis_id"),
+                        "Status": h.get("status"),
+                        "Hypothesis": h.get("title") or h.get("description"),
+                        "Supporting": ", ".join(h.get("supporting_evidence_ids") or []) or "—",
+                        "Contradicting": ", ".join(h.get("contradicting_evidence_ids") or []) or "—",
+                    }
+                    for h in hyps_trace
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
 
     if result.get("loop_history"):
         with st.expander(f"Recorded investigation loops ({len(result['loop_history'])})"):

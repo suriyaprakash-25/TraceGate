@@ -188,3 +188,35 @@ def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():
     assert "Human Approval Boundary" in joined_md
     assert "NOT EXECUTED" in joined_md
     assert "Model, prompt &amp; reproducibility metadata" in joined_md
+
+
+def test_source_coverage_failed_and_approval_reject_sync_without_executing():
+    from streamlit.testing.v1 import AppTest
+
+    app_path = Path(__file__).resolve().parents[1] / "app" / "ui" / "streamlit_app.py"
+    at = AppTest.from_file(app_path, default_timeout=20).run()
+    assert not at.exception
+
+    # Pick INC-002 (has probable diagnosis & full approval package).
+    options = at.selectbox[0].options
+    inc2_label = next(opt for opt in options if "INC-002" in opt)
+    at.selectbox[0].set_value(inc2_label).run()
+    at.button[0].click().run()
+    assert not at.exception
+
+    # Click "Reject" button on Approval tab and verify state syncs immediately.
+    reject_btn = next(b for b in at.button if b.label == "Reject")
+    reject_btn.click().run()
+    assert not at.exception
+    joined_md = "\n".join(md.value for md in at.markdown)
+    assert "Approval: Rejected" in joined_md
+    assert "tg-pill-danger" in joined_md
+    assert "applied: false" in joined_md
+    assert any(m.label == "Actions Executed" and m.value == "0" for m in at.metric)
+
+    # Pick INC-004 (missing logs) and confirm degraded source coverage details render.
+    inc4_label = next(opt for opt in at.sidebar.selectbox[0].options if "INC-004" in opt)
+    at.sidebar.selectbox[0].set_value(inc4_label).run()
+    at.sidebar.button[0].click().run()
+    assert not at.exception
+    assert any("failed/partial" in exp.label for exp in at.expander)
