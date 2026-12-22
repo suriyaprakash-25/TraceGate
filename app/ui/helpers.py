@@ -8,7 +8,9 @@ from typing import Any
 from app.adapters.bundle_adapter import BundleAdapter
 from app.main import run_investigation
 from app.models.report import ApprovalPackage
+from app.playbooks.registry import build_default_playbook_registry
 from app.reporting.markdown_report import render_approval_package_markdown
+from app.security.policy import ToolPolicy
 
 _MAX_ZIP_MEMBERS = 20
 _MAX_TOTAL_UNCOMPRESSED_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -127,3 +129,163 @@ def run_uploaded_bundle_investigation(
             )
 
         raise ValueError("Unsupported upload format. Please upload a .zip bundle or incident.json file.")
+
+
+_WORKFLOW_PHASES: tuple[dict[str, Any], ...] = (
+    {
+        "step": "01",
+        "title": "Intake & Secret Redaction",
+        "stages": ["normalize_signal", "validate_signal", "load_evidence", "redact_evidence"],
+        "summary": (
+            "Validates signal schema, loads 8 read-only telemetry sources under strict path guards, "
+            "and masks keys, tokens, credentials, and PII before storage or LLM synthesis."
+        ),
+    },
+    {
+        "step": "02",
+        "title": "Classification & UTC Timeline",
+        "stages": ["classify_signal", "build_timeline"],
+        "summary": (
+            "Distinguishes confirmed incidents from false alarms or conflicting signals with explicit "
+            "fired rules, then orders events in UTC while separating observation from inference."
+        ),
+    },
+    {
+        "step": "03",
+        "title": "Playbook Investigation & Diagnosis",
+        "stages": ["investigate", "diagnose_root_cause", "validate_diagnosis"],
+        "summary": (
+            "Traces multi-hop blast radius, selects a failure-class playbook, grounds every claim in "
+            "EV-xxxx citations, and loops once if evidence is insufficient."
+        ),
+    },
+    {
+        "step": "04",
+        "title": "Safe Proposals & Human Gate",
+        "stages": ["recommend_remediation", "build_approval_package", "finalize_report"],
+        "summary": (
+            "Ranks non-executing verification steps first, enforces execution_status='not_executed', "
+            "and exports JSON, Markdown, and reasoning trace packages."
+        ),
+    },
+)
+
+
+def select_default_preview_scenario(
+    scenarios: dict[str, Path],
+) -> tuple[str | None, Path | None]:
+    """Choose a representative bundled scenario for the live landing-page preview."""
+    if not scenarios:
+        return None, None
+    for label, path in scenarios.items():
+        if "incident_002" in path.name or "INC-002" in label:
+            return label, path
+    first_label = next(iter(scenarios))
+    return first_label, scenarios[first_label]
+
+
+def _summarize_preview_result(
+    result: dict[str, Any],
+    *,
+    label: str | None,
+    bundle_path: Path | None,
+) -> dict[str, Any]:
+    """Extract real metrics and verdict fields from an investigation result."""
+    signal_meta = result.get("normalized_signal") or {}
+    context_meta = signal_meta.get("context") or {}
+    sig_meta = signal_meta.get("signal") or {}
+    cls = result.get("classification") or {}
+    diag = result.get("diagnosis") or {}
+    conf = (diag.get("confidence") if isinstance(diag, dict) else {}) or {}
+    src_summary = result.get("source_summary") or {}
+    sec_summary = result.get("security_summary") or {}
+    timeline = result.get("timeline") or {}
+    recs = result.get("recommendations") or []
+    trace = result.get("trace") or []
+    safety_info = (result.get("final_report") or {}).get("safety") or {}
+
+    healthy_sources = sum(
+        1 for info in src_summary.values() if str(info.get("status", "")) == "success"
+    )
+    missing_sources = sum(
+        1
+        for info in src_summary.values()
+        if str(info.get("status", "")) in {"not_configured", "failed"}
+    )
+    redactions = sec_summary.get("total_redactions") or {}
+    total_ms = sum(float(entry.get("duration_ms", 0.0)) for entry in trace)
+    first_rec = recs[0] if recs else {}
+
+    return {
+        "available": True,
+        "scenario_label": label or str(signal_meta.get("incident_id") or "Scenario"),
+        "bundle_path": str(bundle_path) if bundle_path is not None else "",
+        "incident_id": str(signal_meta.get("incident_id") or "INC-PREVIEW"),
+        "component": str(context_meta.get("component") or "unknown"),
+        "environment": str(context_meta.get("environment") or "unknown"),
+        "signal_name": str(sig_meta.get("name") or "unknown"),
+        "classification_label": str(cls.get("label") or result.get("final_status") or "unknown"),
+        "diagnosis_status": str(diag.get("status") or "stopped_early"),
+        "root_cause_hypothesis": str(
+            diag.get("root_cause_hypothesis")
+            or "Candidate cause requires human verification."
+        ),
+        "observed_summary": str(diag.get("observed_summary") or ""),
+        "confidence_score": conf.get("score"),
+        "confidence_level": str(conf.get("level") or "low"),
+        "supporting_count": len(diag.get("supporting_evidence_ids") or []),
+        "contradicting_count": len(diag.get("contradicting_evidence_ids") or []),
+        "missing_source_count": missing_sources,
+        "evidence_count": len(result.get("evidence_records") or []),
+        "redaction_count": sum(int(v) for v in redactions.values()),
+        "timeline_event_count": len(timeline.get("events") or []),
+        "recommendations_count": len(recs),
+        "first_recommendation_title": str(first_rec.get("title") or "Inspect diagnostic telemetry"),
+        "first_recommendation_status": str(first_rec.get("execution_status") or "not_executed"),
+        "actions_executed_count": len(safety_info.get("actions_executed") or []),
+        "trace_stage_count": len(trace),
+        "total_duration_ms": round(total_ms, 2),
+        "playbook_used": str(result.get("playbook_used") or "generic_fallback"),
+        "healthy_sources": healthy_sources,
+        "total_sources": len(src_summary),
+    }
+
+
+def build_landing_context(
+    scenarios_dir: str | Path = "data/practice_incidents",
+    preview_result: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """
+    Build live application context for the TraceGate landing page from real
+    backend registries, read-only tool policy, and a deterministic investigation run.
+    """
+    scenarios = discover_scenarios(scenarios_dir)
+    policy_status = ToolPolicy().status()
+    playbook_classes = build_default_playbook_registry().list_classes()
+    preview_label, preview_path = select_default_preview_scenario(scenarios)
+
+    resolved_result = preview_result
+    if resolved_result is None and preview_path is not None:
+        resolved_result = run_investigation(
+            bundle_path=preview_path,
+            deterministic_mode=True,
+        )
+
+    preview = (
+        _summarize_preview_result(
+            resolved_result,
+            label=preview_label,
+            bundle_path=preview_path,
+        )
+        if resolved_result is not None
+        else {"available": False}
+    )
+
+    return {
+        "scenario_count": len(scenarios),
+        "scenario_labels": list(scenarios.keys()),
+        "policy": policy_status,
+        "playbook_classes": playbook_classes,
+        "workflow_phases": [dict(phase) for phase in _WORKFLOW_PHASES],
+        "preview": preview,
+    }

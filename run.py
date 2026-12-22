@@ -5,6 +5,8 @@ from app.main import run_investigation
 from app.security import READ_ONLY_MODE_LABEL
 
 
+import utils.transport
+import utils.session
 def main():
     bundle_path = Path("data/practice_incidents/incident_001")
 

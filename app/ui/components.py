@@ -6,7 +6,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-LOGO_ICON_PATH = Path(__file__).resolve().parent / "assets" / "tracegate_logo_icon.png"
+LOGO_ICON_PATH = Path(__file__).resolve().parent / "assets" / "tracegate_logo_brand.png"
+_LOGO_FALLBACK_PATH = Path(__file__).resolve().parent / "assets" / "tracegate_logo_icon.png"
 
 
 def esc(value: Any) -> str:
@@ -29,6 +30,9 @@ def _load_logo_markup() -> str:
     """Return embedded PNG logo markup, falling back to inline SVG if missing."""
     if LOGO_ICON_PATH.is_file():
         encoded = base64.b64encode(LOGO_ICON_PATH.read_bytes()).decode("ascii")
+        return f'<img class="tg-logo-img" src="data:image/png;base64,{encoded}" alt="TraceGate logo" />'
+    if _LOGO_FALLBACK_PATH.is_file():
+        encoded = base64.b64encode(_LOGO_FALLBACK_PATH.read_bytes()).decode("ascii")
         return f'<img class="tg-logo-img" src="data:image/png;base64,{encoded}" alt="TraceGate logo" />'
     return _BRAND_SVG
 
