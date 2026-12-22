@@ -2,6 +2,8 @@
 
 **Traceable evidence. Hard human approval gate.** *(Formerly SelfHeal AI — built for the SHAASTRA 2027 / IITM FedEx SMART Center Hackathon — Self-Healing Platform.)*
 
+**Live Demo:** https://tracegate.streamlit.app/ *(deployed on Streamlit Community Cloud)*
+
 > **READ-ONLY GUARANTEE:** TraceGate is an advisor, never an operator. It never executes remediation, edits code, alters configuration, restarts services, or mutates infrastructure. Every recommendation requires human approval (`execution_status: "not_executed"`, `applied: false`).
 
 ## Problem Statement
