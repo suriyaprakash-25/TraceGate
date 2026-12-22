@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
+from app.engines.dependency_graph import build_dependency_graph, trace_blast_radius
 from app.utils.constants import (
     DEFAULT_MAX_SIGNAL_AGE_HOURS,
     FAILED_RUN_STATUSES,
@@ -193,6 +194,82 @@ def _resolve_label(
     return "needs_human_review", None, [], []
 
 
+def _assess_severity(
+    context: dict[str, Any],
+    signal: dict[str, Any],
+    records: list[dict[str, Any]],
+    label: ClassificationLabel,
+) -> tuple[str, str]:
+    """
+    Preserve explicit caller severity or derive an explainable severity estimate
+    from SLA breach indicators, business impact hints, environment, and downstream spread.
+    """
+    explicit = str(context.get("severity") or "").strip().lower()
+    if explicit and explicit != "unassessed":
+        return explicit, "Supplied directly in incident context."
+
+    if label == "likely_false_alarm":
+        return "low", "No active incident confirmed; retrieved evidence indicates healthy execution."
+    if label == "invalid_input":
+        return "unassessed", "Input payload invalid; severity cannot be assessed."
+
+    factors: list[str] = []
+    score = 0
+
+    sla_flag = bool(context.get("sla_breach") or signal.get("sla_breach"))
+    if not sla_flag:
+        for rec in records:
+            meta = rec.get("metadata") if isinstance(rec.get("metadata"), dict) else {}
+            obs = str(rec.get("observation") or "").lower()
+            if meta.get("sla_breach") is True or "sla breach" in obs or "sla_breach" in obs:
+                sla_flag = True
+                break
+    if sla_flag:
+        score += 2
+        factors.append("SLA breach detected (+2)")
+
+    biz_impact = str(context.get("business_impact") or "").strip().lower()
+    if biz_impact in {"critical", "severe"}:
+        score += 3
+        factors.append(f"business_impact={biz_impact} (+3)")
+    elif biz_impact == "high":
+        score += 2
+        factors.append("business_impact=high (+2)")
+    elif biz_impact == "medium":
+        score += 1
+        factors.append("business_impact=medium (+1)")
+
+    env = str(context.get("environment") or "").strip().lower()
+    if env in {"prod", "production"}:
+        score += 1
+        factors.append(f"environment={env} (+1)")
+
+    component = str(context.get("component") or "unknown")
+    dep_graph = build_dependency_graph(records, root_component=component)
+    downstream_count = len(trace_blast_radius(dep_graph, component).get("downstream_components") or [])
+    if downstream_count >= 3:
+        score += 2
+        factors.append(f"downstream spread={downstream_count} components (+2)")
+    elif downstream_count >= 1:
+        score += 1
+        factors.append(f"downstream spread={downstream_count} component(s) (+1)")
+
+    if not factors:
+        return (
+            "unassessed",
+            "No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly.",
+        )
+
+    if score >= 4:
+        level = "critical"
+    elif score >= 2:
+        level = "high"
+    else:
+        level = "medium"
+
+    return level, f"Derived from: {'; '.join(factors)} (score={score})."
+
+
 def classify_incident_signal(
     incident: dict[str, Any],
     evidence_records: list[dict[str, Any]] | None = None,
@@ -272,11 +349,15 @@ def classify_incident_signal(
     if is_stale and label == "confirmed_incident":
         limitations.append("Corroborated evidence exists, but signal timestamp is stale relative to reference_time.")
 
+    severity, severity_basis = _assess_severity(context, signal, records, label)
+    record_rule("RULE_SEVERITY_ASSESSMENT", "info", f"Severity '{severity}': {severity_basis}")
+
     return {
         "label": label,
         "is_incident": is_incident,
         "failure_domain": context.get("failure_domain", "unknown") or "unknown",
-        "severity": context.get("severity", "unassessed") or "unassessed",
+        "severity": severity,
+        "severity_basis": severity_basis,
         "validation_errors": [],
         "rules_fired": rules_fired,
         "reasons": reasons,

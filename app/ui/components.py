@@ -136,6 +136,8 @@ def render_verdict_banner(
     subtext: str,
     role_pills: list[tuple[str, str]] | None = None,
     evidence_line_html: str = "",
+    proposed_action_text: str = "",
+    proposed_action_risk: str = "",
 ) -> str:
     variant = ""
     if cls_label == "likely_false_alarm":
@@ -150,7 +152,7 @@ def render_verdict_banner(
     pills_html = ""
     if role_pills:
         pills_html = (
-            '<div class="tg-badge-row" style="margin-bottom:0.45rem;">'
+            '<div class="tg-badge-row" style="margin-bottom:0.35rem;">'
             + "".join(
                 f'<span class="tg-pill {esc(tone_cls)}">{esc(text)}</span>'
                 for text, tone_cls in role_pills
@@ -158,15 +160,33 @@ def render_verdict_banner(
             + "</div>"
         )
 
+    action_html = ""
+    if proposed_action_text:
+        risk_badge = (
+            f'<span class="tg-pill tg-pill-{"danger" if proposed_action_risk.lower() == "high" else "warn" if proposed_action_risk.lower() == "medium" else "ok"}">'
+            f'{esc(proposed_action_risk.capitalize())} risk</span>'
+            if proposed_action_risk
+            else ""
+        )
+        action_html = (
+            '<div class="tg-verdict-action">'
+            '  <span class="tg-kv-label">What to change (proposed)</span>'
+            f'  <span>{esc(proposed_action_text)}</span>'
+            f'  {risk_badge}'
+            '  <span class="tg-pill tg-pill-not-exec">NOT EXECUTED</span>'
+            '</div>'
+        )
+
     ev_html = f'<div class="tg-verdict-ev">{evidence_line_html}</div>' if evidence_line_html else ""
 
     return (
         f'<div class="tg-verdict {variant}">'
-        '  <div class="tg-verdict-eyebrow">Investigation verdict</div>'
+        '  <div class="tg-verdict-eyebrow">One-screen incident summary</div>'
         f'  {pills_html}'
         f'  <div class="tg-verdict-headline">{esc(headline)}</div>'
         f'  <div class="tg-verdict-sub">{esc(subtext)}</div>'
         f'  {ev_html}'
+        f'  {action_html}'
         '</div>'
     )
 
@@ -204,6 +224,10 @@ def build_confidence_summary(result: dict[str, Any]) -> dict[str, Any]:
     else:
         reason = "Derived from transparent rubric score"
 
+    sec_summary = result.get("security_summary") or {}
+    redaction_total = sum(int(v) for v in (sec_summary.get("total_redactions") or {}).values())
+    injection_count = int(sec_summary.get("flagged_item_count", 0))
+
     return {
         "supporting_count": len(supporting_ids),
         "contradicting_count": len(contradicting_ids),
@@ -211,6 +235,8 @@ def build_confidence_summary(result: dict[str, Any]) -> dict[str, Any]:
         "missing_source_count": len(unconfigured_sources) + len(failed_sources),
         "unconfigured_sources": unconfigured_sources,
         "failed_sources": failed_sources,
+        "redaction_count": redaction_total,
+        "injection_count": injection_count,
         "reason": reason,
         "level": conf.get("level"),
         "score": score,
@@ -219,7 +245,7 @@ def build_confidence_summary(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def render_confidence_strip(summary: dict[str, Any]) -> str:
-    """Render compact computed evidence-count explanation strip."""
+    """Render compact computed evidence-count, security, and confidence explanation strip."""
     missing_parts: list[str] = []
     if summary["missing_source_count"]:
         missing_parts.append(f'{summary["missing_source_count"]} source(s)')
@@ -227,12 +253,21 @@ def render_confidence_strip(summary: dict[str, Any]) -> str:
         missing_parts.append(f'{summary["missing_item_count"]} gap item(s)')
     missing_label = " + ".join(missing_parts) if missing_parts else "0 sources"
 
+    sec_bits: list[str] = []
+    redaction_count = int(summary.get("redaction_count", 0))
+    injection_count = int(summary.get("injection_count", 0))
+    if redaction_count:
+        sec_bits.append(f'<span>Secrets masked: <strong>{redaction_count}</strong></span>')
+    if injection_count:
+        sec_bits.append(f'<span class="tg-pill tg-pill-warn">Injection text isolated: {injection_count}</span>')
+
     return (
         '<div class="tg-conf-strip">'
         f'  <span>Supporting evidence: <strong>{summary["supporting_count"]} record(s)</strong></span>'
         f'  <span>Contradictory evidence: <strong>{summary["contradicting_count"]} record(s)</strong></span>'
         f'  <span>Missing evidence: <strong>{esc(missing_label)}</strong></span>'
         f'  <span>Reason: <strong>{esc(summary["reason"])}</strong></span>'
+        f'  {"".join(sec_bits)}'
         '</div>'
     )
 
@@ -419,3 +454,226 @@ def render_evidence_pills(ids: list[str], tone: str = "neutral") -> str:
         "warn": "tg-pill-warn",
     }.get(tone, "")
     return " ".join(f'<span class="tg-pill {pill_cls}" style="font-family:var(--tg-mono);">{esc(item)}</span>' for item in ids)
+
+
+def _truncate_svg_label(text: str, limit: int = 20) -> str:
+    cleaned = " ".join(str(text or "").split())
+    return cleaned if len(cleaned) <= limit else f"{cleaned[:limit - 1]}…"
+
+
+def render_blast_radius_svg(component: str, blast_radius: dict[str, Any] | None) -> str:
+    """Render an inline, XSS-safe SVG diagram showing upstream -> failing -> downstream spread."""
+    blast = blast_radius or {}
+    upstream = [str(c) for c in (blast.get("upstream_components") or [])][:4]
+    downstream = [str(c) for c in (blast.get("downstream_components") or [])][:4]
+    unhealthy_up = {str(c) for c in (blast.get("unhealthy_upstream") or [])}
+    comp_name = str(component or "unknown")
+
+    up_count = len(upstream)
+    down_count = len(downstream)
+    rows = max(1, up_count, down_count)
+    row_h = 42
+    pad_y = 18
+    height = max(108, rows * row_h + pad_y * 2)
+    cy_mid = height / 2.0
+
+    # Column geometry (responsive via viewBox)
+    width = 640
+    up_x, up_w = 18, 156
+    mid_x, mid_w = 240, 160
+    dn_x, dn_w = 466, 156
+    node_h = 30
+
+    def _y_positions(count: int) -> list[float]:
+        if count <= 1:
+            return [cy_mid]
+        span = (count - 1) * row_h
+        start = cy_mid - span / 2.0
+        return [start + i * row_h for i in range(count)]
+
+    parts: list[str] = [
+        '<div class="tg-svg-wrap">',
+        f'<svg viewBox="0 0 {width} {height:.0f}" width="100%" role="img" '
+        'aria-label="Blast radius propagation graph">',
+        '  <defs>',
+        '    <marker id="tgArrowSolid" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">',
+        '      <path d="M0,0 L7,3.5 L0,7 z" fill="var(--tg-border-strong)" />',
+        '    </marker>',
+        '    <marker id="tgArrowWarn" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">',
+        '      <path d="M0,0 L7,3.5 L0,7 z" fill="var(--tg-warn)" />',
+        '    </marker>',
+        '  </defs>',
+    ]
+
+    # Column captions
+    parts.append(f'<text x="{up_x + up_w / 2:.0f}" y="12" text-anchor="middle" class="tg-svg-col-lbl">UPSTREAM</text>')
+    parts.append(f'<text x="{mid_x + mid_w / 2:.0f}" y="12" text-anchor="middle" class="tg-svg-col-lbl">AFFECTED COMPONENT</text>')
+    parts.append(f'<text x="{dn_x + dn_w / 2:.0f}" y="12" text-anchor="middle" class="tg-svg-col-lbl">DOWNSTREAM ({len(blast.get("downstream_components") or [])})</text>')
+
+    # Upstream nodes + edges
+    if upstream:
+        for name, ny in zip(upstream, _y_positions(up_count)):
+            is_bad = name in unhealthy_up
+            stroke = "var(--tg-warn)" if is_bad else "var(--tg-ok)"
+            fill = "var(--tg-warn-soft)" if is_bad else "var(--tg-ok-soft)"
+            text_fill = "var(--tg-warn)" if is_bad else "var(--tg-ok)"
+            marker = "url(#tgArrowWarn)" if is_bad else "url(#tgArrowSolid)"
+            status_tag = "DEGRADED" if is_bad else "HEALTHY"
+            parts.append(
+                f'<line x1="{up_x + up_w}" y1="{ny:.1f}" x2="{mid_x - 4}" y2="{cy_mid:.1f}" '
+                f'stroke="{stroke}" stroke-width="1.6" marker-end="{marker}" />'
+            )
+            parts.append(
+                f'<rect x="{up_x}" y="{ny - node_h / 2:.1f}" width="{up_w}" height="{node_h}" rx="6" '
+                f'fill="{fill}" stroke="{stroke}" stroke-width="1.3" />'
+                f'<text x="{up_x + up_w / 2:.1f}" y="{ny - 1:.1f}" text-anchor="middle" '
+                f'class="tg-svg-node-txt">{esc(_truncate_svg_label(name, 20))}</text>'
+                f'<text x="{up_x + up_w / 2:.1f}" y="{ny + 10.5:.1f}" text-anchor="middle" '
+                f'fill="{text_fill}" class="tg-svg-sub-lbl">{status_tag}</text>'
+            )
+    else:
+        parts.append(
+            f'<line x1="{up_x + up_w}" y1="{cy_mid:.1f}" x2="{mid_x - 4}" y2="{cy_mid:.1f}" '
+            'stroke="var(--tg-border-strong)" stroke-width="1.2" stroke-dasharray="4 3" />'
+            f'<rect x="{up_x}" y="{cy_mid - node_h / 2:.1f}" width="{up_w}" height="{node_h}" rx="6" '
+            'fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-dasharray="4 3" stroke-width="1.1" />'
+            f'<text x="{up_x + up_w / 2:.1f}" y="{cy_mid + 4:.1f}" text-anchor="middle" class="tg-svg-muted-txt">No upstream mapped</text>'
+        )
+
+    # Center affected component node
+    parts.append(
+        f'<rect x="{mid_x}" y="{cy_mid - 20:.1f}" width="{mid_w}" height="40" rx="8" '
+        'fill="var(--tg-danger-soft)" stroke="var(--tg-danger)" stroke-width="1.8" />'
+        f'<text x="{mid_x + mid_w / 2:.1f}" y="{cy_mid - 2:.1f}" text-anchor="middle" '
+        f'class="tg-svg-node-txt" style="font-weight:700;">{esc(_truncate_svg_label(comp_name, 21))}</text>'
+        f'<text x="{mid_x + mid_w / 2:.1f}" y="{cy_mid + 11.5:.1f}" text-anchor="middle" '
+        'fill="var(--tg-danger)" class="tg-svg-sub-lbl">SIGNAL ONSET</text>'
+    )
+
+    # Downstream nodes + edges
+    if downstream:
+        for name, ny in zip(downstream, _y_positions(down_count)):
+            parts.append(
+                f'<line x1="{mid_x + mid_w}" y1="{cy_mid:.1f}" x2="{dn_x - 4}" y2="{ny:.1f}" '
+                'stroke="var(--tg-accent)" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#tgArrowSolid)" />'
+            )
+            parts.append(
+                f'<rect x="{dn_x}" y="{ny - node_h / 2:.1f}" width="{dn_w}" height="{node_h}" rx="6" '
+                'fill="var(--tg-accent-soft)" stroke="var(--tg-accent)" stroke-width="1.3" />'
+                f'<text x="{dn_x + dn_w / 2:.1f}" y="{ny - 1:.1f}" text-anchor="middle" '
+                f'class="tg-svg-node-txt">{esc(_truncate_svg_label(name, 20))}</text>'
+                f'<text x="{dn_x + dn_w / 2:.1f}" y="{ny + 10.5:.1f}" text-anchor="middle" '
+                'fill="var(--tg-accent-text)" class="tg-svg-sub-lbl">IMPACTED</text>'
+            )
+    else:
+        parts.append(
+            f'<line x1="{mid_x + mid_w}" y1="{cy_mid:.1f}" x2="{dn_x - 4}" y2="{cy_mid:.1f}" '
+            'stroke="var(--tg-border-strong)" stroke-width="1.2" stroke-dasharray="4 3" />'
+            f'<rect x="{dn_x}" y="{cy_mid - node_h / 2:.1f}" width="{dn_w}" height="{node_h}" rx="6" '
+            'fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-dasharray="4 3" stroke-width="1.1" />'
+            f'<text x="{dn_x + dn_w / 2:.1f}" y="{cy_mid + 4:.1f}" text-anchor="middle" class="tg-svg-muted-txt">None reported</text>'
+        )
+
+    parts.append('</svg></div>')
+    return "".join(parts)
+
+
+def render_causal_chain_svg(causal_chain: list[dict[str, Any]] | None) -> str:
+    """Render an inline, XSS-safe horizontal SVG causal chain with dashed edges for inferred/gap steps."""
+    steps = list(causal_chain or [])
+    if not steps:
+        return ""
+
+    shown = steps[:6]
+    box_w = 166
+    box_h = 68
+    gap = 30
+    pad_x = 14
+    width = pad_x * 2 + len(shown) * box_w + max(0, len(shown) - 1) * gap
+    height = 104
+    y_top = 18
+
+    parts: list[str] = [
+        '<div class="tg-svg-wrap">',
+        f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" '
+        'aria-label="Causal propagation chain diagram">',
+        '  <defs>',
+        '    <marker id="tgCausalSolid" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">',
+        '      <path d="M0,0 L7,3.5 L0,7 z" fill="var(--tg-ok)" />',
+        '    </marker>',
+        '    <marker id="tgCausalDash" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">',
+        '      <path d="M0,0 L7,3.5 L0,7 z" fill="var(--tg-warn)" />',
+        '    </marker>',
+        '  </defs>',
+    ]
+
+    for idx, step in enumerate(shown):
+        x = pad_x + idx * (box_w + gap)
+        rel = str(step.get("relation_type") or "direct_observation")
+        eids = [str(e) for e in (step.get("evidence_ids") or [])][:2]
+        desc = _truncate_svg_label(str(step.get("description") or ""), 28)
+        desc_line2 = _truncate_svg_label(str(step.get("description") or "")[27:].lstrip(), 28) if len(str(step.get("description") or "")) > 28 else ""
+        ev_label = ", ".join(eids) if eids else "no direct ID"
+
+        if rel == "unverified_gap":
+            fill, stroke, dash, tag, tag_color = "var(--tg-warn-soft)", "var(--tg-warn)", ' stroke-dasharray="5 3"', "UNVERIFIED GAP", "var(--tg-warn)"
+        elif rel == "inferred_relationship":
+            fill, stroke, dash, tag, tag_color = "var(--tg-accent-soft)", "var(--tg-accent)", ' stroke-dasharray="4 2"', "INFERRED LINK", "var(--tg-accent-text)"
+        else:
+            fill, stroke, dash, tag, tag_color = "var(--tg-ok-soft)", "var(--tg-ok)", "", "OBSERVED", "var(--tg-ok)"
+
+        parts.append(
+            f'<rect x="{x}" y="{y_top}" width="{box_w}" height="{box_h}" rx="8" '
+            f'fill="{fill}" stroke="{stroke}" stroke-width="1.4"{dash} />'
+            f'<text x="{x + 10}" y="{y_top + 16}" fill="{tag_color}" class="tg-svg-sub-lbl">STEP {esc(step.get("step_number", idx + 1))} &middot; {tag}</text>'
+            f'<text x="{x + 10}" y="{y_top + 33}" class="tg-svg-node-txt">{esc(desc)}</text>'
+            + (f'<text x="{x + 10}" y="{y_top + 46}" class="tg-svg-muted-txt">{esc(desc_line2)}</text>' if desc_line2 else "")
+            + f'<text x="{x + 10}" y="{y_top + 60}" class="tg-svg-mono-lbl">{esc(_truncate_svg_label(ev_label, 24))}</text>'
+        )
+
+        if idx < len(shown) - 1:
+            next_rel = str(shown[idx + 1].get("relation_type") or "direct_observation")
+            is_dashed = next_rel in {"inferred_relationship", "unverified_gap"} or rel == "unverified_gap"
+            e_stroke = "var(--tg-warn)" if is_dashed else "var(--tg-ok)"
+            e_dash = ' stroke-dasharray="4 3"' if is_dashed else ""
+            marker = "url(#tgCausalDash)" if is_dashed else "url(#tgCausalSolid)"
+            parts.append(
+                f'<line x1="{x + box_w}" y1="{y_top + box_h / 2:.1f}" '
+                f'x2="{x + box_w + gap - 4}" y2="{y_top + box_h / 2:.1f}" '
+                f'stroke="{e_stroke}" stroke-width="1.6"{e_dash} marker-end="{marker}" />'
+            )
+
+    parts.append('</svg></div>')
+    parts.append(
+        '<div class="tg-muted-note" style="margin-top:0.2rem;">'
+        'Legend: solid arrow = direct observation &middot; dashed arrow = inferred correlation or unverified gap.'
+        '</div>'
+    )
+    return "".join(parts)
+
+
+def render_falsification_box(diagnosis: dict[str, Any] | None) -> str:
+    """Render a crisp falsification/disproof check showing what would disprove or confirm the hypothesis."""
+    diag = diagnosis or {}
+    checks = [str(x).strip() for x in (diag.get("evidence_to_confirm_or_disprove") or []) if str(x).strip()]
+    missing = [str(x).strip() for x in (diag.get("missing_evidence") or []) if str(x).strip()]
+    if not checks and not missing:
+        return ""
+
+    primary = checks[:2] if checks else []
+    extra_missing = missing[:2]
+    items_html = "".join(f"<li>{esc(item)}</li>" for item in primary)
+    missing_html = (
+        f'<div style="margin-top:0.35rem;"><span class="tg-kv-label">Missing evidence: </span>'
+        f'{render_evidence_pills(extra_missing, "warn")}</div>'
+        if extra_missing
+        else ""
+    )
+    body = f'<ul class="tg-action-list" style="margin-top:0.25rem;">{items_html}</ul>' if items_html else ""
+    return (
+        '<div class="tg-falsify-box">'
+        '  <div class="tg-verdict-eyebrow" style="color:var(--tg-accent-text);">Falsification check &middot; What would disprove or confirm this hypothesis?</div>'
+        f'  {body}'
+        f'  {missing_html}'
+        '</div>'
+    )

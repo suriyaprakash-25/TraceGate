@@ -247,3 +247,41 @@ def test_false_alarm_healthy_evidence_needs_human_review():
     assert diagnosis.status == "needs_human_review"
     assert diagnosis.root_cause_hypothesis is None
     assert diagnosis.confidence.level == "low"
+
+
+def test_preceding_change_with_explicit_causal_detail_exceeds_correlational_cap():
+    evidence = [
+        {
+            "evidence_id": "EV-0001",
+            "source_type": "change_history",
+            "source_name": "changes",
+            "timestamp": "2026-12-20T10:30:00Z",
+            "observation": "Config updated before incident",
+            "metadata": {"change_type": "config_change"},
+        },
+        {
+            "evidence_id": "EV-0002",
+            "source_type": "application_log",
+            "source_name": "logs",
+            "timestamp": "2026-12-20T10:42:00Z",
+            "observation": "Execution failed with explicit schema mismatch",
+            "metadata": {"level": "ERROR", "error_detail": "Missing required column 'order_total'"},
+        },
+        {
+            "evidence_id": "EV-0003",
+            "source_type": "execution_history",
+            "source_name": "execution_history",
+            "timestamp": "2026-12-20T10:42:05Z",
+            "observation": "Run failed",
+            "metadata": {"status": "FAILED"},
+        },
+    ]
+
+    diagnosis = diagnose_incident(_sample_incident(), evidence)
+
+    assert diagnosis.status == "supported"
+    assert diagnosis.selected_hypothesis_id == "HYP-002"
+    assert diagnosis.confidence.rubric_breakdown["causal_evidence_strength"] == "strong"
+    assert diagnosis.confidence.rubric_breakdown["cap_applied"] is None
+    assert diagnosis.confidence.score is not None and diagnosis.confidence.score > 0.65
+    assert "EV-0001" in diagnosis.supporting_evidence_ids

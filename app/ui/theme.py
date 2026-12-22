@@ -248,9 +248,23 @@ h1, h2, h3, h4, p, li, label, .stMarkdown,
 {theme_switch_css}
 
 .block-container {{
-  padding-top: 3.5rem !important;
-  padding-bottom: 3rem !important;
-  max-width: 1240px !important;
+  padding-top: 2.1rem !important;
+  padding-bottom: 2rem !important;
+  max-width: 1320px !important;
+}}
+
+/* Tighter vertical rhythm across Streamlit blocks in the console */
+[data-testid="stVerticalBlock"] {{
+  gap: 0.65rem !important;
+}}
+
+/* Collapse zero-content placeholders (e.g. cleared landing_slot) cleanly */
+[data-testid="stEmpty"]:empty,
+[data-testid="stElementContainer"]:has(> [data-testid="stEmpty"]:empty) {{
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 0 !important;
 }}
 
 #MainMenu, footer {{ visibility: hidden; }}
@@ -412,11 +426,11 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
   flex-wrap: wrap;
-  padding: 0.15rem 0 1rem 0;
+  padding: 0.1rem 0 0.7rem 0;
   border-bottom: 1px solid var(--tg-border);
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
   animation: tgFadeIn 320ms var(--tg-ease) both;
 }}
 
@@ -544,9 +558,9 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   background: var(--tg-surface);
   border: 1px solid var(--tg-border);
   border-radius: var(--tg-radius);
-  padding: 1.15rem 1.25rem;
+  padding: 0.9rem 1.05rem;
   box-shadow: var(--tg-shadow);
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.6rem;
   animation: tgFadeUp 340ms var(--tg-ease) both;
   transition: transform 180ms var(--tg-ease), border-color 340ms var(--tg-ease), background-color 360ms var(--tg-ease), box-shadow 340ms var(--tg-ease);
 }}
@@ -576,8 +590,8 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   border: 1px solid var(--tg-border);
   border-left: 3.5px solid var(--tg-accent);
   border-radius: var(--tg-radius);
-  padding: 1rem 1.2rem;
-  margin-bottom: 1rem;
+  padding: 0.8rem 1.05rem;
+  margin-bottom: 0.55rem;
   box-shadow: var(--tg-shadow);
   animation: tgScaleIn 380ms var(--tg-ease) both;
   transition: box-shadow 200ms ease, transform 200ms var(--tg-ease);
@@ -620,7 +634,7 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   background: var(--tg-surface) !important;
   border: 1px solid var(--tg-border) !important;
   border-radius: var(--tg-radius) !important;
-  padding: 0.85rem 1rem !important;
+  padding: 0.62rem 0.85rem !important;
   box-shadow: var(--tg-shadow) !important;
   animation: tgFadeUp 380ms var(--tg-ease) both;
   transition: transform 180ms var(--tg-ease), border-color 180ms ease, box-shadow 180ms ease !important;
@@ -734,7 +748,7 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
 div[data-testid="stTabs"] [role="tablist"] {{
   gap: 0.35rem !important;
   border-bottom: 1px solid var(--tg-border) !important;
-  margin-bottom: 1rem !important;
+  margin-bottom: 0.65rem !important;
   padding-bottom: 0 !important;
 }}
 
@@ -1092,7 +1106,18 @@ ul[role="listbox"] li:hover,
 .tg-kv-grid {{
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem 1.2rem;
+  gap: 0.5rem 1rem;
+}}
+
+/* Compact 2-column grid for source coverage bars so Summary columns stay balanced */
+.tg-bar-grid {{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 1.1rem;
+}}
+
+@media (max-width: 760px) {{
+  .tg-bar-grid {{ grid-template-columns: 1fr; }}
 }}
 
 .tg-kv-label {{
@@ -1185,7 +1210,7 @@ ul[role="listbox"] li:hover,
 
 /* Progress bars (source coverage & confidence rubric) */
 .tg-bar-row {{
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.35rem;
 }}
 
 .tg-bar-head {{
@@ -1260,13 +1285,13 @@ ul[role="listbox"] li:hover,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem 1.1rem;
+  gap: 0.35rem 1rem;
   background: var(--tg-surface);
   border: 1px solid var(--tg-border);
   border-radius: var(--tg-radius-sm);
-  padding: 0.6rem 0.9rem;
-  margin: 0.25rem 0 0.95rem 0;
-  font-size: 0.8rem;
+  padding: 0.48rem 0.85rem;
+  margin: 0.05rem 0 0.5rem 0;
+  font-size: 0.78rem;
   color: var(--tg-text-secondary);
   box-shadow: var(--tg-shadow);
   animation: tgFadeIn 340ms var(--tg-ease) both;
@@ -1279,22 +1304,34 @@ ul[role="listbox"] li:hover,
 }}
 
 .tg-kpi-caption {{
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--tg-text-muted);
-  margin: -0.55rem 0 0.35rem 0.1rem;
-  line-height: 1.3;
+  margin: -0.45rem 0 0.1rem 0.08rem;
+  line-height: 1.25;
   transition: color 300ms var(--tg-ease);
 }}
 
-.tg-verdict-ev {{
-  margin-top: 0.55rem;
-  padding-top: 0.5rem;
-  border-top: 1px dashed var(--tg-border-strong);
+.tg-verdict-action {{
+  margin-top: 0.45rem;
+  padding-top: 0.42rem;
+  border-top: 1px solid var(--tg-border);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem 0.55rem;
-  font-size: 0.79rem;
+  font-size: 0.8rem;
+  color: var(--tg-text);
+}}
+
+.tg-verdict-ev {{
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--tg-border-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+  font-size: 0.77rem;
   color: var(--tg-text-secondary);
 }}
 
@@ -1388,6 +1425,70 @@ ul[role="listbox"] li:hover,
   font-size: 0.78rem;
   color: var(--tg-text-muted);
   margin-top: 0.25rem;
+}}
+
+/* Inline SVG Blast-Radius & Causal Chain diagrams */
+.tg-svg-wrap {{
+  width: 100%;
+  overflow-x: auto;
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.55rem 0.6rem;
+}}
+
+.tg-svg-col-lbl {{
+  font-family: var(--tg-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  fill: var(--tg-text-muted);
+}}
+
+.tg-svg-sub-lbl {{
+  font-family: var(--tg-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}}
+
+.tg-svg-node-txt {{
+  font-family: var(--tg-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--tg-text);
+}}
+
+.tg-svg-muted-txt {{
+  font-family: var(--tg-font);
+  font-size: 9.5px;
+  fill: var(--tg-text-muted);
+}}
+
+.tg-svg-mono-lbl {{
+  font-family: var(--tg-mono);
+  font-size: 8.5px;
+  fill: var(--tg-text-secondary);
+}}
+
+/* Falsification / disproof check box */
+.tg-falsify-box {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border-strong);
+  border-left: 3.5px solid var(--tg-accent);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.75rem 0.95rem;
+  margin-top: 0.65rem;
+  box-shadow: var(--tg-shadow);
+}}
+
+/* Compare / Chaos delta strip */
+.tg-delta-card {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: var(--tg-radius-sm);
+  padding: 0.8rem 0.95rem;
+  box-shadow: var(--tg-shadow);
 }}
 
 /* Sidebar brand */

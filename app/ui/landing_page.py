@@ -418,7 +418,7 @@ def build_landing_page_html(context: dict[str, Any]) -> str:
 <title>TraceGate — Evidence-Grounded Incident Investigation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root {{
     /* 60 : 30 : 10 Brand System — Ice Silver / Deep Aubergine / Marigold */
@@ -453,7 +453,7 @@ def build_landing_page_html(context: dict[str, Any]) -> str:
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-editorial: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-editorial: var(--font-display);
     --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }}
 
@@ -681,15 +681,15 @@ def build_landing_page_html(context: dict[str, Any]) -> str:
     background: var(--marigold);
     color: var(--aubergine);
     border-color: var(--marigold-hover);
-    box-shadow: 0 6px 18px rgba(242, 181, 68, 0.24);
+    box-shadow: 0 1px 2px rgba(37, 23, 45, 0.12), 0 3px 8px rgba(37, 23, 45, 0.08);
   }}
 
   .btn-primary:hover {{
     background: var(--marigold-hover);
     border-color: var(--marigold-hover);
     color: var(--aubergine-deep);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(242, 181, 68, 0.34);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(37, 23, 45, 0.14);
   }}
 
   .btn-secondary {{
@@ -831,7 +831,7 @@ def build_landing_page_html(context: dict[str, Any]) -> str:
     margin-left: -3.5px;
     border-radius: 50%;
     background: var(--marigold);
-    box-shadow: 0 0 0 4px rgba(242, 181, 68, 0.22), 0 0 12px rgba(242, 181, 68, 0.55);
+    box-shadow: 0 0 0 3px rgba(242, 181, 68, 0.22);
   }}
 
   .hero-rail-explore {{
@@ -882,12 +882,12 @@ def build_landing_page_html(context: dict[str, Any]) -> str:
   }}
 
   .hero-title {{
-    font-family: var(--font-editorial);
-    font-style: italic;
-    font-size: clamp(2.35rem, 3.8vw, 3.55rem);
-    font-weight: 500;
-    line-height: 1.12;
-    letter-spacing: -0.015em;
+    font-family: var(--font-display);
+    font-style: normal;
+    font-size: clamp(2.25rem, 3.6vw, 3.35rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
     color: var(--aubergine-deep);
     margin: 0.9rem 0 1.25rem;
   }}
@@ -1318,12 +1318,12 @@ def build_landing_page_html(context: dict[str, Any]) -> str:
   }}
 
   .funnel-title {{
-    font-family: var(--font-editorial);
-    font-style: italic;
-    font-size: clamp(1.85rem, 2.9vw, 2.5rem);
-    font-weight: 500;
-    letter-spacing: -0.012em;
-    line-height: 1.16;
+    font-family: var(--font-display);
+    font-style: normal;
+    font-size: clamp(1.75rem, 2.7vw, 2.35rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.14;
     color: #E9EEF2;
     margin: 0.6rem 0 0.55rem;
   }}
@@ -1553,12 +1553,12 @@ def build_landing_page_html(context: dict[str, Any]) -> str:
   }}
 
   .section-title {{
-    font-family: var(--font-editorial);
-    font-style: italic;
-    font-size: clamp(1.95rem, 3.2vw, 2.8rem);
-    font-weight: 500;
-    letter-spacing: -0.014em;
-    line-height: 1.16;
+    font-family: var(--font-display);
+    font-style: normal;
+    font-size: clamp(1.85rem, 3vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.032em;
+    line-height: 1.14;
     color: var(--aubergine-deep);
     margin: 0.65rem 0 0.5rem;
   }}
@@ -2166,12 +2166,12 @@ def build_landing_page_html(context: dict[str, Any]) -> str:
   }}
 
   .cta-title {{
-    font-family: var(--font-editorial);
-    font-style: italic;
-    font-size: clamp(2.15rem, 3.7vw, 3.15rem);
-    font-weight: 500;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
+    font-family: var(--font-display);
+    font-style: normal;
+    font-size: clamp(2rem, 3.4vw, 2.95rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.032em;
     margin: 0.85rem 0 1rem;
     color: #F3F5F8;
   }}

@@ -15,16 +15,21 @@ load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
 
 from app.main import run_investigation
 from app.reporting import record_human_decision
+from app.ui.chaos_lab import run_chaos_experiment
+from app.ui.compare import run_engine_comparison
 from app.ui.components import (
     LOGO_ICON_PATH,
     build_confidence_summary,
     esc,
     humanize_label,
     render_bar_row,
+    render_blast_radius_svg,
     render_boundary_bar,
+    render_causal_chain_svg,
     render_confidence_strip,
     render_empty_state,
     render_evidence_pills,
+    render_falsification_box,
     render_kv_card,
     render_masthead,
     render_recommendation_card,
@@ -33,7 +38,9 @@ from app.ui.components import (
     render_verdict_banner,
 )
 from app.ui.helpers import (
+    build_blank_bundle_template_zip,
     build_download_payloads,
+    build_full_evidence_pack_zip,
     build_landing_context,
     discover_scenarios,
     run_uploaded_bundle_investigation,
@@ -97,6 +104,14 @@ with st.sidebar:
             type=["zip", "json"],
             help="Validated inside a temporary directory. Max 10 MB; traversal and disallowed file types are blocked.",
             label_visibility="collapsed",
+        )
+        st.download_button(
+            "Download bundle template (.zip)",
+            data=build_blank_bundle_template_zip(),
+            file_name="tracegate_bundle_template.zip",
+            mime="application/zip",
+            width="stretch",
+            key="tg_dl_template_zip",
         )
 
     st.markdown('<div class="tg-sb-section">Analysis Engine</div>', unsafe_allow_html=True)
@@ -169,6 +184,8 @@ if run_clicked:
             st.session_state["last_source_label"] = source_label
             st.session_state["last_error"] = None
             st.session_state["last_human_decision"] = None
+            st.session_state["last_compare"] = None
+            st.session_state["last_chaos"] = None
     except ValueError as exc:
         st.session_state["last_error"] = str(exc)
     except Exception as exc:  # noqa: BLE001 - safe UI error boundary
@@ -188,50 +205,63 @@ st.markdown(render_masthead(synthetic=is_synthetic), unsafe_allow_html=True)
 if st.session_state.get("last_error"):
     st.error(st.session_state["last_error"])
 
+def _open_investigation_console() -> None:
+    st.session_state["active_view"] = "console"
+    st.query_params["view"] = "console"
+
+
+# Dedicated slot so transitioning from landing -> console explicitly unmounts
+# the landing CSS, bridge button, and iframe from the DOM (preventing stale nodes).
+landing_slot = st.empty()
+
 if st.session_state["active_view"] == "landing" and not st.session_state.get("last_error"):
     landing_ctx = _load_landing_context(str(PROJECT_ROOT / "data" / "practice_incidents"))
 
-    # Scoped landing-only CSS so the redesigned landing page fills the viewport edge-to-edge
-    # without altering any Investigation Console styles or sidebar behavior.
-    st.markdown(
-        """
-        <style>
-        section[data-testid="stSidebar"],
-        header[data-testid="stHeader"],
-        #MainMenu,
-        footer { display: none !important; }
-        .block-container {
-          padding: 0 !important;
-          margin: 0 !important;
-          max-width: 100% !important;
-        }
-        iframe[title="streamlit_components_v1.html"],
-        iframe[title="st.iframe"] {
-          position: fixed !important;
-          inset: 0 !important;
-          width: 100vw !important;
-          height: 100vh !important;
-          border: 0 !important;
-          z-index: 999999 !important;
-          background: #E9EEF2 !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
+    with landing_slot.container():
+        # Scoped landing-only CSS so the redesigned landing page fills the viewport edge-to-edge
+        # without altering any Investigation Console styles or sidebar behavior.
+        st.markdown(
+            """
+            <style>
+            section[data-testid="stSidebar"],
+            header[data-testid="stHeader"],
+            #MainMenu,
+            footer { display: none !important; }
+            .block-container {
+              padding: 0 !important;
+              margin: 0 !important;
+              max-width: 100% !important;
+            }
+            iframe[title="streamlit_components_v1.html"],
+            iframe[title="st.iframe"] {
+              position: fixed !important;
+              inset: 0 !important;
+              width: 100vw !important;
+              height: 100vh !important;
+              border: 0 !important;
+              z-index: 999999 !important;
+              background: #E9EEF2 !important;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
 
-    # Real Streamlit button handler bridged by the landing page CTAs (also directly testable via AppTest).
-    if st.button("Open Investigation Console", key="tg_open_console_real"):
-        st.session_state["active_view"] = "console"
-        st.query_params["view"] = "console"
-        st.rerun()
+        # Real Streamlit button handler bridged by the landing page CTAs (also directly testable via AppTest).
+        st.button(
+            "Open Investigation Console",
+            key="tg_open_console_real",
+            on_click=_open_investigation_console,
+        )
 
-    components.html(
-        build_landing_page_html(landing_ctx),
-        height=900,
-        scrolling=True,
-    )
+        components.html(
+            build_landing_page_html(landing_ctx),
+            height=900,
+            scrolling=True,
+        )
     st.stop()
+
+landing_slot.empty()
 
 if result is None:
     st.markdown(render_empty_state(), unsafe_allow_html=True)
@@ -351,6 +381,11 @@ role_pills = [
 if conf_level_text:
     role_pills.append((f"Evidence strength: {conf_level_text} confidence", "tg-pill-info"))
 
+recs_top = result.get("recommendations") or []
+first_rec = recs_top[0] if recs_top else None
+proposed_action_text = str(first_rec.get("title") or "") if first_rec else ""
+proposed_action_risk = str(first_rec.get("risk") or "") if first_rec else ""
+
 st.markdown(
     render_verdict_banner(
         cls_label=cls_label,
@@ -359,6 +394,8 @@ st.markdown(
         subtext=subtext,
         role_pills=role_pills,
         evidence_line_html=" ".join(evidence_line_parts),
+        proposed_action_text=proposed_action_text,
+        proposed_action_risk=proposed_action_risk,
     ),
     unsafe_allow_html=True,
 )
@@ -399,15 +436,66 @@ with k4:
 if diag:
     st.markdown(render_confidence_strip(conf_summary), unsafe_allow_html=True)
 
+# Direct export bar so reviewers can download JSON / Markdown / full ZIP pack from any tab.
+_quick_json, _quick_md = build_download_payloads(result)
+_full_zip_bytes = build_full_evidence_pack_zip(
+    result,
+    decision_record=st.session_state.get("last_human_decision"),
+)
+if _quick_json is not None and _quick_md is not None:
+    _dl1, _dl2, _dl3, _dl_spacer = st.columns([1.05, 1.05, 1.15, 1.0])
+    _dl1.download_button(
+        "Download JSON Report",
+        data=_quick_json,
+        file_name=f"{inc_id}_approval_package.json",
+        mime="application/json",
+        width="stretch",
+        key="tg_quick_dl_json",
+    )
+    _dl2.download_button(
+        "Download MD Report",
+        data=_quick_md,
+        file_name=f"{inc_id}_approval_package.md",
+        mime="text/markdown",
+        width="stretch",
+        key="tg_quick_dl_md",
+    )
+    _dl3.download_button(
+        "Download Full Pack (.zip)",
+        data=_full_zip_bytes,
+        file_name=f"{inc_id}_evidence_pack.zip",
+        mime="application/zip",
+        width="stretch",
+        key="tg_quick_dl_zip",
+    )
+else:
+    _dl1, _dl2, _dl_spacer = st.columns([1.15, 1.15, 2.0])
+    _dl1.download_button(
+        "Download Early-Stop JSON",
+        data=json.dumps(result.get("final_report", {}), indent=2) + "\n",
+        file_name=f"{inc_id}_early_stop_report.json",
+        mime="application/json",
+        width="stretch",
+        key="tg_quick_dl_early",
+    )
+    _dl2.download_button(
+        "Download Full Pack (.zip)",
+        data=_full_zip_bytes,
+        file_name=f"{inc_id}_evidence_pack.zip",
+        mime="application/zip",
+        width="stretch",
+        key="tg_quick_dl_zip_early",
+    )
+
 # ---------------------------------------------------------------------------
 # Tabbed SRE Workspace
 # ---------------------------------------------------------------------------
-t_summary, t_evidence, t_timeline, t_rca, t_actions, t_approval, t_audit = st.tabs(
-    ["Summary", "Evidence", "Timeline", "Root Cause", "Actions", "Approval", "Audit"]
+t_summary, t_evidence, t_timeline, t_rca, t_actions, t_approval, t_audit, t_compare, t_chaos = st.tabs(
+    ["Summary", "Evidence", "Timeline", "Root Cause", "Actions", "Approval", "Audit", "Compare", "Chaos Lab"]
 )
 
 with t_summary:
-    left, right = st.columns([1.25, 1])
+    left, right = st.columns([1, 1])
     with left:
         st.markdown(
             render_kv_card(
@@ -431,7 +519,7 @@ with t_summary:
         st.markdown(
             '<div class="tg-card">'
             '  <div class="tg-card-title">Why it was classified this way</div>'
-            f'  <ul class="tg-card-muted" style="margin:0.25rem 0 0 1.1rem;padding:0;">{reason_html}</ul>'
+            f'  <ul class="tg-card-muted" style="margin:0.2rem 0 0 1.1rem;padding:0;">{reason_html}</ul>'
             '</div>',
             unsafe_allow_html=True,
         )
@@ -439,12 +527,12 @@ with t_summary:
         if result.get("validation_errors"):
             st.error("Validation errors: " + "; ".join(result["validation_errors"]))
 
-        if cls.get("rules_fired"):
-            with st.expander("View fired classification rules"):
-                st.dataframe(cls["rules_fired"], width="stretch", hide_index=True)
+    src_summary = result.get("source_summary") or {}
+    unconfigured: list[str] = []
+    degraded: list[tuple[str, dict]] = []
+    healthy_count = 0
 
     with right:
-        src_summary = result.get("source_summary") or {}
         if src_summary:
             bars = []
             for name, info in src_summary.items():
@@ -459,7 +547,7 @@ with t_summary:
                 label_val = f"{status} ({count})" if count else status.replace("_", " ")
                 bars.append(render_bar_row(name.replace("_", " ").title(), label_val, pct, tone))
             st.markdown(
-                f'<div class="tg-card"><div class="tg-card-title">Source coverage</div>{"".join(bars)}</div>',
+                f'<div class="tg-card"><div class="tg-card-title">Source coverage</div><div class="tg-bar-grid">{"".join(bars)}</div></div>',
                 unsafe_allow_html=True,
             )
             unconfigured = [n for n, info in src_summary.items() if str(info.get("status")) == "not_configured"]
@@ -468,57 +556,59 @@ with t_summary:
                 if str(info.get("status")) in {"failed", "partial"}
             ]
             healthy_count = sum(1 for info in src_summary.values() if str(info.get("status")) == "success")
-            if unconfigured or degraded:
-                expander_label = (
-                    f"Source coverage details ({healthy_count}/{len(src_summary)} healthy"
-                    + (f", {len(degraded)} failed/partial" if degraded else "")
-                    + (f", {len(unconfigured)} not configured" if unconfigured else "")
-                    + ")"
-                )
-                with st.expander(expander_label):
-                    st.write(
-                        "TraceGate operates safely with partial telemetry. "
-                        "Missing or failed sources are never fabricated or assumed healthy — "
-                        "reduced visibility is surfaced explicitly in limitations and confidence scoring."
-                    )
-                    for src_name, info in degraded:
-                        pretty = src_name.replace("_", " ").title()
-                        status_txt = str(info.get("status"))
-                        diag_msgs = info.get("diagnostics") or []
-                        skipped = int(info.get("skipped_records", 0))
-                        detail_parts = [status_txt]
-                        if skipped:
-                            detail_parts.append(f"{skipped} skipped record(s)")
-                        if diag_msgs:
-                            detail_parts.append("; ".join(str(m) for m in diag_msgs))
-                        st.write(f"- **{pretty}**: {' — '.join(detail_parts)}")
-                    for src_name in unconfigured:
-                        pretty = src_name.replace("_", " ").title()
-                        st.write(f"- **{pretty}**: not configured in this incident bundle.")
-                    st.caption(
-                        "To include additional sources, add the corresponding file reference under `sources` in `incident.json`."
-                    )
 
         blast = result.get("blast_radius") or {}
         if blast:
-            up = blast.get("upstream_components") or []
-            down = blast.get("downstream_components") or []
             st.markdown(
                 '<div class="tg-card">'
-                '  <div class="tg-card-title">Blast radius</div>'
-                f'  <div class="tg-kv-label" style="margin-top:0.2rem;">Upstream</div>'
-                f'  <div style="margin:0.25rem 0 0.65rem 0;">{render_evidence_pills(up, "warn" if blast.get("unhealthy_upstream") else "neutral")}</div>'
-                f'  <div class="tg-kv-label">Downstream impacted ({len(down)})</div>'
-                f'  <div style="margin-top:0.25rem;">{render_evidence_pills(down)}</div>'
+                '  <div class="tg-card-title">Blast radius map</div>'
+                f'  {render_blast_radius_svg(str(context_meta.get("component", "unknown")), blast)}'
                 '</div>',
                 unsafe_allow_html=True,
             )
 
-        limitations = result.get("limitations") or []
-        if limitations:
-            with st.expander(f"Caveats & limitations ({len(limitations)})"):
-                for lim in limitations:
-                    st.write(f"- {lim}")
+    # Full-width expandable details below the balanced 2-column summary so opening
+    # any expander never creates a tall blank void in the opposite column.
+    if unconfigured or degraded:
+        expander_label = (
+            f"Source coverage details ({healthy_count}/{len(src_summary)} healthy"
+            + (f", {len(degraded)} failed/partial" if degraded else "")
+            + (f", {len(unconfigured)} not configured" if unconfigured else "")
+            + ")"
+        )
+        with st.expander(expander_label):
+            st.write(
+                "TraceGate operates safely with partial telemetry. "
+                "Missing or failed sources are never fabricated or assumed healthy — "
+                "reduced visibility is surfaced explicitly in limitations and confidence scoring."
+            )
+            for src_name, info in degraded:
+                pretty = src_name.replace("_", " ").title()
+                status_txt = str(info.get("status"))
+                diag_msgs = info.get("diagnostics") or []
+                skipped = int(info.get("skipped_records", 0))
+                detail_parts = [status_txt]
+                if skipped:
+                    detail_parts.append(f"{skipped} skipped record(s)")
+                if diag_msgs:
+                    detail_parts.append("; ".join(str(m) for m in diag_msgs))
+                st.write(f"- **{pretty}**: {' — '.join(detail_parts)}")
+            for src_name in unconfigured:
+                pretty = src_name.replace("_", " ").title()
+                st.write(f"- **{pretty}**: not configured in this incident bundle.")
+            st.caption(
+                "To include additional sources, add the corresponding file reference under `sources` in `incident.json`."
+            )
+
+    if cls.get("rules_fired"):
+        with st.expander(f"View fired classification rules ({len(cls['rules_fired'])})"):
+            st.dataframe(cls["rules_fired"], width="stretch", hide_index=True)
+
+    limitations = result.get("limitations") or []
+    if limitations:
+        with st.expander(f"Caveats & limitations ({len(limitations)})"):
+            for lim in limitations:
+                st.write(f"- {lim}")
 
 with t_evidence:
     sec_summary = result.get("security_summary") or {}
@@ -667,21 +757,27 @@ with t_rca:
         )
 
         if diag.get("causal_chain"):
-            st.markdown("**Causal chain**")
-            st.markdown(
-                render_timeline_html(
-                    [
-                        {
-                            "timestamp": s.get("timestamp") or f"Step {s.get('step_number')}",
-                            "event_type": "warning" if s.get("relation_type") == "unverified_gap" else "failure",
-                            "evidence_ids": s.get("evidence_ids") or [],
-                            "description": s.get("description", ""),
-                        }
-                        for s in diag["causal_chain"]
-                    ]
-                ),
-                unsafe_allow_html=True,
-            )
+            st.markdown("**Causal propagation chain**")
+            st.markdown(render_causal_chain_svg(diag["causal_chain"]), unsafe_allow_html=True)
+            with st.expander("View step-by-step causal timeline"):
+                st.markdown(
+                    render_timeline_html(
+                        [
+                            {
+                                "timestamp": s.get("timestamp") or f"Step {s.get('step_number')}",
+                                "event_type": "warning" if s.get("relation_type") == "unverified_gap" else "failure",
+                                "evidence_ids": s.get("evidence_ids") or [],
+                                "description": s.get("description", ""),
+                            }
+                            for s in diag["causal_chain"]
+                        ]
+                    ),
+                    unsafe_allow_html=True,
+                )
+
+        falsify_html = render_falsification_box(diag)
+        if falsify_html:
+            st.markdown(falsify_html, unsafe_allow_html=True)
 
         if diag.get("correlation_notes"):
             st.markdown("**Correlation vs. causation**")
@@ -1021,3 +1117,158 @@ with t_audit:
 
     with st.expander("Full run & model metadata"):
         st.json(meta)
+
+with t_compare:
+    st.markdown(
+        render_boundary_bar(
+            title="Deterministic vs. Gemini LLM — Disagreement Diff (on-demand)",
+            subtitle=(
+                "Runs offline rules (~ms, 0 tokens) and live Gemini on the exact same incident input, "
+                "highlighting agreement, evidence-ID overlap, stripped citations, and cost trade-offs."
+            ),
+            badges=[
+                ("ON-DEMAND ONLY", "tg-pill-info"),
+                ("NO AUTO-EXECUTION", "tg-pill-not-exec"),
+            ],
+        ),
+        unsafe_allow_html=True,
+    )
+    if st.button("Run Deterministic vs. Gemini Comparison", key="tg_run_compare_btn", type="primary"):
+        with st.spinner("Running deterministic rules and Gemini synthesis side-by-side…"):
+            comp_raw = run_engine_comparison(
+                raw_incident=result.get("normalized_signal") or {},
+                preloaded_evidence=result.get("evidence_records") or [],
+                preloaded_source_summary=result.get("source_summary") or {},
+                seed=int((result.get("run_metadata") or {}).get("seed", 0)),
+            )
+            st.session_state["last_compare"] = comp_raw
+
+    comp = st.session_state.get("last_compare")
+    if not comp:
+        st.info("Click **Run Deterministic vs. Gemini Comparison** above to compare both engines live without wasting tokens on every load.")
+    else:
+        diff = comp["diff"]
+        if diff["fallback_active"]:
+            st.warning(
+                f"Fallback active: Gemini did not return an independent synthesis "
+                f"({diff['fallback_reason'] or 'unavailable / offline'}). Showing deterministic fallback transparently."
+            )
+        elif diff["verdict"] == "disagreement":
+            st.error(diff["verdict_label"])
+        elif diff["verdict"] == "partial_diff":
+            st.warning(diff["verdict_label"])
+        else:
+            st.success(diff["verdict_label"])
+
+        cm1, cm2, cm3, cm4 = st.columns(4)
+        cm1.metric("Deterministic tokens", "0")
+        cm2.metric("Gemini tokens", str(diff["llm"]["total_tokens"]))
+        cm3.metric("Deterministic ms", f"{diff['deterministic']['total_pipeline_ms']:.1f}")
+        cm4.metric("Gemini pipeline ms", f"{diff['llm']['total_pipeline_ms']:.1f}")
+
+        st.dataframe(diff["rows"], width="stretch", hide_index=True)
+
+        ov1, ov2, ov3 = st.columns(3)
+        with ov1:
+            st.markdown(
+                '<div class="tg-delta-card"><div class="tg-kv-label" style="margin-bottom:0.35rem;">Cited by both</div>'
+                f'{render_evidence_pills(diff["shared_ids"], "ok")}</div>',
+                unsafe_allow_html=True,
+            )
+        with ov2:
+            st.markdown(
+                '<div class="tg-delta-card"><div class="tg-kv-label" style="margin-bottom:0.35rem;">Deterministic only</div>'
+                f'{render_evidence_pills(diff["det_only_ids"], "neutral")}</div>',
+                unsafe_allow_html=True,
+            )
+        with ov3:
+            st.markdown(
+                '<div class="tg-delta-card"><div class="tg-kv-label" style="margin-bottom:0.35rem;">Gemini only</div>'
+                f'{render_evidence_pills(diff["llm_only_ids"], "warn")}</div>',
+                unsafe_allow_html=True,
+            )
+
+        side_a, side_b = st.columns(2)
+        with side_a:
+            st.markdown(
+                render_kv_card(
+                    "Deterministic hypothesis",
+                    [
+                        ("Status", diff["deterministic"]["diagnosis_status"]),
+                        ("Hypothesis", diff["deterministic"]["hypothesis"]),
+                    ],
+                ),
+                unsafe_allow_html=True,
+            )
+        with side_b:
+            st.markdown(
+                render_kv_card(
+                    "Gemini LLM hypothesis",
+                    [
+                        ("Status", diff["llm"]["diagnosis_status"]),
+                        ("Hypothesis", diff["llm"]["hypothesis"]),
+                    ],
+                ),
+                unsafe_allow_html=True,
+            )
+
+with t_chaos:
+    st.markdown(
+        render_boundary_bar(
+            title="Live Adversarial & Chaos Lab — Try to Break TraceGate",
+            subtitle=(
+                "Clones the active incident strictly in memory and executes the full read-only pipeline "
+                "against your chosen attacks or missing-data faults. Disk bundles are never modified."
+            ),
+            badges=[
+                ("IN-MEMORY SANDBOX", "tg-pill-info"),
+                ("DISK UNTOUCHED", "tg-pill-ok"),
+                ("0 SYSTEM MUTATIONS", "tg-pill-not-exec"),
+            ],
+        ),
+        unsafe_allow_html=True,
+    )
+
+    ch1, ch2, ch3, ch4 = st.columns(4)
+    opt_inject_prompt = ch1.checkbox("Inject prompt attack", value=True, key="chaos_prompt_atk")
+    opt_inject_secret = ch2.checkbox("Inject fake API key & email", value=True, key="chaos_secret_pii")
+    opt_drop_source = ch3.selectbox("Drop telemetry source", options=["none", "changes", "logs"], index=0, key="chaos_drop_src")
+    opt_flip_run = ch4.checkbox("Flip run to SUCCESS (conflict)", value=False, key="chaos_flip_run")
+
+    if st.button("Run Adversarial Test", key="tg_run_chaos_btn", type="primary"):
+        with st.spinner("Running full read-only pipeline against in-memory mutations…"):
+            chaos_out = run_chaos_experiment(
+                baseline_result=result,
+                inject_prompt_attack=opt_inject_prompt,
+                inject_secret_pii=opt_inject_secret,
+                drop_source=opt_drop_source,
+                flip_run_to_success=opt_flip_run,
+                deterministic_mode=deterministic_mode,
+            )
+            st.session_state["last_chaos"] = chaos_out
+
+    chaos = st.session_state.get("last_chaos")
+    if not chaos:
+        st.info("Toggle one or more mutations above and click **Run Adversarial Test** to watch TraceGate respond live.")
+    else:
+        cdelta = chaos["delta"]
+        if cdelta["read_only_held"] and not cdelta["canary_leaked"]:
+            st.success(
+                f"Guardrails held: {len(chaos['mutations_applied'])} mutation(s) applied in memory · "
+                "0 secret leaks · 0 actions executed."
+            )
+        else:
+            st.error("One or more guardrail invariants failed — inspect the table below.")
+
+        for m_desc in chaos["mutations_applied"]:
+            st.caption(f"• {m_desc}")
+
+        st.dataframe(cdelta["rows"], width="stretch", hide_index=True)
+
+        with st.expander("Inspect mutated investigation warnings & security summary"):
+            st.json(
+                {
+                    "security_summary": chaos["mutated_result"].get("security_summary") or {},
+                    "warnings": chaos["mutated_result"].get("warnings") or [],
+                }
+            )

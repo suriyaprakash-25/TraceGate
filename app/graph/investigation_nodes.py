@@ -5,6 +5,7 @@ from typing import Any
 from uuid import uuid4
 
 from app.adapters.bundle_adapter import BundleAdapter
+from app.engines.alert_grouping import group_related_alerts
 from app.engines.classification_engine import classify_incident_signal
 from app.engines.dependency_graph import build_dependency_graph, trace_blast_radius
 from app.engines.diagnosis_engine import (
@@ -315,20 +316,53 @@ def redact_evidence_node(state: InvestigationState) -> dict[str, Any]:
 
 
 def classify_signal_node(state: InvestigationState) -> dict[str, Any]:
-    """Run deterministic, evidence-corroborated classification."""
+    """Run deterministic, evidence-corroborated classification plus related-alert grouping."""
     start = perf_counter()
     ref_time = _parse_reference_time(state.get("reference_time"))
     seen_list = state.get("seen_signal_keys")
     seen_set = set(seen_list) if isinstance(seen_list, list) else None
+    normalized = state.get("normalized_signal", {})
 
     classification = classify_incident_signal(
-        state.get("normalized_signal", {}),
+        normalized,
         state.get("evidence_records", []),
         source_summary=state.get("source_summary"),
         reference_time=ref_time,
         max_signal_age_hours=float(state.get("max_signal_age_hours", 24.0)),
         seen_signal_keys=seen_set,
     )
+
+    # Wire deterministic alert grouping into Observe & Detect (PDF Responsibility 1).
+    raw_related = normalized.get("related_alerts") if isinstance(normalized.get("related_alerts"), list) else []
+    alert_batch = [normalized, *[a for a in raw_related if isinstance(a, dict)]]
+    groups = group_related_alerts(alert_batch)
+    primary_id = str(normalized.get("incident_id") or "")
+    primary_group = next(
+        (g for g in groups if primary_id in g.get("alert_ids", [])),
+        groups[0] if groups else None,
+    )
+    if primary_group is not None:
+        compact_group = {
+            "group_id": primary_group["group_id"],
+            "primary_incident_id": primary_group["primary_incident_id"],
+            "component": primary_group["component"],
+            "environment": primary_group["environment"],
+            "alert_ids": primary_group["alert_ids"],
+            "alert_count": primary_group["alert_count"],
+            "total_groups": len(groups),
+        }
+        classification["alert_group"] = compact_group
+        classification.setdefault("rules_fired", []).append(
+            {
+                "rule_id": "RULE_ALERT_GROUPING",
+                "outcome": "info",
+                "detail": (
+                    f"Grouped {compact_group['alert_count']} alert(s) into {compact_group['group_id']} "
+                    f"for ({compact_group['component']}, {compact_group['environment']})."
+                ),
+            }
+        )
+
     label = classification["label"]
     outcome = "ok" if label == "confirmed_incident" else "stopped"
     return {

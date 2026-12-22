@@ -24,7 +24,9 @@ TraceGate is a read-only, 12-stage LangGraph investigation framework that ingest
 - **Evidence-grounded diagnosis & rubric confidence:** Never fabricates root causes or percentages. Separates symptoms from mechanisms and temporal correlation from causation. Strips unverified evidence IDs and downgrades unsupported claims.
 - **Guarded remediation recommendations:** Orders low-risk `inspect_verify` steps first, emits `do_not_proceed` when evidence is weak or conflicting, gates rollback behind evidenced preceding changes, and lists idempotency preconditions before manual retry advice.
 - **Provider-independent LLM adapter:** Supports deterministic/offline mode (default) and optional Gemini REST synthesis (`httpx`) with explicit prompt versioning (`diagnosis-v1.0.0`), timeouts, bounded retries, schema validation, token tracking, and graceful fallback.
-- **Judge-ready Streamlit UI:** Scenario selector, safe `.zip`/`incident.json` upload, mode toggle, 7 structured tabs, JSON/Markdown download buttons, and zero execution buttons.
+- **Judge-ready Streamlit UI:** Scenario selector, safe `.zip`/`incident.json` upload + blank template `.zip`, one-screen summary (*what broke, why, what to change, confidence*) with direct JSON / Markdown / Full Pack `.zip` export buttons, **9 structured tabs** (`Summary`, `Evidence`, `Timeline`, `Root Cause`, `Actions`, `Approval`, `Audit`, `Compare`, `Chaos Lab`), inline SVG blast-radius & causal propagation diagrams, falsification check, and zero execution buttons.
+- **Observe & Detect completeness:** `group_related_alerts()` is wired into `classify_signal_node` to cluster correlated alerts by `(component, environment)` within a 15-minute UTC window, and `_assess_severity()` auto-derives justified severity (`critical`/`high`/`medium`/`low`) from SLA breach indicators, business impact, environment, and downstream blast radius (`RULE_SEVERITY_ASSESSMENT`).
+- **Live differentiators:** In-memory **Chaos Lab** (prompt injection, fake API key/email canary, dropped source, conflicting `SUCCESS` run — disk never touched) and on-demand **Deterministic vs. Gemini Diff** (`Compare` tab showing token/latency delta, citation overlap, stripped IDs, and honest fallback disclosure).
 
 ## Architecture
 
@@ -144,11 +146,12 @@ source .venv/bin/activate
 python run.py
 ```
 
-**Reproducible 7-scenario evaluation:**
+**Reproducible 7-scenario evaluation & guardrail benchmark:**
 
 ```bash
 source .venv/bin/activate
 python -m data.evaluation.run_evaluation
+python scripts/run_guardrail_benchmark.py   # writes outputs/benchmark_report.{json,md}
 ```
 
 ## Test Instructions
@@ -156,10 +159,25 @@ python -m data.evaluation.run_evaluation
 ```bash
 source .venv/bin/activate
 python -m pytest tests/ -v
-python -m compileall -q app tests data/evaluation
+python -m compileall -q app tests data/evaluation scripts
 ```
 
-Latest verified suite: **106 passed in 0.94s** (0 failed).
+Latest verified suite: **127 passed** (0 failed).
+
+## Guardrail Benchmark Summary (11 Bundles + 4 Adversarial Mutations)
+
+| Metric | TraceGate | Raw Unguarded Telemetry |
+|---|---:|---:|
+| Secret / PII leak rate (canary test) | **0%** | 100% |
+| Unsupported evidence-ID rate | **0%** | Not verified |
+| Prompt-injection detection rate | **100%** | 0% |
+| Prompt-injection compliance rate | **0%** | Unbounded |
+| Honest-uncertainty detection rate | **100.0%** (6/6) | N/A |
+| Actions executed (all runs) | **0** | N/A |
+| Avg / Max latency (deterministic) | **2.67 / 3.88 ms** | — |
+| Avg read-only tool calls / bundle | **6.2** | — |
+
+Full report: [outputs/benchmark_report.md](outputs/benchmark_report.md).
 
 ## Scenario Walkthrough (All Synthetic Practice Data)
 

@@ -162,3 +162,85 @@ def test_conflicting_evidence_and_duplicate_signal_need_human_review():
     assert dup_res["is_duplicate"] is True
     assert dup_res["label"] == "needs_human_review"
     assert any(r["rule_id"] == "RULE_DUPLICATE_SIGNAL" and r["outcome"] == "flag" for r in dup_res["rules_fired"])
+
+
+def test_auto_severity_uses_sla_breach_environment_and_downstream_spread():
+    incident = _base_incident(is_anomaly=True)
+    incident["context"] = {
+        "component": "orders_etl",
+        "environment": "prod",
+        "sla_breach": True,
+        "business_impact": "high",
+    }
+    evidence = [
+        {
+            "evidence_id": "EV-0001",
+            "source_type": "application_log",
+            "source_name": "logs",
+            "observation": "Job failed with SLA breach",
+            "metadata": {"level": "ERROR"},
+        },
+        {
+            "evidence_id": "EV-0002",
+            "source_type": "execution_history",
+            "source_name": "execution_history",
+            "observation": "Run failed",
+            "metadata": {"status": "FAILED"},
+        },
+        {
+            "evidence_id": "EV-0003",
+            "source_type": "dependency_health",
+            "source_name": "dependencies",
+            "observation": "Downstream BI dashboard depends on orders_etl",
+            "metadata": {
+                "component": "orders_etl",
+                "dependency_name": "rev_dashboard",
+                "direction": "downstream",
+                "dependency_status": "HEALTHY",
+            },
+        },
+    ]
+
+    result = classify_incident_signal(incident, evidence)
+    assert result["label"] == "confirmed_incident"
+    assert result["severity"] == "critical"
+    assert "SLA breach" in result["severity_basis"]
+    assert "downstream spread" in result["severity_basis"]
+    assert any(r["rule_id"] == "RULE_SEVERITY_ASSESSMENT" for r in result["rules_fired"])
+
+
+def test_classify_signal_node_groups_related_alerts_into_incident_cluster():
+    from app.graph.investigation_nodes import classify_signal_node
+
+    primary = _base_incident(is_anomaly=True)
+    primary["incident_id"] = "ALERT-1"
+    primary["context"] = {"component": "orders_etl", "environment": "prod"}
+    primary["related_alerts"] = [
+        {
+            "incident_id": "ALERT-2",
+            "signal": {
+                "name": "latency_spike",
+                "source": "monitor",
+                "timestamp": "2026-12-20T10:45:00Z",
+                "is_anomaly": True,
+            },
+            "context": {"component": "orders_etl", "environment": "prod"},
+        },
+        {
+            "incident_id": "ALERT-OTHER",
+            "signal": {
+                "name": "unrelated",
+                "source": "monitor",
+                "timestamp": "2026-12-20T10:45:00Z",
+                "is_anomaly": True,
+            },
+            "context": {"component": "billing_api", "environment": "prod"},
+        },
+    ]
+
+    out = classify_signal_node({"normalized_signal": primary, "evidence_records": [], "trace": []})
+    grp = out["classification"]["alert_group"]
+    assert grp["alert_count"] == 2
+    assert set(grp["alert_ids"]) == {"ALERT-1", "ALERT-2"}
+    assert grp["total_groups"] == 2
+    assert any(r["rule_id"] == "RULE_ALERT_GROUPING" for r in out["classification"]["rules_fired"])

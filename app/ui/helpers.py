@@ -48,6 +48,128 @@ def build_download_payloads(result: dict[str, Any]) -> tuple[str | None, str | N
     return json_text, md_text
 
 
+def build_blank_bundle_template_zip() -> bytes:
+    """
+    Build a minimal, valid synthetic `.zip` incident bundle template that judges
+    can edit and drop directly into TraceGate's uploader in under 30 seconds.
+    """
+    manifest = {
+        "incident_id": "JUDGE-001",
+        "synthetic_data": True,
+        "signal": {
+            "name": "pipeline_failure",
+            "source": "monitor",
+            "timestamp": "2026-12-20T10:42:00Z",
+            "is_anomaly": True,
+            "severity_hint": "high",
+        },
+        "context": {
+            "component": "orders_etl",
+            "environment": "prod",
+            "failure_domain": "data_pipeline",
+        },
+        "sources": {
+            "logs": "logs.jsonl",
+            "metrics": "metrics.json",
+            "execution_history": "runs.json",
+            "changes": "changes.json",
+        },
+    }
+    logs = (
+        json.dumps(
+            {
+                "timestamp": "2026-12-20T10:42:00Z",
+                "level": "ERROR",
+                "message": "Replace with observed failure log line.",
+                "error_detail": "Optional explicit causal detail for strong-evidence testing.",
+            }
+        )
+        + "\n"
+    )
+    metrics = {
+        "metrics": [
+            {
+                "metric_name": "job_error_count",
+                "timestamp": "2026-12-20T10:42:02Z",
+                "value": 3,
+                "unit": "count",
+            }
+        ]
+    }
+    runs = {
+        "runs": [
+            {
+                "run_id": "RUN-JUDGE-01",
+                "status": "FAILED",
+                "started_at": "2026-12-20T10:40:00Z",
+                "ended_at": "2026-12-20T10:42:05Z",
+            }
+        ]
+    }
+    changes = {
+        "changes": [
+            {
+                "change_id": "CHG-JUDGE-01",
+                "change_type": "config_change",
+                "timestamp": "2026-12-20T10:30:00Z",
+                "summary": "Replace with preceding deployment or config change (optional).",
+            }
+        ]
+    }
+    readme = (
+        "TraceGate Custom Incident Bundle Template\n"
+        "=========================================\n"
+        "1. Edit incident.json with your signal and context.\n"
+        "2. Add or remove source files (allowed: .json, .jsonl, .txt; max 10 MB total).\n"
+        "3. Re-zip and upload via Sidebar -> Upload custom bundle.\n"
+        "4. TraceGate operates strictly read-only and never executes remediation.\n"
+    )
+
+    buf = BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("incident.json", json.dumps(manifest, indent=2) + "\n")
+        zf.writestr("logs.jsonl", logs)
+        zf.writestr("metrics.json", json.dumps(metrics, indent=2) + "\n")
+        zf.writestr("runs.json", json.dumps(runs, indent=2) + "\n")
+        zf.writestr("changes.json", json.dumps(changes, indent=2) + "\n")
+        zf.writestr("README.txt", readme)
+    return buf.getvalue()
+
+
+def build_full_evidence_pack_zip(
+    result: dict[str, Any],
+    *,
+    decision_record: dict[str, Any] | None = None,
+) -> bytes:
+    """
+    Package all redacted outputs for a single investigation into one `.zip` archive:
+    JSON approval package (or early-stop report), Markdown report, reasoning trace,
+    and optional human decision record.
+    """
+    json_text, md_text = build_download_payloads(result)
+    buf = BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        if json_text is not None and md_text is not None:
+            zf.writestr("approval_package.json", json_text)
+            zf.writestr("approval_package.md", md_text)
+        else:
+            zf.writestr(
+                "early_stop_report.json",
+                json.dumps(result.get("final_report", {}), indent=2) + "\n",
+            )
+        if isinstance(result.get("reasoning_trace"), dict):
+            zf.writestr(
+                "reasoning_trace.json",
+                json.dumps(result["reasoning_trace"], indent=2) + "\n",
+            )
+        if isinstance(decision_record, dict):
+            zf.writestr(
+                "decision_record.json",
+                json.dumps(decision_record, indent=2) + "\n",
+            )
+    return buf.getvalue()
+
+
 def run_uploaded_bundle_investigation(
     *,
     filename: str,

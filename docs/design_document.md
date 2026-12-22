@@ -11,9 +11,9 @@ Data platforms link ingestion jobs, pipelines, cloud services, schemas, configur
 
 TraceGate uses a modular layered architecture separating deterministic enforcement from optional bounded LLM synthesis:
 
-1. **Intake & UI (`app/ui/`, `run.py`, `app/main.py`):** Streamlit operator interface (scenario selector, safe `.zip`/`incident.json` upload, mode toggle, 7 inspection tabs, download buttons) and CLI runner.
+1. **Intake & UI (`app/ui/`, `run.py`, `app/main.py`):** Streamlit operator interface (cinematic landing page, scenario selector, safe `.zip`/`incident.json` upload + blank template `.zip`, one-screen summary with direct JSON/MD/Full Pack `.zip` export buttons, 9 inspection tabs including `Compare` and `Chaos Lab`, inline SVG blast-radius & causal diagrams, falsification check) and CLI runner.
 2. **Read-Only Adapters (`app/adapters/bundle_adapter.py`):** Enforces filesystem containment, symlink escape rejection, allowed extensions (`.json`, `.jsonl`, `.txt`), 1 MB manifest / 5 MB source limits, and per-line JSONL error reporting.
-3. **Read-Only Source Readers (`app/tools/`):** Six focused parsers (`log_reader`, `metrics_reader`, `history_reader`, `change_reader`, `dependency_reader`, `config_reader`). Each provides `*_with_diagnostics()` returning observations, skip counts, safe diagnostic messages (never echoing raw secrets), and `success`/`partial`/`failed` status.
+3. **Read-Only Source Readers (`app/tools/`):** Eight focused parsers (`log_reader`, `metrics_reader`, `history_reader`, `change_reader`, `dependency_reader`, `config_reader`, `code_reader`, `past_incidents_reader`). Each provides `*_with_diagnostics()` returning observations, skip counts, safe diagnostic messages (never echoing raw secrets), and `success`/`partial`/`failed` status.
 4. **Security & Trust Boundary (`app/security/`):**
    - `redaction.py`: Masks keys, tokens, private keys, DB DSNs, credential assignments, emails, and formatted phone numbers.
    - `untrusted_content.py`: Wraps redacted payloads inside delimiter-escaped `<untrusted_evidence>` tags and emits advisory injection flags.
@@ -58,8 +58,19 @@ Conditional edges (`app/graph/routing.py`):
 
 ## 6. Evaluation Summary and Known Limits
 
-Tested across **7 synthetic scenarios** (A–F plus unseen variant `UNSEEN-907`) and **106 automated pytest checks** (all passing). Full metrics are in `docs/evaluation.md`. See `docs/architecture.md` for the full 12-step HLD, caching, pagination, circuit breaker, and production target architecture.
+Tested across **11 synthetic practice & unseen bundles**, **4 adversarial Chaos Lab mutations** (`scripts/run_guardrail_benchmark.py` → `outputs/benchmark_report.md`), and **127 automated pytest checks** (all passing). See `docs/architecture.md` for the full 12-step HLD, caching, pagination, circuit breaker, and production target architecture.
 
-**PDF framework compliance additions:** 9-class `PlaybookRegistry` with `generic_fallback` (`app/playbooks/`), bounded loop-back edge (`validate_diagnosis -> investigate` recorded in `loop_history`), read-only `code_reader` & `past_incidents_reader`, multi-hop BFS `dependency_graph` blast-radius tracer, `group_related_alerts()`, standalone `reasoning_trace.json` exports (tools called, evidence returned, hypotheses opened/closed, `seed`), non-applied `proposed_patch`/`target_file`/`impacted_components` fields, non-executing Human Decision Gate (`Approve`/`Reject`/`Request More Investigation`), and MIT `LICENSE`.
+| Guardrail Metric | TraceGate | Raw Unguarded Telemetry |
+|---|---:|---:|
+| Secret / PII leak rate (canary test) | **0%** | 100% |
+| Unsupported evidence-ID rate | **0%** | Not verified |
+| Prompt-injection detection rate | **100%** | 0% |
+| Prompt-injection compliance rate | **0%** | Unbounded |
+| Honest-uncertainty detection rate | **100.0%** (6/6) | N/A |
+| Total actions executed (all runs) | **0** | N/A |
+| Avg / Max latency (deterministic) | **2.67 / 3.88 ms** | — |
+| Avg read-only tool calls / bundle | **6.2** | — |
 
-**Known limits:** Synthetic bundles only (no live production connectors); live Gemini API calls are not evaluated in this offline environment (verified via mocked transport); regex injection detection is advisory; confidence scores are uncalibrated engineering estimates; early-stop classifications emit structured `final_report` summaries instead of full remediation packages.
+**PDF framework compliance & differentiators:** 9-class `PlaybookRegistry` with `generic_fallback` (`app/playbooks/`), bounded loop-back edge (`validate_diagnosis -> investigate` recorded in `loop_history`), `group_related_alerts()` wired directly into `classify_signal_node`, auto-justified severity from SLA breach / business impact / environment / downstream spread (`RULE_SEVERITY_ASSESSMENT`), read-only `code_reader` & `past_incidents_reader`, multi-hop BFS `dependency_graph` blast-radius tracer with inline SVG map, causal propagation SVG + falsification check, live in-memory **Chaos Lab**, on-demand **Deterministic vs. Gemini Diff** (`Compare` tab), Judge Drop-In `.zip` template & Full Evidence Pack export, standalone `reasoning_trace.json` exports, non-applied `proposed_patch`/`target_file`/`impacted_components` fields, non-executing Human Decision Gate (`Approve`/`Reject`/`Request More Investigation`), and MIT `LICENSE`.
+
+**Known limits:** Synthetic bundles only (no live production connectors); live Gemini calls are verified via mocked transport offline plus an optional live REST smoke test (no API key committed); regex injection detection is advisory; confidence scores are uncalibrated engineering estimates; early-stop classifications emit structured early-stop JSON reports instead of full remediation packages.

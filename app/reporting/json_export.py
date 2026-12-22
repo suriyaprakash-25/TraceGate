@@ -112,7 +112,10 @@ def build_approval_package(
     contradicting_evidence = [record_by_id[eid] for eid in con_ids]
 
     severity = str(classification.get("severity") or context.get("severity") or "unassessed")
-    if severity == "unassessed":
+    severity_basis = classification.get("severity_basis")
+    if isinstance(severity_basis, str) and severity_basis.strip():
+        impact_basis = severity_basis.strip()
+    elif severity == "unassessed":
         impact_basis = "No severity or business-impact SLA metadata was supplied in the incident bundle."
     else:
         impact_basis = f"Severity '{severity}' was supplied in incident metadata."

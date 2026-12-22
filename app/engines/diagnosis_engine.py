@@ -550,8 +550,44 @@ def _select_outcome(
         ])
         return "insufficient_evidence", None, None, ctx.supplied_domain, "none", [], contradicting_ids, confirm
 
+    if ctx.has_detailed_cause_metadata:
+        selected_hyp_id: str | None = None
+        domain: FailureDomain = ctx.supplied_domain
+        supporting_ids = list(symptoms)
+        root_cause_text = "Corroborated failure with explicit causal detail present in retrieved evidence metadata."
+        if ctx.changes_before:
+            selected_hyp_id = "HYP-002"
+            if domain == "unknown":
+                domain = "infrastructure_or_config"
+            supporting_ids = _unique_preserve(ctx.changes_before + symptoms)
+            root_cause_text = (
+                "A recent change preceded failure onset and explicit causal detail in retrieved "
+                "evidence metadata supports the failure mechanism."
+            )
+            confirm.append("Review the change diff and pre-change baseline before executing manual remediation.")
+        elif ctx.deps_before:
+            selected_hyp_id = "HYP-003"
+            if domain == "unknown":
+                domain = "api_or_dependency"
+            supporting_ids = _unique_preserve(ctx.deps_before + symptoms)
+            root_cause_text = (
+                "Upstream or downstream dependency degradation preceded failure onset and explicit "
+                "causal detail in retrieved evidence metadata supports the failure mechanism."
+            )
+            confirm.append("Verify dependency health recovery and error propagation before manual remediation.")
+        return (
+            "supported",
+            selected_hyp_id,
+            root_cause_text,
+            domain,
+            "strong",
+            supporting_ids,
+            contradicting_ids,
+            confirm,
+        )
+
     if ctx.deps_before and not ctx.changes_before:
-        domain: FailureDomain = "api_or_dependency" if ctx.supplied_domain == "unknown" else ctx.supplied_domain
+        domain = "api_or_dependency" if ctx.supplied_domain == "unknown" else ctx.supplied_domain
         confirm.append("Inspect dependency error responses and propagation logs to confirm causal link.")
         return (
             "probable",
@@ -574,18 +610,6 @@ def _select_outcome(
             domain,
             "correlational",
             _unique_preserve(ctx.changes_before + symptoms),
-            contradicting_ids,
-            confirm,
-        )
-
-    if ctx.has_detailed_cause_metadata:
-        return (
-            "supported",
-            None,
-            "Corroborated failure with explicit causal detail present in retrieved evidence metadata.",
-            ctx.supplied_domain,
-            "strong",
-            symptoms,
             contradicting_ids,
             confirm,
         )

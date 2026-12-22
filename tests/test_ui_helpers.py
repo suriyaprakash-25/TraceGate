@@ -10,15 +10,20 @@ from app.security.policy import READ_ONLY_MODE_LABEL
 from app.ui.components import (
     LOGO_ICON_PATH,
     build_confidence_summary,
+    render_blast_radius_svg,
     render_boundary_bar,
+    render_causal_chain_svg,
     render_confidence_strip,
+    render_falsification_box,
     render_masthead,
     render_recommendation_card,
     render_sidebar_brand,
     render_timeline_html,
 )
 from app.ui.helpers import (
+    build_blank_bundle_template_zip,
     build_download_payloads,
+    build_full_evidence_pack_zip,
     build_landing_context,
     discover_scenarios,
     run_uploaded_bundle_investigation,
@@ -403,3 +408,65 @@ def test_landing_page_opens_console_and_navigates_back():
     back_btn.click().run()
     assert not at.exception
     assert any(b.label == "Open Investigation Console" for b in at.button)
+
+
+def test_svg_diagrams_and_falsification_box_escape_xss():
+    xss = '<script>alert("xss")</script>'
+    blast_svg = render_blast_radius_svg(
+        xss,
+        {
+            "upstream_components": [xss],
+            "downstream_components": ["downstream_bi"],
+            "unhealthy_upstream": [xss],
+        },
+    )
+    assert "<svg" in blast_svg
+    assert "<script>" not in blast_svg
+    assert "DEGRADED" in blast_svg
+    assert "IMPACTED" in blast_svg
+
+    causal_svg = render_causal_chain_svg(
+        [
+            {"step_number": 1, "description": xss, "evidence_ids": ["EV-0001"], "relation_type": "direct_observation"},
+            {"step_number": 2, "description": "Unverified gap", "evidence_ids": [], "relation_type": "unverified_gap"},
+        ]
+    )
+    assert "<svg" in causal_svg
+    assert "<script>" not in causal_svg
+    assert "UNVERIFIED GAP" in causal_svg
+    assert "stroke-dasharray" in causal_svg
+
+    falsify = render_falsification_box(
+        {
+            "evidence_to_confirm_or_disprove": [xss],
+            "missing_evidence": ["change_diff"],
+        }
+    )
+    assert "<script>" not in falsify
+    assert "&lt;script&gt;" in falsify
+    assert "change_diff" in falsify
+
+
+def test_judge_drop_in_template_and_full_evidence_pack_zip():
+    template_bytes = build_blank_bundle_template_zip()
+    result = run_uploaded_bundle_investigation(
+        filename="tracegate_bundle_template.zip",
+        file_bytes=template_bytes,
+        deterministic_mode=True,
+    )
+    assert result["classification"]["label"] == "confirmed_incident"
+    assert (result.get("final_report") or {}).get("safety", {}).get("actions_executed") == []
+
+    pack_bytes = build_full_evidence_pack_zip(
+        result,
+        decision_record={"status": "approved_for_manual_execution", "applied": False},
+    )
+    with zipfile.ZipFile(BytesIO(pack_bytes), "r") as zf:
+        names = set(zf.namelist())
+        assert "approval_package.json" in names
+        assert "approval_package.md" in names
+        assert "reasoning_trace.json" in names
+        assert "decision_record.json" in names
+        pkg = json.loads(zf.read("approval_package.json").decode("utf-8"))
+        assert pkg["safety"]["mode"] == "read_only"
+        assert pkg["safety"]["actions_executed"] == []
