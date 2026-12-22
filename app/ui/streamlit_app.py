@@ -8,6 +8,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import streamlit as st
+import streamlit.components.v1 as components
 from dotenv import load_dotenv
 
 load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
@@ -33,9 +34,11 @@ from app.ui.components import (
 )
 from app.ui.helpers import (
     build_download_payloads,
+    build_landing_context,
     discover_scenarios,
     run_uploaded_bundle_investigation,
 )
+from app.ui.landing_page import build_landing_page_html
 from app.ui.theme import build_theme_css
 from app.utils.pagination import paginate
 
@@ -46,9 +49,18 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Theme state (defaults to crisp Light mode; user can toggle Dark mode anytime).
+# Theme & view state (defaults to crisp Light mode and connected Landing Page).
 if "dark_mode" not in st.session_state:
     st.session_state["dark_mode"] = False
+if "active_view" not in st.session_state:
+    st.session_state["active_view"] = "console" if st.query_params.get("view") == "console" else "landing"
+elif st.query_params.get("view") == "console" and st.session_state["active_view"] != "console":
+    st.session_state["active_view"] = "console"
+
+
+@st.cache_data(show_spinner=False)
+def _load_landing_context(scenarios_dir: str) -> dict:
+    return build_landing_context(scenarios_dir=scenarios_dir)
 
 # ---------------------------------------------------------------------------
 # Sidebar — Appearance, Intake & Run Controls
@@ -110,6 +122,12 @@ with st.sidebar:
         '</div>',
         unsafe_allow_html=True,
     )
+    if st.session_state["active_view"] == "console":
+        st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
+        if st.button("← Back to Overview", width="stretch", key="tg_nav_landing"):
+            st.session_state["active_view"] = "landing"
+            st.query_params.pop("view", None)
+            st.rerun()
 
 # Inject selected Light/Dark theme CSS right after reading toggle state.
 if "prev_dark_mode" not in st.session_state:
@@ -125,6 +143,7 @@ st.markdown(
 # Run Investigation Handler
 # ---------------------------------------------------------------------------
 if run_clicked:
+    st.session_state["active_view"] = "console"
     try:
         with st.spinner("Investigating evidence and building approval package…"):
             if uploaded_file is not None:
@@ -159,11 +178,60 @@ if run_clicked:
 # Top Masthead
 # ---------------------------------------------------------------------------
 result = st.session_state.get("last_result")
-is_synthetic = bool(((result or {}).get("normalized_signal") or {}).get("synthetic_data", False)) if result else False
+is_synthetic = (
+    bool(((result or {}).get("normalized_signal") or {}).get("synthetic_data", False))
+    if (result and st.session_state["active_view"] == "console")
+    else False
+)
 st.markdown(render_masthead(synthetic=is_synthetic), unsafe_allow_html=True)
 
 if st.session_state.get("last_error"):
     st.error(st.session_state["last_error"])
+
+if st.session_state["active_view"] == "landing" and not st.session_state.get("last_error"):
+    landing_ctx = _load_landing_context(str(PROJECT_ROOT / "data" / "practice_incidents"))
+
+    # Scoped landing-only CSS so the redesigned landing page fills the viewport edge-to-edge
+    # without altering any Investigation Console styles or sidebar behavior.
+    st.markdown(
+        """
+        <style>
+        section[data-testid="stSidebar"],
+        header[data-testid="stHeader"],
+        #MainMenu,
+        footer { display: none !important; }
+        .block-container {
+          padding: 0 !important;
+          margin: 0 !important;
+          max-width: 100% !important;
+        }
+        iframe[title="streamlit_components_v1.html"],
+        iframe[title="st.iframe"] {
+          position: fixed !important;
+          inset: 0 !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          border: 0 !important;
+          z-index: 999999 !important;
+          background: #E9EEF2 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Real Streamlit button handler bridged by the landing page CTAs (also directly testable via AppTest).
+    if st.button("Open Investigation Console", key="tg_open_console_real"):
+        st.session_state["active_view"] = "console"
+        st.query_params["view"] = "console"
+        st.rerun()
+
+    components.html(
+        build_landing_page_html(landing_ctx),
+        height=900,
+        scrolling=True,
+    )
+    st.stop()
 
 if result is None:
     st.markdown(render_empty_state(), unsafe_allow_html=True)

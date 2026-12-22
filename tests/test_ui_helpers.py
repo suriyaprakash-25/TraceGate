@@ -19,8 +19,14 @@ from app.ui.components import (
 )
 from app.ui.helpers import (
     build_download_payloads,
+    build_landing_context,
     discover_scenarios,
     run_uploaded_bundle_investigation,
+)
+from app.ui.landing_page import (
+    LANDING_IMAGE_FILES,
+    PIPELINE_STAGES,
+    build_landing_page_html,
 )
 from app.ui.theme import build_theme_css
 
@@ -108,8 +114,15 @@ def test_theme_css_supports_light_and_dark_modes_and_components_escape_xss():
     dark = build_theme_css(dark_mode=True)
     assert "color-scheme: light" in light
     assert "color-scheme: dark" in dark
-    assert "#f6f7f9" in light
-    assert "#0b0f17" in dark
+    assert "#e9eef2" in light
+    assert "#35213f" in light
+    assert "#f2b544" in light
+    assert "#855006" in light
+    assert "#180f1d" in dark
+    assert "#24172b" in dark
+    assert "#f2b544" in dark
+    assert "#1d4ed8" not in light
+    assert "#3b82f6" not in dark
     assert "@keyframes tgFadeUp" in light
     assert "@keyframes tgGrowX" in light
     assert "@keyframes tgShimmer" in light
@@ -159,21 +172,172 @@ def test_confidence_summary_computes_real_counts_for_incident_002():
     assert "Temporal association" in strip_html
 
 
+def test_landing_page_uses_real_backend_and_escapes_xss():
+    ctx = build_landing_context("data/practice_incidents")
+    assert ctx["scenario_count"] == 11
+    assert ctx["policy"]["mode"] == "read_only"
+    assert ctx["policy"]["remediation_execution_enabled"] is False
+    assert len(ctx["policy"]["allowed_tools"]) == 9
+    assert len(ctx["playbook_classes"]) == 9
+    assert len(PIPELINE_STAGES) == 12
+
+    page_html = build_landing_page_html(ctx)
+    assert "Investigate" in page_html
+    assert "Open Investigation Console" in page_html
+    assert "Explore the Workflow" in page_html
+    assert "Why TraceGate" in page_html
+    assert "12-stage LangGraph investigation pipeline" in page_html
+    assert "Read-only by construction, never by prompt wishfulness." in page_html
+    assert "Bundled Scenarios" in page_html
+    assert "Read-Only Tools" in page_html
+    assert "Read-Only Adapters" not in page_html
+    assert "Failure Playbooks" in page_html
+    assert "Automated Mutations" in page_html
+    assert "Live Dashboard Preview" not in page_html
+    for preserved_text in (
+        "EVIDENCE-GROUNDED INCIDENT INVESTIGATION",
+        "Logs &amp; Metrics",
+        "Change History",
+        "Blast-Radius BFS",
+        "EV-xxxx Citations",
+        "Transparent Rubric",
+        "Gap Disclosure",
+        "Offline Default",
+        "Redacted Only",
+        "Schema Validated",
+        "mode=read_only",
+        "Pre-storage masking",
+        "NOT EXECUTED",
+        "Traversal-safe",
+        "Read-Only Investigation Platform",
+    ):
+        assert preserved_text in page_html
+    for forbidden_pill in ("999px", "99px", "eyebrow-dot", "status-pill", "wf-dot", "safety-chips"):
+        assert forbidden_pill not in page_html
+    for scroll_token in (
+        'id="product"',
+        'id="workflow"',
+        'id="safety"',
+        "scroll-margin-top",
+        'class="feat-orbit-guide"',
+        'class="feat-orbit-circle"',
+        'class="feat-orbit-progress"',
+        'class="feat-body"',
+        'data-side="left" data-orbit-dir="cw" data-index="0"',
+        'data-side="right" data-orbit-dir="ccw" data-index="1"',
+        'data-side="left" data-orbit-dir="cw" data-index="2"',
+        "STORY_PHASES",
+        "kickerOrbitPos",
+        "orbitDir:  1",
+        "orbitDir: -1",
+        "renderStoryMobile",
+        'id="wfDrawingOverlay"',
+        'id="workflowZigzag"',
+        'class="wf-zz-row wf-side-left"',
+        'class="wf-zz-row wf-side-right"',
+        'class="wf-zz-node"',
+        'class="wf-node-num mono"',
+        "wf-pen-path",
+        "wf-pen-node",
+        "wf-pen-outline",
+        "wf-pen-conn",
+        "stroke: #35213F",
+        "buildNodeScribblePath",
+        "buildIrregularCardPath",
+        "buildWfConnectorPath",
+        'class="eyebrow-char"',
+        "eyebrowCharRise",
+        'class="hero-visual-panel"',
+        'class="hero-crystal-stage"',
+        'class="hero-crystal-img"',
+        'class="hero-rail"',
+        "EXPLORE",
+        "crystal-orbit-1",
+        "crystal-orbit-2",
+        "crystal-orbit-3",
+        "18s linear infinite",
+        "26s linear infinite",
+        "34s linear infinite",
+        'class="page-loader"',
+        "margin-left: auto",
+        'id="classification"',
+        'id="signalFunnelCanvas"',
+        "confirmed_incident",
+        "likely_false_alarm",
+        "needs_human_review",
+        "not live monitoring",
+        'class="feat-orbit-halo"',
+        "--mx",
+        "is-lit",
+        'class="cta-perspective-grid"',
+        'class="footer-frame footer-inner"',
+        'class="cta-cyber-layer"',
+        "cta-signal",
+        "cta-node-pulse",
+        "#E9EEF2",
+        "#35213F",
+        "#F2B544",
+        "#855006",
+    ):
+        assert scroll_token in page_html
+    for removed_blue in ("#2155E8", "#101B36", "#4B7BF5", "#EDF3FF"):
+        assert removed_blue not in page_html
+    for removed_ring_token in ("ringPath0", "ringPath1", "ringPath2", "feat-ring-text-group"):
+        assert removed_ring_token not in page_html
+    for removed_other_scribble in (
+        "storyScribblePath",
+        "safetyScribblePath",
+        "buildScribblePath",
+        "wf-sticky-viewport",
+        "buildDotPath",
+    ):
+        assert removed_other_scribble not in page_html
+    for stage in PIPELINE_STAGES:
+        assert stage["id"] in page_html
+
+    xss = '<script>alert("xss")</script>'
+    xss_html = build_landing_page_html(
+        {
+            "scenario_count": 11,
+            "policy": {"mode": "read_only", "allowed_tools": [xss]},
+            "playbook_classes": ["data_pipeline"],
+        }
+    )
+    assert xss not in xss_html
+    assert "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;" in xss_html
+
+
+def test_landing_page_local_image_assets_exist():
+    assets_dir = Path(__file__).resolve().parents[1] / "app" / "ui" / "assets" / "landing"
+    assert assets_dir.is_dir()
+    existing = [p.name for p in assets_dir.iterdir() if p.is_file()]
+    assert len(existing) >= 7
+    for name in LANDING_IMAGE_FILES.values():
+        if (assets_dir / name).is_file():
+            assert (assets_dir / name).stat().st_size > 10_000
+
+
 def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():
     from streamlit.testing.v1 import AppTest
 
     app_path = Path(__file__).resolve().parents[1] / "app" / "ui" / "streamlit_app.py"
     at = AppTest.from_file(app_path, default_timeout=20).run()
     assert not at.exception
-    assert any("TraceGate" in md.value for md in at.markdown)
+    assert any(b.label == "Open Investigation Console" for b in at.button)
 
-    # Switch Dark mode toggle and run investigation.
+    # Open the Investigation Console from the real landing page CTA button.
+    open_btn = next(b for b in at.button if b.label == "Open Investigation Console")
+    open_btn.click().run()
+    assert not at.exception
+    assert any("Investigate incidents with proof" in md.value for md in at.markdown)
+
+    # Switch Dark mode toggle and run investigation from sidebar.
     at.toggle[0].set_value(True).run()
     assert not at.exception
     assert any("color-scheme: dark" in md.value for md in at.markdown)
     assert any("tgRevealToDark" in md.value for md in at.markdown)
 
-    at.button[0].click().run()
+    at.sidebar.button[0].click().run()
     assert not at.exception
     assert not any("tgRevealToDark" in md.value for md in at.markdown)
     metric_labels = [m.label for m in at.metric]
@@ -198,10 +362,10 @@ def test_source_coverage_failed_and_approval_reject_sync_without_executing():
     assert not at.exception
 
     # Pick INC-002 (has probable diagnosis & full approval package).
-    options = at.selectbox[0].options
+    options = at.sidebar.selectbox[0].options
     inc2_label = next(opt for opt in options if "INC-002" in opt)
-    at.selectbox[0].set_value(inc2_label).run()
-    at.button[0].click().run()
+    at.sidebar.selectbox[0].set_value(inc2_label).run()
+    at.sidebar.button[0].click().run()
     assert not at.exception
 
     # Click "Reject" button on Approval tab and verify state syncs immediately.
@@ -220,3 +384,22 @@ def test_source_coverage_failed_and_approval_reject_sync_without_executing():
     at.sidebar.button[0].click().run()
     assert not at.exception
     assert any("failed/partial" in exp.label for exp in at.expander)
+
+
+def test_landing_page_opens_console_and_navigates_back():
+    from streamlit.testing.v1 import AppTest
+
+    app_path = Path(__file__).resolve().parents[1] / "app" / "ui" / "streamlit_app.py"
+    at = AppTest.from_file(app_path, default_timeout=20).run()
+    assert not at.exception
+
+    open_btn = next(b for b in at.button if b.label == "Open Investigation Console")
+    open_btn.click().run()
+    assert not at.exception
+    assert any("Investigate incidents with proof" in md.value for md in at.markdown)
+
+    # Return to the Landing Overview via sidebar navigation.
+    back_btn = next(b for b in at.sidebar.button if "Back to Overview" in b.label)
+    back_btn.click().run()
+    assert not at.exception
+    assert any(b.label == "Open Investigation Console" for b in at.button)
