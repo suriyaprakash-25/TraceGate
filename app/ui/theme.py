@@ -1,63 +1,83 @@
 """Semantic Light & Dark mode design tokens and CSS for TraceGate."""
 
 _LIGHT_TOKENS = """
---tg-bg: #f6f7f9;
---tg-surface: #ffffff;
---tg-surface-subtle: #f1f3f6;
---tg-surface-hover: #eaedf2;
---tg-border: #e1e5ec;
---tg-border-strong: #cbd2de;
---tg-text: #101828;
---tg-text-secondary: #475467;
---tg-text-muted: #667085;
---tg-accent: #1d4ed8;
---tg-accent-hover: #1e40af;
---tg-accent-soft: #eff6ff;
---tg-accent-text: #1d4ed8;
+--tg-bg: #e9eef2;
+--tg-surface: #f8f9fb;
+--tg-surface-subtle: #dfe6ec;
+--tg-surface-hover: #efeaf2;
+--tg-border: #c9d2dc;
+--tg-border-strong: #aebac7;
+--tg-text: #35213f;
+--tg-text-secondary: #584462;
+--tg-text-muted: #6c5d74;
+--tg-aubergine: #35213f;
+--tg-aubergine-deep: #25172d;
+--tg-aubergine-mid: #493055;
+--tg-accent: #f2b544;
+--tg-accent-hover: #e0a332;
+--tg-accent-bright: #f2b544;
+--tg-accent-soft: #fdf3df;
+--tg-accent-text: #855006;
+--tg-accent-ink: #25172d;
+--tg-sidebar-bg: #35213f;
+--tg-sidebar-surface: #25172d;
+--tg-sidebar-border: #493055;
+--tg-sidebar-text: #e9eef2;
+--tg-sidebar-muted: #c8bccf;
 --tg-danger: #b42318;
---tg-danger-soft: #fef3f2;
---tg-danger-border: #fecdca;
---tg-warn: #b54708;
---tg-warn-soft: #fffaeb;
---tg-warn-border: #fedf89;
---tg-ok: #067647;
---tg-ok-soft: #ecfdf3;
---tg-ok-border: #abefc6;
---tg-neutral-soft: #f2f4f7;
---tg-neutral-border: #d0d5dd;
---tg-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
---tg-shadow-md: 0 4px 14px rgba(16, 24, 40, 0.06);
---tg-code-bg: #f4f6f9;
+--tg-danger-soft: #fdecec;
+--tg-danger-border: #f8c4c0;
+--tg-warn: #9a4306;
+--tg-warn-soft: #fff4e5;
+--tg-warn-border: #f5cd92;
+--tg-ok: #0f7a5a;
+--tg-ok-soft: #e6f5f0;
+--tg-ok-border: #a7dfd0;
+--tg-neutral-soft: #dfe6ec;
+--tg-neutral-border: #c9d2dc;
+--tg-shadow: 0 1px 2px rgba(37, 23, 45, 0.05);
+--tg-shadow-md: 0 6px 18px rgba(37, 23, 45, 0.09);
+--tg-code-bg: #dfe6ec;
 """
 
 _DARK_TOKENS = """
---tg-bg: #0b0f17;
---tg-surface: #121826;
---tg-surface-subtle: #182032;
---tg-surface-hover: #1f2940;
---tg-border: #243044;
---tg-border-strong: #33415a;
---tg-text: #e8edf5;
---tg-text-secondary: #aeb8c9;
---tg-text-muted: #7f8ca3;
---tg-accent: #3b82f6;
---tg-accent-hover: #60a5fa;
---tg-accent-soft: rgba(59, 130, 246, 0.14);
---tg-accent-text: #93c5fd;
---tg-danger: #fda29b;
---tg-danger-soft: rgba(240, 68, 56, 0.14);
---tg-danger-border: rgba(240, 68, 56, 0.34);
---tg-warn: #fec84b;
---tg-warn-soft: rgba(247, 144, 9, 0.14);
---tg-warn-border: rgba(247, 144, 9, 0.34);
---tg-ok: #6ce9a6;
---tg-ok-soft: rgba(18, 183, 106, 0.14);
---tg-ok-border: rgba(18, 183, 106, 0.34);
---tg-neutral-soft: #1a2335;
---tg-neutral-border: #2b3852;
---tg-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
---tg-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38);
---tg-code-bg: #0f1522;
+--tg-bg: #180f1d;
+--tg-surface: #24172b;
+--tg-surface-subtle: #35213f;
+--tg-surface-hover: #493055;
+--tg-border: #422a4e;
+--tg-border-strong: #583b66;
+--tg-text: #e9eef2;
+--tg-text-secondary: #cbc3d1;
+--tg-text-muted: #9f92a9;
+--tg-aubergine: #35213f;
+--tg-aubergine-deep: #180f1d;
+--tg-aubergine-mid: #493055;
+--tg-accent: #f2b544;
+--tg-accent-hover: #e0a332;
+--tg-accent-bright: #f2b544;
+--tg-accent-soft: rgba(242, 181, 68, 0.14);
+--tg-accent-text: #f2b544;
+--tg-accent-ink: #25172d;
+--tg-sidebar-bg: #25172d;
+--tg-sidebar-surface: #35213f;
+--tg-sidebar-border: #493055;
+--tg-sidebar-text: #e9eef2;
+--tg-sidebar-muted: #bfb1c9;
+--tg-danger: #fca5a5;
+--tg-danger-soft: rgba(220, 38, 38, 0.16);
+--tg-danger-border: rgba(248, 113, 113, 0.36);
+--tg-warn: #fdba74;
+--tg-warn-soft: rgba(234, 88, 12, 0.16);
+--tg-warn-border: rgba(251, 146, 60, 0.36);
+--tg-ok: #6ee7b7;
+--tg-ok-soft: rgba(16, 185, 129, 0.16);
+--tg-ok-border: rgba(52, 211, 153, 0.36);
+--tg-neutral-soft: #2e1d36;
+--tg-neutral-border: #493055;
+--tg-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+--tg-shadow-md: 0 10px 26px rgba(0, 0, 0, 0.45);
+--tg-code-bg: #1c1122;
 """
 
 
@@ -72,18 +92,18 @@ def build_theme_css(dark_mode: bool, animate_theme_switch: bool = False) -> str:
             logo_flip_name = "tgLogoFlipDark"
             reveal_bg = (
                 "radial-gradient(circle at 120px 155px, "
-                "rgba(11, 15, 23, 0.58) 0%, "
-                "rgba(29, 78, 216, 0.22) 38%, "
-                "rgba(11, 15, 23, 0.0) 76%)"
+                "rgba(24, 15, 29, 0.62) 0%, "
+                "rgba(242, 181, 68, 0.18) 38%, "
+                "rgba(24, 15, 29, 0.0) 76%)"
             )
         else:
             reveal_name = "tgRevealToLight"
             logo_flip_name = "tgLogoFlipLight"
             reveal_bg = (
                 "radial-gradient(circle at 120px 155px, "
-                "rgba(255, 255, 255, 0.78) 0%, "
-                "rgba(147, 197, 253, 0.24) 38%, "
-                "rgba(255, 255, 255, 0.0) 76%)"
+                "rgba(233, 238, 242, 0.82) 0%, "
+                "rgba(242, 181, 68, 0.20) 38%, "
+                "rgba(233, 238, 242, 0.0) 76%)"
             )
         theme_switch_css = f"""
 /* One-shot directional theme transition wave from sidebar toggle */
@@ -248,10 +268,11 @@ header[data-testid="stHeader"] [data-testid="stToolbar"],
   opacity: 1 !important;
 }}
 
-/* Sidebar surface */
+/* Sidebar surface — Deep Aubergine architectural anchor with Ice Silver text & Marigold accents */
 section[data-testid="stSidebar"] {{
-  background-color: var(--tg-surface) !important;
-  border-right: 1px solid var(--tg-border) !important;
+  background-color: var(--tg-sidebar-bg) !important;
+  border-right: 1px solid var(--tg-sidebar-border) !important;
+  color: var(--tg-sidebar-text) !important;
 }}
 
 section[data-testid="stSidebar"] > div {{
@@ -262,13 +283,97 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] li,
 section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
 section[data-testid="stSidebar"] [data-testid="stRadio"] label p,
-section[data-testid="stSidebar"] [data-testid="stToggle"] label p {{
-  color: var(--tg-text) !important;
+section[data-testid="stSidebar"] [data-testid="stToggle"] label p,
+section[data-testid="stSidebar"] .tg-sb-brand {{
+  color: var(--tg-sidebar-text) !important;
+}}
+
+section[data-testid="stSidebar"] .tg-sb-brand {{
+  border-bottom-color: var(--tg-sidebar-border) !important;
+}}
+
+section[data-testid="stSidebar"] .tg-sb-section {{
+  color: var(--tg-accent-bright) !important;
 }}
 
 section[data-testid="stSidebar"] .stCaption,
-section[data-testid="stSidebar"] small {{
-  color: var(--tg-text-muted) !important;
+section[data-testid="stSidebar"] small,
+section[data-testid="stSidebar"] [style*="var(--tg-text-muted)"] {{
+  color: var(--tg-sidebar-muted) !important;
+}}
+
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div,
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div > div,
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] [role="combobox"],
+section[data-testid="stSidebar"] [data-baseweb="select"] > div,
+section[data-testid="stSidebar"] [data-baseweb="select"] > div > div,
+section[data-testid="stSidebar"] [data-baseweb="select"] div,
+section[data-testid="stSidebar"] [data-testid="stExpander"],
+section[data-testid="stSidebar"] [data-testid="stExpander"] details,
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary,
+section[data-testid="stSidebar"] [data-testid="stExpanderDetails"],
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"],
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] > div {{
+  background-color: var(--tg-sidebar-surface) !important;
+  border-color: var(--tg-sidebar-border) !important;
+  color: var(--tg-sidebar-text) !important;
+}}
+
+section[data-testid="stSidebar"] [data-testid="stSelectbox"] div[data-baseweb="select"] > div > div {{
+  border-color: transparent !important;
+}}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] input:checked + div,
+section[data-testid="stSidebar"] [data-testid="stRadio"] [data-checked="true"] > div:first-child,
+section[data-testid="stSidebar"] [data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {{
+  border-color: var(--tg-accent-bright) !important;
+}}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child > div {{
+  background-color: var(--tg-accent-bright) !important;
+}}
+
+section[data-testid="stSidebar"] [data-testid="stRadio"] label[data-baseweb="radio"] input:not(:checked) + div > div {{
+  background-color: transparent !important;
+}}
+
+section[data-testid="stSidebar"] [data-baseweb="select"] span,
+section[data-testid="stSidebar"] [data-baseweb="select"] div,
+section[data-testid="stSidebar"] [data-baseweb="select"] input,
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary *,
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzoneInstructions"] *,
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] small {{
+  color: var(--tg-sidebar-text) !important;
+}}
+
+section[data-testid="stSidebar"] [data-baseweb="select"] svg,
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary svg {{
+  color: var(--tg-sidebar-muted) !important;
+  fill: var(--tg-sidebar-muted) !important;
+}}
+
+section[data-testid="stSidebar"] .stButton > button:not([kind="primary"]),
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button {{
+  background-color: var(--tg-sidebar-surface) !important;
+  border-color: var(--tg-sidebar-border) !important;
+  color: var(--tg-sidebar-text) !important;
+}}
+
+section[data-testid="stSidebar"] .stButton > button:not([kind="primary"]) *,
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button * {{
+  color: var(--tg-sidebar-text) !important;
+}}
+
+section[data-testid="stSidebar"] .stButton > button:not([kind="primary"]):hover,
+section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button:hover {{
+  background-color: var(--tg-aubergine-mid) !important;
+  border-color: var(--tg-accent-bright) !important;
+}}
+
+section[data-testid="stSidebar"] [data-testid="stToggle"] [data-baseweb="checkbox"] input:checked + div,
+section[data-testid="stSidebar"] [data-testid="stRadio"] [aria-checked="true"] > div:first-child {{
+  background-color: var(--tg-accent-bright) !important;
+  border-color: var(--tg-accent-bright) !important;
 }}
 
 /* Headings & body copy */
@@ -325,8 +430,8 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   width: 38px;
   height: 38px;
   border-radius: 9px;
-  background: var(--tg-accent);
-  color: #ffffff;
+  background: var(--tg-aubergine);
+  color: var(--tg-sidebar-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -411,9 +516,9 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
 }}
 
 .tg-pill-info {{
-  background: var(--tg-accent-soft);
-  border-color: color-mix(in srgb, var(--tg-accent) 28%, transparent);
-  color: var(--tg-accent-text);
+  background: color-mix(in srgb, var(--tg-aubergine) 10%, var(--tg-surface));
+  border-color: color-mix(in srgb, var(--tg-aubergine) 24%, transparent);
+  color: var(--tg-text);
 }}
 
 .tg-mono-id {{
@@ -625,7 +730,7 @@ h1 a, h2 a, h3 a {{ display: none !important; }}
   line-height: 1.45;
 }}
 
-/* Tabs — clean hairline + cobalt active underline */
+/* Tabs — clean hairline + Marigold active underline */
 div[data-testid="stTabs"] [role="tablist"] {{
   gap: 0.35rem !important;
   border-bottom: 1px solid var(--tg-border) !important;
@@ -654,10 +759,16 @@ div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
   border-bottom-color: var(--tg-accent) !important;
 }}
 
-/* Remove default Streamlit red tab highlight bar */
+/* Remove default Streamlit red tab highlight bar & enforce Marigold active indicator */
 div[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{
   background-color: var(--tg-accent) !important;
   height: 2px !important;
+}}
+
+div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
+  color: var(--tg-text) !important;
+  font-weight: 600 !important;
+  border-bottom: 2px solid var(--tg-accent) !important;
 }}
 
 /* Buttons (main canvas + sidebar + secondary + primary + upload) */
@@ -742,15 +853,20 @@ button[data-testid="baseButton-primary"]:hover::after {{
 .stButton > button[kind="primary"],
 button[data-testid="stBaseButton-primary"],
 button[data-testid="baseButton-primary"] {{
-  background-color: var(--tg-accent) !important;
+  background-color: var(--tg-accent-bright) !important;
   border-color: var(--tg-accent) !important;
-  color: #ffffff !important;
+  color: var(--tg-accent-ink) !important;
+  font-weight: 600 !important;
 }}
 
 .stButton > button[kind="primary"] *,
 button[data-testid="stBaseButton-primary"] *,
-button[data-testid="baseButton-primary"] * {{
-  color: #ffffff !important;
+button[data-testid="baseButton-primary"] *,
+section[data-testid="stSidebar"] .stButton > button[kind="primary"] *,
+section[data-testid="stSidebar"] .stButton > button[kind="primary"] [data-testid="stMarkdownContainer"] p,
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] *,
+section[data-testid="stSidebar"] button[data-testid="stBaseButton-primary"] [data-testid="stMarkdownContainer"] p {{
+  color: var(--tg-accent-ink) !important;
 }}
 
 .stButton > button[kind="primary"]:hover,
@@ -758,7 +874,7 @@ button[data-testid="stBaseButton-primary"]:hover,
 button[data-testid="baseButton-primary"]:hover {{
   background-color: var(--tg-accent-hover) !important;
   border-color: var(--tg-accent-hover) !important;
-  color: #ffffff !important;
+  color: var(--tg-accent-ink) !important;
 }}
 
 /* Selectbox, Multiselect, Popover menu & options (override dark OS theme defaults!) */
