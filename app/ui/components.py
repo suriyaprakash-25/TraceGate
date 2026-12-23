@@ -68,6 +68,256 @@ def humanize_label(raw: str | None) -> str:
     return _STATUS_LABELS.get(raw, raw.replace("_", " ").capitalize())
 
 
+def humanize_scenario_label(raw_label: str) -> str:
+    """Turn a raw bundle label like 'INC-002 — incident_002 [Synthetic]' into a friendly title."""
+    cleaned = raw_label.replace("[Synthetic]", "").strip()
+    if "—" in cleaned:
+        inc_id, folder = [part.strip() for part in cleaned.split("—", 1)]
+        # Strip leading 'incident_00x_' prefix for readability
+        pretty = folder
+        for prefix in ("incident_",):
+            if pretty.startswith(prefix):
+                pretty = pretty[len(prefix):]
+        tokens = [t for t in pretty.split("_") if t]
+        if tokens and tokens[0].isdigit():
+            tokens = tokens[1:]
+        if tokens:
+            return f"{inc_id} · {' '.join(tokens).capitalize()}"
+        return inc_id
+    return cleaned
+
+
+def _plain_status_copy(cls_label: str, diag_status: str | None, component: str, first_rec_title: str) -> tuple[str, str, str, str, str, str]:
+    """Return `(badge_text, tone, headline, summary, best_guess, next_step)` in plain English."""
+    comp_pretty = component.replace("_", " ").strip() if component and component != "unknown" else "your system"
+    if cls_label == "likely_false_alarm":
+        return (
+            "False alarm · Looks healthy",
+            "ok",
+            f"Good news — {comp_pretty} appears to be running normally.",
+            "The alert fired, but the logs and run history we checked all look healthy. No fix is needed.",
+            "Likely a false alarm",
+            "No action needed",
+        )
+    if cls_label == "needs_human_review":
+        return (
+            "Mixed signals · Needs a quick look",
+            "warn",
+            f"We found conflicting clues for {comp_pretty}.",
+            "Some records say it failed while others say it succeeded, so TraceGate won't guess. A human should double-check.",
+            "Mixed signals (not guessed)",
+            "Check the clues manually",
+        )
+    if cls_label == "invalid_input":
+        return (
+            "Invalid input · Cannot analyze",
+            "danger",
+            "This incident file is missing required details.",
+            "Please fix the missing or malformed fields in the file and run the check again.",
+            "Unable to diagnose",
+            "Fix input & re-run",
+        )
+    if diag_status == "insufficient_evidence":
+        return (
+            "Real issue · Not enough clues yet",
+            "warn",
+            f"{comp_pretty.capitalize()} failed, but we don't have enough clues to know why.",
+            "Logs confirm the failure happened, but key details are missing. Hold off on changes until more clues are checked.",
+            "Not enough clues yet",
+            first_rec_title or "Gather missing logs first",
+        )
+    if diag_status == "conflicting_evidence":
+        return (
+            "Real issue · Conflicting clues",
+            "warn",
+            f"{comp_pretty.capitalize()} has contradictory evidence.",
+            "Some sources disagree about what went wrong. Verify the clues manually before changing anything.",
+            "Conflicting clues",
+            first_rec_title or "Double-check conflicting records",
+        )
+    if diag_status == "supported":
+        return (
+            "Real issue · Strong clues",
+            "danger",
+            f"We found strong clues explaining why {comp_pretty} failed.",
+            "Multiple sources point to the same underlying cause. Review the evidence and approve any change manually.",
+            "Strong candidate cause",
+            first_rec_title or "Review suggested fix",
+        )
+    if diag_status == "probable":
+        return (
+            "Real issue · Review suggested",
+            "danger",
+            f"{comp_pretty.capitalize()} failed — likely linked to a recent change.",
+            "A change happened right before the first error, making it our best guess — not a confirmed cause yet.",
+            "Recent change (unconfirmed)",
+            first_rec_title or "Check the recent change first",
+        )
+    return (
+        "Investigation complete",
+        "info",
+        f"Finished checking {comp_pretty}.",
+        "Review the clues below and decide whether to approve any next steps.",
+        humanize_label(diag_status) if diag_status else "Stopped early",
+        first_rec_title or "Review details below",
+    )
+
+
+def build_plain_brief_copy(result: dict[str, Any]) -> dict[str, Any]:
+    """Build a calm, plain-English single-card summary from any investigation result."""
+    cls = result.get("classification") or {}
+    diag = (result.get("diagnosis") if isinstance(result.get("diagnosis"), dict) else {}) or {}
+    conf = (diag.get("confidence") if isinstance(diag, dict) else {}) or {}
+    sig = result.get("normalized_signal") or {}
+    ctx = sig.get("context") or {}
+    recs = result.get("recommendations") or []
+    first_rec = recs[0] if recs else None
+    safety = (result.get("final_report") or {}).get("safety") or {}
+    sec = result.get("security_summary") or {}
+    breakdown = conf.get("rubric_breakdown") or {}
+
+    cls_label = str(cls.get("label") or result.get("final_status") or "unknown")
+    diag_status = diag.get("status") if isinstance(diag, dict) else None
+    component = str(ctx.get("component") or "unknown")
+    environment = str(ctx.get("environment") or "unknown")
+    severity = str(cls.get("severity") or "unassessed")
+    first_rec_title = str(first_rec.get("title") or "") if first_rec else ""
+    first_rec_risk = str(first_rec.get("risk") or "low").capitalize() if first_rec else ""
+
+    badge_text, tone, headline, summary, best_guess, next_step = _plain_status_copy(
+        cls_label, diag_status, component, first_rec_title
+    )
+
+    score = conf.get("score")
+    level = str(conf.get("level") or "").lower()
+    cap = breakdown.get("cap_applied")
+    if score is None:
+        conf_label = "Not scored"
+        conf_pct = 0
+        conf_note = "Stopped early — no guess made"
+    else:
+        conf_pct = max(0, min(100, round(float(score) * 100)))
+        conf_label = f"{level.capitalize() or 'Low'} ({conf_pct}%)"
+        if cap == "temporal_correlation_not_proof_cap":
+            conf_note = "Timing alone isn't proof"
+        elif cap == "symptom_only_no_causal_mechanism_cap":
+            conf_note = "Only symptoms seen so far"
+        elif cap == "contradicting_evidence_cap":
+            conf_note = "Lowered by mixed signals"
+        else:
+            conf_note = "Based on evidence quality"
+
+    supporting_count = len(diag.get("supporting_evidence_ids") or [])
+    contradicting_count = len(diag.get("contradicting_evidence_ids") or [])
+    redaction_count = sum(int(v) for v in (sec.get("total_redactions") or {}).values())
+    injection_count = int(sec.get("flagged_item_count", 0))
+    actions_executed = len(safety.get("actions_executed") or [])
+
+    return {
+        "badge_text": badge_text,
+        "tone": tone,
+        "headline": headline,
+        "summary": summary,
+        "component": component,
+        "component_pretty": component.replace("_", " ").capitalize() if component != "unknown" else "Unknown system",
+        "environment": environment.capitalize(),
+        "severity": severity.capitalize(),
+        "best_guess": best_guess,
+        "next_step": next_step,
+        "next_step_risk": first_rec_risk,
+        "conf_label": conf_label,
+        "conf_pct": conf_pct,
+        "conf_note": conf_note,
+        "supporting_count": supporting_count,
+        "contradicting_count": contradicting_count,
+        "redaction_count": redaction_count,
+        "injection_count": injection_count,
+        "actions_executed": actions_executed,
+        "has_diagnosis": bool(diag),
+        "cls_label": cls_label,
+        "diag_status": diag_status,
+    }
+
+
+def render_incident_brief(brief: dict[str, Any], *, approval_status: str = "") -> str:
+    """Render ONE calm, plain-English Incident Brief card with zero repetition."""
+    tone_cls = {
+        "ok": "tg-brief-ok",
+        "warn": "tg-brief-warn",
+        "danger": "tg-brief-danger",
+    }.get(brief.get("tone", "info"), "")
+
+    bar_cls = (
+        "tg-bar-fill-ok" if brief["conf_pct"] >= 70
+        else "tg-bar-fill-warn" if brief["conf_pct"] >= 40
+        else "tg-bar-fill-danger"
+    )
+
+    approval_note = ""
+    if approval_status and approval_status != "pending_human_review" and approval_status != "pending":
+        pretty_app = approval_status.replace("_", " ").capitalize()
+        app_tone = "tg-pill-ok" if "approved" in approval_status else "tg-pill-danger" if approval_status == "rejected" else "tg-pill-warn"
+        approval_note = f' &nbsp;<span class="tg-pill {app_tone}">Decision saved: {esc(pretty_app)}</span>'
+
+    trust_bits = [f'<strong>{brief["actions_executed"]}</strong> changes made (read-only)']
+    if brief["redaction_count"]:
+        trust_bits.append(f'<strong>{brief["redaction_count"]}</strong> secret(s) hidden')
+    if brief["injection_count"]:
+        trust_bits.append(f'<span class="tg-pill tg-pill-warn">Suspicious log ignored ({brief["injection_count"]})</span>')
+
+    return (
+        f'<div class="tg-brief {tone_cls}">'
+        '  <div class="tg-brief-top">'
+        f'    <span class="tg-brief-badge">{esc(brief["badge_text"])}</span>'
+        f'    <span class="tg-brief-meta">{" &middot; ".join(trust_bits)}{approval_note}</span>'
+        '  </div>'
+        f'  <h2 class="tg-brief-title">{esc(brief["headline"])}</h2>'
+        f'  <p class="tg-brief-sub">{esc(brief["summary"])}</p>'
+        '  <div class="tg-brief-grid">'
+        '    <div class="tg-brief-cell">'
+        '      <div class="tg-brief-k">What broke</div>'
+        f'      <div class="tg-brief-v">{esc(brief["component_pretty"])}</div>'
+        f'      <div class="tg-brief-hint">{esc(brief["environment"])} &middot; {esc(brief["severity"])} severity</div>'
+        '    </div>'
+        '    <div class="tg-brief-cell">'
+        '      <div class="tg-brief-k">Best guess</div>'
+        f'      <div class="tg-brief-v">{esc(brief["best_guess"])}</div>'
+        f'      <div class="tg-brief-hint">{brief["supporting_count"]} clue(s) supporting &middot; {brief["contradicting_count"]} against</div>'
+        '    </div>'
+        '    <div class="tg-brief-cell">'
+        '      <div class="tg-brief-k">Suggested step</div>'
+        f'      <div class="tg-brief-v">{esc(brief["next_step"])}</div>'
+        '      <div class="tg-brief-hint">Not applied &mdash; for your review</div>'
+        '    </div>'
+        '    <div class="tg-brief-cell">'
+        '      <div class="tg-brief-k">How sure are we?</div>'
+        f'      <div class="tg-brief-v">{esc(brief["conf_label"])}</div>'
+        f'      <div class="tg-bar-track" style="margin:0.35rem 0 0.25rem 0;"><div class="tg-bar-fill {bar_cls}" style="width:{brief["conf_pct"]}%;"></div></div>'
+        f'      <div class="tg-brief-hint">{esc(brief["conf_note"])}</div>'
+        '    </div>'
+        '  </div>'
+        '</div>'
+    )
+
+
+def render_simple_story_strip(steps: list[tuple[str, str, str]]) -> str:
+    """Render a 3-step plain-English timeline strip: `(label, title, sub)`."""
+    if not steps:
+        return ""
+    cards = []
+    for idx, (label, title, sub) in enumerate(steps):
+        arrow = '<div class="tg-story-arrow">&rarr;</div>' if idx < len(steps) - 1 else ""
+        cards.append(
+            '<div class="tg-story-item">'
+            f'  <div class="tg-brief-k">{esc(label)}</div>'
+            f'  <div class="tg-story-title">{esc(title)}</div>'
+            f'  <div class="tg-brief-hint">{esc(sub)}</div>'
+            '</div>'
+            + arrow
+        )
+    return f'<div class="tg-story-strip">{"".join(cards)}</div>'
+
+
 def render_masthead(*, synthetic: bool = False) -> str:
     synth_pill = '<span class="tg-pill">Synthetic data</span>' if synthetic else ""
     return (

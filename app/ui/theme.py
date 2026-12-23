@@ -248,14 +248,14 @@ h1, h2, h3, h4, p, li, label, .stMarkdown,
 {theme_switch_css}
 
 .block-container {{
-  padding-top: 2.1rem !important;
-  padding-bottom: 2rem !important;
-  max-width: 1320px !important;
+  padding-top: 2.0rem !important;
+  padding-bottom: 4.5rem !important;
+  max-width: 1180px !important;
 }}
 
-/* Tighter vertical rhythm across Streamlit blocks in the console */
+/* Calm vertical rhythm across Streamlit blocks in the console */
 [data-testid="stVerticalBlock"] {{
-  gap: 0.65rem !important;
+  gap: 0.9rem !important;
 }}
 
 /* Collapse zero-content placeholders (e.g. cleared landing_slot) cleanly */
@@ -1489,6 +1489,190 @@ ul[role="listbox"] li:hover,
   border-radius: var(--tg-radius-sm);
   padding: 0.8rem 0.95rem;
   box-shadow: var(--tg-shadow);
+}}
+
+/* Calm Single-Card Incident Brief (replaces stacked verdict + KPIs + strip) */
+.tg-brief {{
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-top: 4px solid var(--tg-accent);
+  border-radius: 14px;
+  padding: 1.45rem 1.65rem;
+  box-shadow: var(--tg-shadow-md);
+  margin-bottom: 0.35rem;
+  animation: tgScaleIn 340ms var(--tg-ease) both;
+}}
+
+.tg-brief-ok {{ border-top-color: var(--tg-ok); }}
+.tg-brief-warn {{ border-top-color: var(--tg-warn); }}
+.tg-brief-danger {{ border-top-color: var(--tg-danger); }}
+
+.tg-brief-top {{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.65rem;
+}}
+
+.tg-brief-badge {{
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.24rem 0.68rem;
+  border-radius: 999px;
+  background: var(--tg-surface-subtle);
+  color: var(--tg-text);
+  border: 1px solid var(--tg-border-strong);
+}}
+
+.tg-brief-ok .tg-brief-badge {{
+  background: var(--tg-ok-soft);
+  border-color: var(--tg-ok-border);
+  color: var(--tg-ok);
+}}
+
+.tg-brief-warn .tg-brief-badge {{
+  background: var(--tg-warn-soft);
+  border-color: var(--tg-warn-border);
+  color: var(--tg-warn);
+}}
+
+.tg-brief-danger .tg-brief-badge {{
+  background: var(--tg-danger-soft);
+  border-color: var(--tg-danger-border);
+  color: var(--tg-danger);
+}}
+
+.tg-brief-meta {{
+  font-size: 0.8rem;
+  color: var(--tg-text-secondary);
+}}
+
+.tg-brief-title {{
+  font-size: 1.48rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.25 !important;
+  color: var(--tg-text) !important;
+  margin: 0.1rem 0 0.35rem 0 !important;
+}}
+
+.tg-brief-sub {{
+  font-size: 0.96rem !important;
+  line-height: 1.5 !important;
+  color: var(--tg-text-secondary) !important;
+  max-width: 68ch;
+  margin: 0 0 1.2rem 0 !important;
+}}
+
+.tg-brief-grid {{
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}}
+
+@media (max-width: 900px) {{
+  .tg-brief-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+}}
+
+@media (max-width: 560px) {{
+  .tg-brief-grid {{ grid-template-columns: 1fr; }}
+}}
+
+.tg-brief-cell {{
+  background: var(--tg-bg);
+  border: 1px solid var(--tg-border);
+  border-radius: 10px;
+  padding: 0.85rem 0.95rem;
+}}
+
+.tg-brief-k {{
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  color: var(--tg-text-muted);
+  margin-bottom: 0.25rem;
+}}
+
+.tg-brief-v {{
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--tg-text);
+  line-height: 1.3;
+  word-break: break-word;
+}}
+
+.tg-brief-hint {{
+  font-size: 0.76rem;
+  color: var(--tg-text-muted);
+  margin-top: 0.22rem;
+  line-height: 1.3;
+}}
+
+/* Plain-English 3-step story strip */
+.tg-story-strip {{
+  display: flex;
+  align-items: stretch;
+  gap: 0.6rem;
+  flex-wrap: nowrap;
+  margin-bottom: 0.85rem;
+}}
+
+.tg-story-item {{
+  flex: 1 1 0;
+  background: var(--tg-surface);
+  border: 1px solid var(--tg-border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  box-shadow: var(--tg-shadow);
+}}
+
+.tg-story-title {{
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--tg-text);
+  line-height: 1.3;
+}}
+
+.tg-story-arrow {{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tg-accent-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  flex: 0 0 auto;
+}}
+
+@media (max-width: 760px) {{
+  .tg-story-strip {{ flex-direction: column; }}
+  .tg-story-arrow {{ transform: rotate(90deg); }}
+}}
+
+/* Quiet compact top-right export popover button */
+[data-testid="stPopover"] > button {{
+  border-radius: 8px !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  padding: 0.35rem 0.85rem !important;
+  border: 1px solid var(--tg-border-strong) !important;
+  background: var(--tg-surface) !important;
+  color: var(--tg-text) !important;
+  box-shadow: var(--tg-shadow) !important;
+}}
+
+[data-testid="stPopover"] > button:hover {{
+  border-color: var(--tg-accent) !important;
+  background: var(--tg-accent-soft) !important;
+}}
+
+/* Clean segmented control / radio pills in Lab tab */
+[data-testid="stRadio"] > div[role="radiogroup"] {{
+  gap: 0.5rem !important;
 }}
 
 /* Sidebar brand */

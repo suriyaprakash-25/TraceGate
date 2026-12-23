@@ -10,11 +10,14 @@ from app.security.policy import READ_ONLY_MODE_LABEL
 from app.ui.components import (
     LOGO_ICON_PATH,
     build_confidence_summary,
+    build_plain_brief_copy,
+    humanize_scenario_label,
     render_blast_radius_svg,
     render_boundary_bar,
     render_causal_chain_svg,
     render_confidence_strip,
     render_falsification_box,
+    render_incident_brief,
     render_masthead,
     render_recommendation_card,
     render_sidebar_brand,
@@ -336,7 +339,7 @@ def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():
     assert not at.exception
     assert any("Investigate incidents with proof" in md.value for md in at.markdown)
 
-    # Switch Dark mode toggle and run investigation from sidebar.
+    # Switch Dark mode toggle (now placed at bottom of sidebar) and run analysis.
     at.toggle[0].set_value(True).run()
     assert not at.exception
     assert any("color-scheme: dark" in md.value for md in at.markdown)
@@ -345,18 +348,16 @@ def test_streamlit_app_renders_light_dark_and_runs_scenario_without_errors():
     at.sidebar.button[0].click().run()
     assert not at.exception
     assert not any("tgRevealToDark" in md.value for md in at.markdown)
-    metric_labels = [m.label for m in at.metric]
-    assert "Classification" in metric_labels
-    assert "Diagnosis" in metric_labels
-    assert "Actions Executed" in metric_labels
-    assert any(m.label == "Actions Executed" and m.value == "0" for m in at.metric)
     joined_md = "\n".join(md.value for md in at.markdown)
-    assert "Detection:" in joined_md
-    assert "Diagnosis:" in joined_md
-    assert "Supporting evidence:" in joined_md
-    assert "Human Approval Boundary" in joined_md
+    assert "Read-Only" in joined_md
+    assert "What broke" in joined_md
+    assert "Best guess" in joined_md
+    assert "Suggested step" in joined_md
+    assert "How sure are we?" in joined_md
+    assert "0</strong> changes made" in joined_md
     assert "NOT EXECUTED" in joined_md
-    assert "Model, prompt &amp; reproducibility metadata" in joined_md
+    assert "Human Approval Gate" in joined_md
+    assert any(m.label == "Changes made" and m.value == "0" for m in at.metric)
 
 
 def test_source_coverage_failed_and_approval_reject_sync_without_executing():
@@ -373,7 +374,7 @@ def test_source_coverage_failed_and_approval_reject_sync_without_executing():
     at.sidebar.button[0].click().run()
     assert not at.exception
 
-    # Click "Reject" button on Approval tab and verify state syncs immediately.
+    # Click "Reject" button on Approve tab and verify state syncs immediately.
     reject_btn = next(b for b in at.button if b.label == "Reject")
     reject_btn.click().run()
     assert not at.exception
@@ -381,7 +382,7 @@ def test_source_coverage_failed_and_approval_reject_sync_without_executing():
     assert "Approval: Rejected" in joined_md
     assert "tg-pill-danger" in joined_md
     assert "applied: false" in joined_md
-    assert any(m.label == "Actions Executed" and m.value == "0" for m in at.metric)
+    assert "0</strong> changes made" in joined_md
 
     # Pick INC-004 (missing logs) and confirm degraded source coverage details render.
     inc4_label = next(opt for opt in at.sidebar.selectbox[0].options if "INC-004" in opt)
@@ -389,6 +390,24 @@ def test_source_coverage_failed_and_approval_reject_sync_without_executing():
     at.sidebar.button[0].click().run()
     assert not at.exception
     assert any("failed/partial" in exp.label for exp in at.expander)
+
+
+def test_plain_brief_and_scenario_label_helpers():
+    assert humanize_scenario_label("INC-002 — incident_002 [Synthetic]") == "INC-002"
+    assert "False alarm" in humanize_scenario_label("INC-003 — incident_003_false_alarm [Synthetic]")
+
+    result = run_investigation(bundle_path=Path("data/practice_incidents/incident_002"))
+    brief = build_plain_brief_copy(result)
+    assert brief["actions_executed"] == 0
+    assert brief["conf_pct"] == 65
+    assert "Timing alone" in brief["conf_note"]
+
+    brief_html = render_incident_brief(brief)
+    assert "What broke" in brief_html
+    assert "Best guess" in brief_html
+    assert "Suggested step" in brief_html
+    assert "How sure are we?" in brief_html
+    assert "<script>" not in brief_html
 
 
 def test_landing_page_opens_console_and_navigates_back():
