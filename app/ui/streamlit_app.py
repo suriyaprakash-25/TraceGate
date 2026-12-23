@@ -8,7 +8,6 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import streamlit as st
-import streamlit.components.v1 as components
 from dotenv import load_dotenv
 
 load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
@@ -223,7 +222,6 @@ if st.session_state["active_view"] == "landing" and not st.session_state.get("la
               margin: 0 !important;
               max-width: 100% !important;
             }
-            iframe[title="streamlit_components_v1.html"],
             iframe[title="st.iframe"] {
               position: fixed !important;
               inset: 0 !important;
@@ -244,10 +242,10 @@ if st.session_state["active_view"] == "landing" and not st.session_state.get("la
             on_click=_open_investigation_console,
         )
 
-        components.html(
+        st.iframe(
             build_landing_page_html(landing_ctx),
             height=900,
-            scrolling=True,
+            width="stretch",
         )
     st.stop()
 
