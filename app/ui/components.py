@@ -712,57 +712,63 @@ def _truncate_svg_label(text: str, limit: int = 20) -> str:
 
 
 def render_blast_radius_svg(component: str, blast_radius: dict[str, Any] | None) -> str:
-    """Render an inline, XSS-safe SVG diagram showing upstream -> failing -> downstream spread."""
+    """Render a vertical, XSS-safe SVG diagram showing upstream -> failing -> downstream spread."""
     blast = blast_radius or {}
     upstream = [str(c) for c in (blast.get("upstream_components") or [])][:4]
     downstream = [str(c) for c in (blast.get("downstream_components") or [])][:4]
     unhealthy_up = {str(c) for c in (blast.get("unhealthy_upstream") or [])}
     comp_name = str(component or "unknown")
 
-    up_count = len(upstream)
-    down_count = len(downstream)
-    rows = max(1, up_count, down_count)
-    row_h = 42
-    pad_y = 18
-    height = max(108, rows * row_h + pad_y * 2)
-    cy_mid = height / 2.0
+    width = 480
+    cx = width / 2.0
+    pad_x = 24
+    inner_w = width - pad_x * 2
+    node_h = 68
+    mid_h = 76
 
-    # Column geometry (responsive via viewBox)
-    width = 640
-    up_x, up_w = 18, 156
-    mid_x, mid_w = 240, 160
-    dn_x, dn_w = 466, 156
-    node_h = 30
+    up_lbl_y = 24
+    up_y = 36
+    mid_lbl_y = 168
+    mid_y = 180
+    dn_lbl_y = 320
+    dn_y = 332
+    height = dn_y + node_h + 24
 
-    def _y_positions(count: int) -> list[float]:
+    def _row_boxes(count: int) -> list[tuple[float, float]]:
         if count <= 1:
-            return [cy_mid]
-        span = (count - 1) * row_h
-        start = cy_mid - span / 2.0
-        return [start + i * row_h for i in range(count)]
+            return [(pad_x, inner_w)]
+        gap = 12
+        box_w = (inner_w - gap * (count - 1)) / count
+        return [(pad_x + i * (box_w + gap), box_w) for i in range(count)]
 
     parts: list[str] = [
         '<div class="tg-svg-wrap">',
-        f'<svg viewBox="0 0 {width} {height:.0f}" width="100%" role="img" '
+        f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" '
         'aria-label="Blast radius propagation graph">',
         '  <defs>',
-        '    <marker id="tgArrowSolid" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">',
-        '      <path d="M0,0 L7,3.5 L0,7 z" fill="var(--tg-border-strong)" />',
+        '    <marker id="tgArrowSolid" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">',
+        '      <path d="M0,0 L8,4 L0,8 z" fill="var(--tg-border-strong)" />',
         '    </marker>',
-        '    <marker id="tgArrowWarn" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">',
-        '      <path d="M0,0 L7,3.5 L0,7 z" fill="var(--tg-warn)" />',
+        '    <marker id="tgArrowWarn" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">',
+        '      <path d="M0,0 L8,4 L0,8 z" fill="var(--tg-warn)" />',
+        '    </marker>',
+        '    <marker id="tgArrowDown" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">',
+        '      <path d="M0,0 L8,4 L0,8 z" fill="var(--tg-accent-text)" />',
         '    </marker>',
         '  </defs>',
     ]
 
-    # Column captions
-    parts.append(f'<text x="{up_x + up_w / 2:.0f}" y="12" text-anchor="middle" class="tg-svg-col-lbl">UPSTREAM</text>')
-    parts.append(f'<text x="{mid_x + mid_w / 2:.0f}" y="12" text-anchor="middle" class="tg-svg-col-lbl">AFFECTED COMPONENT</text>')
-    parts.append(f'<text x="{dn_x + dn_w / 2:.0f}" y="12" text-anchor="middle" class="tg-svg-col-lbl">DOWNSTREAM ({len(blast.get("downstream_components") or [])})</text>')
+    # Tier labels
+    parts.append(f'<text x="{cx:.0f}" y="{up_lbl_y}" text-anchor="middle" style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.08em;fill:var(--tg-text-muted);">UPSTREAM</text>')
+    parts.append(f'<text x="{cx:.0f}" y="{mid_lbl_y}" text-anchor="middle" style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.08em;fill:var(--tg-text-muted);">AFFECTED COMPONENT</text>')
+    parts.append(f'<text x="{cx:.0f}" y="{dn_lbl_y}" text-anchor="middle" style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.08em;fill:var(--tg-text-muted);">DOWNSTREAM ({len(blast.get("downstream_components") or [])})</text>')
 
-    # Upstream nodes + edges
+    # Upstream nodes + downward edges
     if upstream:
-        for name, ny in zip(upstream, _y_positions(up_count)):
+        boxes = _row_boxes(len(upstream))
+        max_chars = 36 if len(upstream) == 1 else max(14, int(boxes[0][1] / 8.5))
+        for name, (bx, bw) in zip(upstream, boxes):
+            bcx = bx + bw / 2.0
             is_bad = name in unhealthy_up
             stroke = "var(--tg-warn)" if is_bad else "var(--tg-ok)"
             fill = "var(--tg-warn-soft)" if is_bad else "var(--tg-ok-soft)"
@@ -770,58 +776,63 @@ def render_blast_radius_svg(component: str, blast_radius: dict[str, Any] | None)
             marker = "url(#tgArrowWarn)" if is_bad else "url(#tgArrowSolid)"
             status_tag = "DEGRADED" if is_bad else "HEALTHY"
             parts.append(
-                f'<line x1="{up_x + up_w}" y1="{ny:.1f}" x2="{mid_x - 4}" y2="{cy_mid:.1f}" '
-                f'stroke="{stroke}" stroke-width="1.6" marker-end="{marker}" />'
+                f'<line x1="{bcx:.1f}" y1="{up_y + node_h}" x2="{cx:.1f}" y2="{mid_lbl_y - 16}" '
+                f'stroke="{stroke}" stroke-width="2" marker-end="{marker}" />'
             )
             parts.append(
-                f'<rect x="{up_x}" y="{ny - node_h / 2:.1f}" width="{up_w}" height="{node_h}" rx="6" '
-                f'fill="{fill}" stroke="{stroke}" stroke-width="1.3" />'
-                f'<text x="{up_x + up_w / 2:.1f}" y="{ny - 1:.1f}" text-anchor="middle" '
-                f'class="tg-svg-node-txt">{esc(_truncate_svg_label(name, 20))}</text>'
-                f'<text x="{up_x + up_w / 2:.1f}" y="{ny + 10.5:.1f}" text-anchor="middle" '
-                f'fill="{text_fill}" class="tg-svg-sub-lbl">{status_tag}</text>'
+                f'<rect x="{bx:.1f}" y="{up_y}" width="{bw:.1f}" height="{node_h}" rx="8" '
+                f'fill="{fill}" stroke="{stroke}" stroke-width="1.6" />'
+                f'<text x="{bcx:.1f}" y="{up_y + 30}" text-anchor="middle" '
+                f'style="font-family:var(--tg-font);font-size:15px;font-weight:700;fill:var(--tg-text);">{esc(_truncate_svg_label(name, max_chars))}</text>'
+                f'<text x="{bcx:.1f}" y="{up_y + 50}" text-anchor="middle" '
+                f'style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.06em;fill:{text_fill};">{status_tag}</text>'
             )
     else:
         parts.append(
-            f'<line x1="{up_x + up_w}" y1="{cy_mid:.1f}" x2="{mid_x - 4}" y2="{cy_mid:.1f}" '
-            'stroke="var(--tg-border-strong)" stroke-width="1.2" stroke-dasharray="4 3" />'
-            f'<rect x="{up_x}" y="{cy_mid - node_h / 2:.1f}" width="{up_w}" height="{node_h}" rx="6" '
-            'fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-dasharray="4 3" stroke-width="1.1" />'
-            f'<text x="{up_x + up_w / 2:.1f}" y="{cy_mid + 4:.1f}" text-anchor="middle" class="tg-svg-muted-txt">No upstream mapped</text>'
+            f'<line x1="{cx:.1f}" y1="{up_y + node_h}" x2="{cx:.1f}" y2="{mid_lbl_y - 16}" '
+            'stroke="var(--tg-border-strong)" stroke-width="1.6" stroke-dasharray="5 4" />'
+            f'<rect x="{pad_x}" y="{up_y}" width="{inner_w}" height="{node_h}" rx="8" '
+            'fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-dasharray="5 4" stroke-width="1.4" />'
+            f'<text x="{cx:.1f}" y="{up_y + 39}" text-anchor="middle" '
+            'style="font-family:var(--tg-font);font-size:14px;font-weight:500;fill:var(--tg-text-muted);">No upstream mapped</text>'
         )
 
-    # Center affected component node
+    # Middle affected component node
     parts.append(
-        f'<rect x="{mid_x}" y="{cy_mid - 20:.1f}" width="{mid_w}" height="40" rx="8" '
-        'fill="var(--tg-danger-soft)" stroke="var(--tg-danger)" stroke-width="1.8" />'
-        f'<text x="{mid_x + mid_w / 2:.1f}" y="{cy_mid - 2:.1f}" text-anchor="middle" '
-        f'class="tg-svg-node-txt" style="font-weight:700;">{esc(_truncate_svg_label(comp_name, 21))}</text>'
-        f'<text x="{mid_x + mid_w / 2:.1f}" y="{cy_mid + 11.5:.1f}" text-anchor="middle" '
-        'fill="var(--tg-danger)" class="tg-svg-sub-lbl">SIGNAL ONSET</text>'
+        f'<rect x="{pad_x}" y="{mid_y}" width="{inner_w}" height="{mid_h}" rx="10" '
+        'fill="var(--tg-danger-soft)" stroke="var(--tg-danger)" stroke-width="2" />'
+        f'<text x="{cx:.1f}" y="{mid_y + 34}" text-anchor="middle" '
+        f'style="font-family:var(--tg-font);font-size:16.5px;font-weight:700;fill:var(--tg-text);">{esc(_truncate_svg_label(comp_name, 36))}</text>'
+        f'<text x="{cx:.1f}" y="{mid_y + 55}" text-anchor="middle" '
+        'style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.06em;fill:var(--tg-danger);">SIGNAL ONSET</text>'
     )
 
-    # Downstream nodes + edges
+    # Downstream nodes + downward dashed edges
     if downstream:
-        for name, ny in zip(downstream, _y_positions(down_count)):
+        boxes = _row_boxes(len(downstream))
+        max_chars = 36 if len(downstream) == 1 else max(14, int(boxes[0][1] / 8.5))
+        for name, (bx, bw) in zip(downstream, boxes):
+            bcx = bx + bw / 2.0
             parts.append(
-                f'<line x1="{mid_x + mid_w}" y1="{cy_mid:.1f}" x2="{dn_x - 4}" y2="{ny:.1f}" '
-                'stroke="var(--tg-accent)" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#tgArrowSolid)" />'
+                f'<line x1="{cx:.1f}" y1="{mid_y + mid_h}" x2="{bcx:.1f}" y2="{dn_lbl_y - 16}" '
+                'stroke="var(--tg-accent-text)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#tgArrowDown)" />'
             )
             parts.append(
-                f'<rect x="{dn_x}" y="{ny - node_h / 2:.1f}" width="{dn_w}" height="{node_h}" rx="6" '
-                'fill="var(--tg-accent-soft)" stroke="var(--tg-accent)" stroke-width="1.3" />'
-                f'<text x="{dn_x + dn_w / 2:.1f}" y="{ny - 1:.1f}" text-anchor="middle" '
-                f'class="tg-svg-node-txt">{esc(_truncate_svg_label(name, 20))}</text>'
-                f'<text x="{dn_x + dn_w / 2:.1f}" y="{ny + 10.5:.1f}" text-anchor="middle" '
-                'fill="var(--tg-accent-text)" class="tg-svg-sub-lbl">IMPACTED</text>'
+                f'<rect x="{bx:.1f}" y="{dn_y}" width="{bw:.1f}" height="{node_h}" rx="8" '
+                'fill="var(--tg-accent-soft)" stroke="var(--tg-accent)" stroke-width="1.6" />'
+                f'<text x="{bcx:.1f}" y="{dn_y + 30}" text-anchor="middle" '
+                f'style="font-family:var(--tg-font);font-size:15px;font-weight:700;fill:var(--tg-text);">{esc(_truncate_svg_label(name, max_chars))}</text>'
+                f'<text x="{bcx:.1f}" y="{dn_y + 50}" text-anchor="middle" '
+                'style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.06em;fill:var(--tg-accent-text);">IMPACTED</text>'
             )
     else:
         parts.append(
-            f'<line x1="{mid_x + mid_w}" y1="{cy_mid:.1f}" x2="{dn_x - 4}" y2="{cy_mid:.1f}" '
-            'stroke="var(--tg-border-strong)" stroke-width="1.2" stroke-dasharray="4 3" />'
-            f'<rect x="{dn_x}" y="{cy_mid - node_h / 2:.1f}" width="{dn_w}" height="{node_h}" rx="6" '
-            'fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-dasharray="4 3" stroke-width="1.1" />'
-            f'<text x="{dn_x + dn_w / 2:.1f}" y="{cy_mid + 4:.1f}" text-anchor="middle" class="tg-svg-muted-txt">None reported</text>'
+            f'<line x1="{cx:.1f}" y1="{mid_y + mid_h}" x2="{cx:.1f}" y2="{dn_lbl_y - 16}" '
+            'stroke="var(--tg-border-strong)" stroke-width="1.6" stroke-dasharray="5 4" />'
+            f'<rect x="{pad_x}" y="{dn_y}" width="{inner_w}" height="{node_h}" rx="8" '
+            'fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-dasharray="5 4" stroke-width="1.4" />'
+            f'<text x="{cx:.1f}" y="{dn_y + 39}" text-anchor="middle" '
+            'style="font-family:var(--tg-font);font-size:14px;font-weight:500;fill:var(--tg-text-muted);">None reported</text>'
         )
 
     parts.append('</svg></div>')
