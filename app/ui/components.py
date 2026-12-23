@@ -723,16 +723,16 @@ def render_blast_radius_svg(component: str, blast_radius: dict[str, Any] | None)
     cx = width / 2.0
     pad_x = 24
     inner_w = width - pad_x * 2
-    node_h = 68
-    mid_h = 76
+    node_h = 52
+    mid_h = 58
 
-    up_lbl_y = 24
-    up_y = 36
-    mid_lbl_y = 168
-    mid_y = 180
-    dn_lbl_y = 320
-    dn_y = 332
-    height = dn_y + node_h + 24
+    up_lbl_y = 18
+    up_y = 26
+    mid_lbl_y = 118
+    mid_y = 126
+    dn_lbl_y = 224
+    dn_y = 232
+    height = dn_y + node_h + 16
 
     def _row_boxes(count: int) -> list[tuple[float, float]]:
         if count <= 1:
@@ -776,24 +776,24 @@ def render_blast_radius_svg(component: str, blast_radius: dict[str, Any] | None)
             marker = "url(#tgArrowWarn)" if is_bad else "url(#tgArrowSolid)"
             status_tag = "DEGRADED" if is_bad else "HEALTHY"
             parts.append(
-                f'<line x1="{bcx:.1f}" y1="{up_y + node_h}" x2="{cx:.1f}" y2="{mid_lbl_y - 16}" '
+                f'<line x1="{bcx:.1f}" y1="{up_y + node_h}" x2="{cx:.1f}" y2="{mid_lbl_y - 12}" '
                 f'stroke="{stroke}" stroke-width="2" marker-end="{marker}" />'
             )
             parts.append(
                 f'<rect x="{bx:.1f}" y="{up_y}" width="{bw:.1f}" height="{node_h}" rx="8" '
                 f'fill="{fill}" stroke="{stroke}" stroke-width="1.6" />'
-                f'<text x="{bcx:.1f}" y="{up_y + 30}" text-anchor="middle" '
+                f'<text x="{bcx:.1f}" y="{up_y + 22}" text-anchor="middle" '
                 f'style="font-family:var(--tg-font);font-size:15px;font-weight:700;fill:var(--tg-text);">{esc(_truncate_svg_label(name, max_chars))}</text>'
-                f'<text x="{bcx:.1f}" y="{up_y + 50}" text-anchor="middle" '
+                f'<text x="{bcx:.1f}" y="{up_y + 40}" text-anchor="middle" '
                 f'style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.06em;fill:{text_fill};">{status_tag}</text>'
             )
     else:
         parts.append(
-            f'<line x1="{cx:.1f}" y1="{up_y + node_h}" x2="{cx:.1f}" y2="{mid_lbl_y - 16}" '
+            f'<line x1="{cx:.1f}" y1="{up_y + node_h}" x2="{cx:.1f}" y2="{mid_lbl_y - 12}" '
             'stroke="var(--tg-border-strong)" stroke-width="1.6" stroke-dasharray="5 4" />'
             f'<rect x="{pad_x}" y="{up_y}" width="{inner_w}" height="{node_h}" rx="8" '
             'fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-dasharray="5 4" stroke-width="1.4" />'
-            f'<text x="{cx:.1f}" y="{up_y + 39}" text-anchor="middle" '
+            f'<text x="{cx:.1f}" y="{up_y + 31}" text-anchor="middle" '
             'style="font-family:var(--tg-font);font-size:14px;font-weight:500;fill:var(--tg-text-muted);">No upstream mapped</text>'
         )
 
@@ -801,9 +801,9 @@ def render_blast_radius_svg(component: str, blast_radius: dict[str, Any] | None)
     parts.append(
         f'<rect x="{pad_x}" y="{mid_y}" width="{inner_w}" height="{mid_h}" rx="10" '
         'fill="var(--tg-danger-soft)" stroke="var(--tg-danger)" stroke-width="2" />'
-        f'<text x="{cx:.1f}" y="{mid_y + 34}" text-anchor="middle" '
+        f'<text x="{cx:.1f}" y="{mid_y + 26}" text-anchor="middle" '
         f'style="font-family:var(--tg-font);font-size:16.5px;font-weight:700;fill:var(--tg-text);">{esc(_truncate_svg_label(comp_name, 36))}</text>'
-        f'<text x="{cx:.1f}" y="{mid_y + 55}" text-anchor="middle" '
+        f'<text x="{cx:.1f}" y="{mid_y + 45}" text-anchor="middle" '
         'style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.06em;fill:var(--tg-danger);">SIGNAL ONSET</text>'
     )
 
@@ -814,24 +814,24 @@ def render_blast_radius_svg(component: str, blast_radius: dict[str, Any] | None)
         for name, (bx, bw) in zip(downstream, boxes):
             bcx = bx + bw / 2.0
             parts.append(
-                f'<line x1="{cx:.1f}" y1="{mid_y + mid_h}" x2="{bcx:.1f}" y2="{dn_lbl_y - 16}" '
+                f'<line x1="{cx:.1f}" y1="{mid_y + mid_h}" x2="{bcx:.1f}" y2="{dn_lbl_y - 12}" '
                 'stroke="var(--tg-accent-text)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#tgArrowDown)" />'
             )
             parts.append(
                 f'<rect x="{bx:.1f}" y="{dn_y}" width="{bw:.1f}" height="{node_h}" rx="8" '
                 'fill="var(--tg-accent-soft)" stroke="var(--tg-accent)" stroke-width="1.6" />'
-                f'<text x="{bcx:.1f}" y="{dn_y + 30}" text-anchor="middle" '
+                f'<text x="{bcx:.1f}" y="{dn_y + 22}" text-anchor="middle" '
                 f'style="font-family:var(--tg-font);font-size:15px;font-weight:700;fill:var(--tg-text);">{esc(_truncate_svg_label(name, max_chars))}</text>'
-                f'<text x="{bcx:.1f}" y="{dn_y + 50}" text-anchor="middle" '
+                f'<text x="{bcx:.1f}" y="{dn_y + 40}" text-anchor="middle" '
                 'style="font-family:var(--tg-mono);font-size:11px;font-weight:700;letter-spacing:0.06em;fill:var(--tg-accent-text);">IMPACTED</text>'
             )
     else:
         parts.append(
-            f'<line x1="{cx:.1f}" y1="{mid_y + mid_h}" x2="{cx:.1f}" y2="{dn_lbl_y - 16}" '
+            f'<line x1="{cx:.1f}" y1="{mid_y + mid_h}" x2="{cx:.1f}" y2="{dn_lbl_y - 12}" '
             'stroke="var(--tg-border-strong)" stroke-width="1.6" stroke-dasharray="5 4" />'
             f'<rect x="{pad_x}" y="{dn_y}" width="{inner_w}" height="{node_h}" rx="8" '
             'fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-dasharray="5 4" stroke-width="1.4" />'
-            f'<text x="{cx:.1f}" y="{dn_y + 39}" text-anchor="middle" '
+            f'<text x="{cx:.1f}" y="{dn_y + 31}" text-anchor="middle" '
             'style="font-family:var(--tg-font);font-size:14px;font-weight:500;fill:var(--tg-text-muted);">None reported</text>'
         )
 
