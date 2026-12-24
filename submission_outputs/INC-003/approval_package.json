@@ -1,0 +1,228 @@
+{
+  "status": "likely_false_alarm",
+  "incident_id": "INC-003",
+  "validation_errors": [],
+  "classification": {
+    "label": "likely_false_alarm",
+    "is_incident": false,
+    "failure_domain": "unknown",
+    "severity": "low",
+    "severity_basis": "No active incident confirmed; retrieved evidence indicates healthy execution.",
+    "validation_errors": [],
+    "rules_fired": [
+      {
+        "rule_id": "RULE_REQUIRED_FIELDS",
+        "outcome": "pass",
+        "detail": "All required incident and signal fields present"
+      },
+      {
+        "rule_id": "RULE_SIGNAL_TYPE_AND_SOURCE",
+        "outcome": "pass",
+        "detail": "Validated signal 'pipeline_delay_alert' from source 'monitoring_system'"
+      },
+      {
+        "rule_id": "RULE_TIMESTAMP_FORMAT",
+        "outcome": "pass",
+        "detail": "Signal timestamp parsed as timezone-aware UTC"
+      },
+      {
+        "rule_id": "RULE_SOURCE_AVAILABILITY",
+        "outcome": "info",
+        "detail": "3 available source(s), 5 evidence record(s)"
+      },
+      {
+        "rule_id": "RULE_HEALTHY_CORROBORATION",
+        "outcome": "false_alarm",
+        "detail": "No failure evidence found; healthy/normal readings observed in execution_history, metric"
+      },
+      {
+        "rule_id": "RULE_SEVERITY_ASSESSMENT",
+        "outcome": "info",
+        "detail": "Severity 'low': No active incident confirmed; retrieved evidence indicates healthy execution."
+      },
+      {
+        "rule_id": "RULE_ALERT_GROUPING",
+        "outcome": "info",
+        "detail": "Grouped 1 alert(s) into GRP-001 for (inventory_sync_job, staging)."
+      }
+    ],
+    "reasons": [
+      "Available evidence (execution_history, metric) shows healthy execution with no corroborating failure."
+    ],
+    "supporting_evidence_ids": [
+      "EV-0005",
+      "EV-0003",
+      "EV-0004"
+    ],
+    "contradicting_evidence_ids": [],
+    "limitations": [
+      "Not configured source(s): changes, code, configuration, dependencies, past_incidents.",
+      "Duplicate signal check skipped (no prior signal history supplied).",
+      "Staleness check skipped (no deterministic reference_time supplied).",
+      "Incoming signal flagged is_anomaly=true, but retrieved evidence does not corroborate a failure."
+    ],
+    "source_availability": {
+      "available_sources": [
+        "execution_history",
+        "logs",
+        "metrics"
+      ],
+      "failed_sources": [],
+      "not_configured_sources": [
+        "changes",
+        "code",
+        "configuration",
+        "dependencies",
+        "past_incidents"
+      ],
+      "evidence_record_count": 5
+    },
+    "is_stale": null,
+    "is_duplicate": null,
+    "signal_fingerprint": "INC-003|pipeline_delay_alert|monitoring_system|2026-12-20T09:30:00Z|inventory_sync_job",
+    "alert_group": {
+      "group_id": "GRP-001",
+      "primary_incident_id": "INC-003",
+      "component": "inventory_sync_job",
+      "environment": "staging",
+      "alert_ids": [
+        "INC-003"
+      ],
+      "alert_count": 1,
+      "total_groups": 1
+    }
+  },
+  "source_summary": {
+    "logs": {
+      "status": "success",
+      "records_collected": 2,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "metrics": {
+      "status": "success",
+      "records_collected": 2,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "execution_history": {
+      "status": "success",
+      "records_collected": 1,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "configuration": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "changes": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "dependencies": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "code": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "past_incidents": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    }
+  },
+  "source_errors": {},
+  "security_summary": {
+    "total_items": 5,
+    "total_redactions": {},
+    "flagged_item_count": 0,
+    "flagged_items": []
+  },
+  "blast_radius": null,
+  "past_incident_matches": [],
+  "playbook_used": "generic_fallback",
+  "loop_count": 0,
+  "loop_history": [],
+  "diagnosis": null,
+  "recommendations": [],
+  "approval_package": null,
+  "warnings": [],
+  "limitations": [
+    "Not configured source(s): changes, code, configuration, dependencies, past_incidents.",
+    "Duplicate signal check skipped (no prior signal history supplied).",
+    "Staleness check skipped (no deterministic reference_time supplied).",
+    "Incoming signal flagged is_anomaly=true, but retrieved evidence does not corroborate a failure."
+  ],
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": []
+  },
+  "trace": [
+    {
+      "stage": "normalize_signal",
+      "outcome": "ok",
+      "detail": "Normalized incident 'INC-003'",
+      "duration_ms": 0.793
+    },
+    {
+      "stage": "validate_signal",
+      "outcome": "ok",
+      "detail": "Signal structure validated",
+      "duration_ms": 0.002
+    },
+    {
+      "stage": "load_evidence",
+      "outcome": "ok",
+      "detail": "Collected 5 evidence record(s)",
+      "duration_ms": 0.265
+    },
+    {
+      "stage": "redact_evidence",
+      "outcome": "ok",
+      "detail": "Redacted 5 record(s); redactions=0, injection_flags=0",
+      "duration_ms": 0.118
+    },
+    {
+      "stage": "classify_signal",
+      "outcome": "stopped",
+      "detail": "Classified as 'likely_false_alarm'",
+      "duration_ms": 0.022
+    },
+    {
+      "stage": "finalize_report",
+      "outcome": "ok",
+      "detail": "False-alarm report generated; no remediation required.",
+      "duration_ms": 0.0
+    }
+  ],
+  "run_metadata": {
+    "investigation_id": "INV-4FE7AC28D5",
+    "execution_mode": "deterministic",
+    "model_provider": "none",
+    "model_name": "none (deterministic rules)",
+    "prompt_version": "none",
+    "seed": 0,
+    "policy_label": "Read-only \u2014 recommendations only",
+    "tool_calls": 5
+  }
+}

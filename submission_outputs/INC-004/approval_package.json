@@ -1,0 +1,514 @@
+{
+  "schema_version": "1.0",
+  "investigation_id": "INV-9B7F01B5D5",
+  "incident_id": "INC-004",
+  "generated_at": "2026-12-24T04:21:09.254541Z",
+  "incident_summary": {
+    "incident_id": "INC-004",
+    "component": "ledger_loader",
+    "environment": "staging",
+    "signal_name": "batch_load_failed",
+    "signal_source": "scheduler_monitor",
+    "signal_timestamp": "2026-12-20T08:15:00Z",
+    "synthetic_data": true,
+    "observed_summary": "Retrieved 3 evidence record(s). Failure symptoms were observed across execution_history, metric (earliest failure: EV-0003)."
+  },
+  "classification": {
+    "label": "confirmed_incident",
+    "is_incident": true,
+    "failure_domain": "unknown",
+    "severity": "unassessed",
+    "severity_basis": "No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly.",
+    "validation_errors": [],
+    "rules_fired": [
+      {
+        "rule_id": "RULE_REQUIRED_FIELDS",
+        "outcome": "pass",
+        "detail": "All required incident and signal fields present"
+      },
+      {
+        "rule_id": "RULE_SIGNAL_TYPE_AND_SOURCE",
+        "outcome": "pass",
+        "detail": "Validated signal 'batch_load_failed' from source 'scheduler_monitor'"
+      },
+      {
+        "rule_id": "RULE_TIMESTAMP_FORMAT",
+        "outcome": "pass",
+        "detail": "Signal timestamp parsed as timezone-aware UTC"
+      },
+      {
+        "rule_id": "RULE_SOURCE_AVAILABILITY",
+        "outcome": "info",
+        "detail": "2 available source(s), 3 evidence record(s)"
+      },
+      {
+        "rule_id": "RULE_EVIDENCE_CORROBORATION",
+        "outcome": "confirmed",
+        "detail": "Failure corroborated across 2 independent source types: execution_history, metric"
+      },
+      {
+        "rule_id": "RULE_SEVERITY_ASSESSMENT",
+        "outcome": "info",
+        "detail": "Severity 'unassessed': No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly."
+      },
+      {
+        "rule_id": "RULE_ALERT_GROUPING",
+        "outcome": "info",
+        "detail": "Grouped 1 alert(s) into GRP-001 for (ledger_loader, staging)."
+      }
+    ],
+    "reasons": [
+      "Abnormal signal is corroborated across multiple independent sources (execution_history, metric)."
+    ],
+    "supporting_evidence_ids": [
+      "EV-0003",
+      "EV-0002"
+    ],
+    "contradicting_evidence_ids": [],
+    "limitations": [
+      "Unavailable/failed evidence source(s): logs.",
+      "Not configured source(s): changes, code, configuration, dependencies, past_incidents.",
+      "Duplicate signal check skipped (no prior signal history supplied).",
+      "Staleness check skipped (no deterministic reference_time supplied)."
+    ],
+    "source_availability": {
+      "available_sources": [
+        "execution_history",
+        "metrics"
+      ],
+      "failed_sources": [
+        "logs"
+      ],
+      "not_configured_sources": [
+        "changes",
+        "code",
+        "configuration",
+        "dependencies",
+        "past_incidents"
+      ],
+      "evidence_record_count": 3
+    },
+    "is_stale": null,
+    "is_duplicate": null,
+    "signal_fingerprint": "INC-004|batch_load_failed|scheduler_monitor|2026-12-20T08:15:00Z|ledger_loader",
+    "alert_group": {
+      "group_id": "GRP-001",
+      "primary_incident_id": "INC-004",
+      "component": "ledger_loader",
+      "environment": "staging",
+      "alert_ids": [
+        "INC-004"
+      ],
+      "alert_count": 1,
+      "total_groups": 1
+    }
+  },
+  "impact_assessment": {
+    "severity": "unassessed",
+    "basis": "No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly.",
+    "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
+    "affected_component": "ledger_loader",
+    "environment": "staging",
+    "downstream_impact": "not_assessed"
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-12-20T08:10:00Z",
+      "description": "Metric 'batch_failure_count' recorded value 0",
+      "evidence_ids": [
+        "EV-0001"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T08:15:00Z",
+      "description": "Metric 'batch_failure_count' recorded value 1",
+      "evidence_ids": [
+        "EV-0002"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T08:15:03Z",
+      "description": "Execution run 'RUN-401' for component 'ledger_loader' ended with status FAILED",
+      "evidence_ids": [
+        "EV-0003"
+      ],
+      "event_type": "failed_run",
+      "relation_type": "direct_observation",
+      "source_name": "execution_history",
+      "source_type": "execution_history",
+      "component": "ledger_loader"
+    }
+  ],
+  "root_cause": {
+    "status": "insufficient_evidence",
+    "failure_domain": "unknown",
+    "observed_summary": "Retrieved 3 evidence record(s). Failure symptoms were observed across execution_history, metric (earliest failure: EV-0003).",
+    "earliest_failure_evidence_id": "EV-0003",
+    "root_cause_hypothesis": null,
+    "selected_hypothesis_id": null,
+    "hypotheses": [
+      {
+        "hypothesis_id": "HYP-001",
+        "title": "Execution or processing failure confirmed (root cause unobserved)",
+        "description": "Evidence confirms that the component failed, but failure symptoms alone do not reveal the underlying cause.",
+        "failure_domain": "unknown",
+        "status": "unresolved",
+        "supporting_evidence_ids": [
+          "EV-0003",
+          "EV-0002"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Underlying error details/stack trace or schema/query diagnostics",
+          "Missing source: logs",
+          "Missing source: configuration",
+          "Missing source: changes",
+          "Missing source: dependencies"
+        ],
+        "evidence_relationship": "direct_observation",
+        "rationale": "Failure is corroborated by 2 evidence record(s) across 2 source type(s), confirming what failed\u2014not why."
+      }
+    ],
+    "causal_chain": [
+      {
+        "step_number": 1,
+        "description": "Metric 'batch_failure_count' recorded value 1",
+        "evidence_ids": [
+          "EV-0002"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T08:15:00Z"
+      },
+      {
+        "step_number": 2,
+        "description": "Execution run 'RUN-401' for component 'ledger_loader' ended with status FAILED",
+        "evidence_ids": [
+          "EV-0003"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T08:15:03Z"
+      },
+      {
+        "step_number": 3,
+        "description": "Gap: available evidence establishes that the failure occurred, but does not contain underlying cause details (code/SQL error, schema diff, recent change, configuration diff, or dependency outage).",
+        "evidence_ids": [],
+        "relation_type": "unverified_gap",
+        "timestamp": null
+      }
+    ],
+    "correlation_notes": [],
+    "evidence_to_confirm_or_disprove": [
+      "Detailed error message, stack trace, or transformation query/code logs.",
+      "Recent change history or deployment diff preceding the failure.",
+      "Configuration snapshot compared against the last known-good state.",
+      "Upstream and downstream dependency health metrics around the failure window."
+    ],
+    "validation_warnings": []
+  },
+  "confidence": {
+    "score": 0.35,
+    "level": "low",
+    "rationale": "Score 0.35 (low) from transparent rubric: evidence quality 0.25, independent corroboration 0.18 (2 source type(s)), causal depth 0.00 (none), temporal ordering 0.15, contradiction penalty -0.00, missing-source penalty -0.20. Capped at 0.35 because available evidence confirms failure symptoms but does not establish the underlying cause.",
+    "rubric_breakdown": {
+      "evidence_quality": 0.25,
+      "independent_corroboration": 0.18,
+      "unique_supporting_source_types": 2,
+      "causal_depth": 0.0,
+      "causal_evidence_strength": "none",
+      "temporal_ordering": 0.15,
+      "contradiction_penalty": 0.0,
+      "missing_source_penalty": 0.2,
+      "cap_applied": "symptom_only_no_causal_mechanism_cap"
+    },
+    "is_calibrated_probability": false
+  },
+  "supporting_evidence": [
+    {
+      "evidence_id": "EV-0003",
+      "source_type": "execution_history",
+      "source_name": "execution_history",
+      "timestamp": "2026-12-20T08:15:03Z",
+      "observation": "Execution run 'RUN-401' for component 'ledger_loader' ended with status FAILED",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "run_id": "RUN-401",
+        "component": "ledger_loader",
+        "status": "FAILED",
+        "started_at": "2026-12-20T08:12:00Z",
+        "ended_at": "2026-12-20T08:15:03Z",
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0002",
+      "source_type": "metric",
+      "source_name": "metrics",
+      "timestamp": "2026-12-20T08:15:00Z",
+      "observation": "Metric 'batch_failure_count' recorded value 1",
+      "relevance": "medium",
+      "retrieval_status": "success",
+      "metadata": {
+        "metric_name": "batch_failure_count",
+        "value": 1,
+        "record_number": 2,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    }
+  ],
+  "contradicting_evidence": [],
+  "missing_evidence": [
+    "logs",
+    "configuration",
+    "changes",
+    "dependencies",
+    "detailed_error_or_stack_trace"
+  ],
+  "recommendations": [
+    {
+      "recommendation_id": "REC-001",
+      "category": "inspect_verify",
+      "title": "Inspect the earliest observed failure and gather missing evidence",
+      "description": "Read-only diagnostic step: inspect detailed logs, stack traces, configuration diffs, recent changes, and dependency health around the failure window before choosing any corrective action.",
+      "target_component": "ledger_loader",
+      "rationale": "Available evidence confirms failure symptoms but does not establish the underlying root cause.",
+      "supporting_evidence_ids": [
+        "EV-0003",
+        "EV-0002"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Identify the actual failure mechanism so remediation can be targeted safely.",
+      "risk": "low",
+      "risk_notes": "Read-only inspection has no operational mutation risk.",
+      "preconditions": [
+        "Read-only access to component logs, config history, change logs, and dependency telemetry."
+      ],
+      "rollback_considerations": "Not applicable \u2014 read-only investigation makes no changes.",
+      "verification_steps": [
+        "Confirm missing evidence sources are retrieved and attached to a new investigation run.",
+        "Verify the underlying error detail explains the earliest observed failure event."
+      ],
+      "safe_to_consider": true,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-001",
+      "category": "do_not_proceed",
+      "title": "Do not proceed with remediation or rollback yet",
+      "description": "Hold all code, configuration, rollback, or retry actions until sufficient evidence establishes the root cause and confirms side-effect safety.",
+      "target_component": "ledger_loader",
+      "rationale": "Blind remediation risks masking the true cause, duplicating records, or rolling back an unrelated change.",
+      "supporting_evidence_ids": [
+        "EV-0003",
+        "EV-0002"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Prevent unnecessary outages, data corruption, or wasted rollback effort.",
+      "risk": "low",
+      "risk_notes": "Holding changes carries potential delay risk if SLA impact is active; coordinate with on-call owner.",
+      "preconditions": [
+        "Assess current business/SLA impact manually before deciding to wait."
+      ],
+      "rollback_considerations": "Not applicable \u2014 no change is performed.",
+      "verification_steps": [
+        "Confirm incident owner acknowledges evidence gaps and tracks follow-up investigation."
+      ],
+      "safe_to_consider": true,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-001",
+      "category": "escalate",
+      "title": "Escalate to component owner for missing diagnostic context",
+      "description": "General diagnostic next step: request owner review of missing sources (logs, configuration, changes, dependencies, detailed_error_or_stack_trace).",
+      "target_component": "ledger_loader",
+      "rationale": "Human domain knowledge and restricted diagnostic logs are needed to close evidence gaps.",
+      "supporting_evidence_ids": [
+        "EV-0003",
+        "EV-0002"
+      ],
+      "is_general_diagnostic_step": true,
+      "expected_outcome": "Service owner supplies missing evidence or confirms manual remediation path.",
+      "risk": "low",
+      "risk_notes": "Escalation introduces no system mutation risk.",
+      "preconditions": [
+        "Confirm active on-call/service owner contact for the component."
+      ],
+      "rollback_considerations": "Not applicable \u2014 escalation does not alter production state.",
+      "verification_steps": [
+        "Confirm owner receipt and attach newly gathered evidence to the incident ticket."
+      ],
+      "safe_to_consider": true,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    }
+  ],
+  "approval": {
+    "required": true,
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": [],
+    "remediation_execution_enabled": false
+  },
+  "limitations": [
+    "Unavailable/failed evidence source(s): logs.",
+    "Not configured source(s): changes, code, configuration, dependencies, past_incidents.",
+    "Duplicate signal check skipped (no prior signal history supplied).",
+    "Staleness check skipped (no deterministic reference_time supplied).",
+    "Read-only advisor: no code, configuration, or infrastructure changes are executed.",
+    "Approval package requires human review before any manual action is taken.",
+    "Scenario uses synthetic practice data \u2014 not live production telemetry."
+  ],
+  "run_metadata": {
+    "execution_mode": "deterministic",
+    "model_provider": "none",
+    "model_name": "none (deterministic rules)",
+    "prompt_version": "none",
+    "evidence_count": 3,
+    "synthetic_data": true,
+    "policy_label": "Read-only \u2014 recommendations only",
+    "security_summary": {
+      "total_items": 3,
+      "total_redactions": {},
+      "flagged_item_count": 0,
+      "flagged_items": []
+    },
+    "investigation_id": "INV-9B7F01B5D5",
+    "seed": 0,
+    "tool_calls": 5,
+    "playbook_used": "generic_fallback",
+    "loop_count": 1,
+    "llm_usage": {
+      "provider": "none",
+      "model": "none (deterministic rules)",
+      "prompt_version": "none",
+      "deterministic_mode": true,
+      "fallback_used": false,
+      "fallback_reason": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "latency_ms": 0.0,
+      "attempts": 0,
+      "seed": 0,
+      "live_platform_accessed": false
+    },
+    "workflow_trace": [
+      {
+        "stage": "normalize_signal",
+        "outcome": "ok",
+        "detail": "Normalized incident 'INC-004'",
+        "duration_ms": 0.582
+      },
+      {
+        "stage": "validate_signal",
+        "outcome": "ok",
+        "detail": "Signal structure validated",
+        "duration_ms": 0.002
+      },
+      {
+        "stage": "load_evidence",
+        "outcome": "warning",
+        "detail": "Collected 3 record(s) with source errors in 1 source(s)",
+        "duration_ms": 0.257
+      },
+      {
+        "stage": "redact_evidence",
+        "outcome": "ok",
+        "detail": "Redacted 3 record(s); redactions=0, injection_flags=0",
+        "duration_ms": 0.083
+      },
+      {
+        "stage": "classify_signal",
+        "outcome": "ok",
+        "detail": "Classified as 'confirmed_incident'",
+        "duration_ms": 0.026
+      },
+      {
+        "stage": "build_timeline",
+        "outcome": "ok",
+        "detail": "Ordered 3 event(s) (0 untimestamped)",
+        "duration_ms": 0.041
+      },
+      {
+        "stage": "investigate",
+        "outcome": "ok",
+        "detail": "Prepared context: 3 record(s), playbook='generic_fallback', blast_radius=0",
+        "duration_ms": 0.01
+      },
+      {
+        "stage": "diagnose_root_cause",
+        "outcome": "ok",
+        "detail": "Diagnosis status='insufficient_evidence', confidence=low",
+        "duration_ms": 0.093
+      },
+      {
+        "stage": "validate_diagnosis",
+        "outcome": "ok",
+        "detail": "All diagnosis evidence references verified",
+        "duration_ms": 0.022
+      },
+      {
+        "stage": "investigate",
+        "outcome": "ok",
+        "detail": "Loop #1: re-evaluated with playbook 'generic_fallback', 6 missing source(s)",
+        "duration_ms": 0.009
+      },
+      {
+        "stage": "diagnose_root_cause",
+        "outcome": "ok",
+        "detail": "Diagnosis status='insufficient_evidence', confidence=low",
+        "duration_ms": 0.066
+      },
+      {
+        "stage": "validate_diagnosis",
+        "outcome": "ok",
+        "detail": "All diagnosis evidence references verified",
+        "duration_ms": 0.016
+      },
+      {
+        "stage": "recommend_remediation",
+        "outcome": "ok",
+        "detail": "Generated 3 non-executing recommendation(s)",
+        "duration_ms": 0.023
+      }
+    ]
+  }
+}

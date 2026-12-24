@@ -1,0 +1,682 @@
+{
+  "schema_version": "1.0",
+  "investigation_id": "INV-24E6CAE04D",
+  "incident_id": "INC-008",
+  "generated_at": "2026-12-24T04:21:09.274820Z",
+  "incident_summary": {
+    "incident_id": "INC-008",
+    "component": "billing_revenue_transform",
+    "environment": "staging",
+    "signal_name": "sql_transform_failed",
+    "signal_source": "scheduler_monitor",
+    "signal_timestamp": "2026-12-20T12:18:00Z",
+    "synthetic_data": true,
+    "observed_summary": "Retrieved 10 evidence record(s). Failure symptoms were observed across application_log, execution_history, metric (earliest failure: EV-0002)."
+  },
+  "classification": {
+    "label": "confirmed_incident",
+    "is_incident": true,
+    "failure_domain": "unknown",
+    "severity": "unassessed",
+    "severity_basis": "No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly.",
+    "validation_errors": [],
+    "rules_fired": [
+      {
+        "rule_id": "RULE_REQUIRED_FIELDS",
+        "outcome": "pass",
+        "detail": "All required incident and signal fields present"
+      },
+      {
+        "rule_id": "RULE_SIGNAL_TYPE_AND_SOURCE",
+        "outcome": "pass",
+        "detail": "Validated signal 'sql_transform_failed' from source 'scheduler_monitor'"
+      },
+      {
+        "rule_id": "RULE_TIMESTAMP_FORMAT",
+        "outcome": "pass",
+        "detail": "Signal timestamp parsed as timezone-aware UTC"
+      },
+      {
+        "rule_id": "RULE_SOURCE_AVAILABILITY",
+        "outcome": "info",
+        "detail": "6 available source(s), 10 evidence record(s)"
+      },
+      {
+        "rule_id": "RULE_EVIDENCE_CORROBORATION",
+        "outcome": "confirmed",
+        "detail": "Failure corroborated across 3 independent source types: application_log, execution_history, metric"
+      },
+      {
+        "rule_id": "RULE_SEVERITY_ASSESSMENT",
+        "outcome": "info",
+        "detail": "Severity 'unassessed': No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly."
+      },
+      {
+        "rule_id": "RULE_ALERT_GROUPING",
+        "outcome": "info",
+        "detail": "Grouped 1 alert(s) into GRP-001 for (billing_revenue_transform, staging)."
+      }
+    ],
+    "reasons": [
+      "Abnormal signal is corroborated across multiple independent sources (application_log, execution_history, metric)."
+    ],
+    "supporting_evidence_ids": [
+      "EV-0002",
+      "EV-0003",
+      "EV-0007",
+      "EV-0005"
+    ],
+    "contradicting_evidence_ids": [],
+    "limitations": [
+      "Not configured source(s): configuration, dependencies.",
+      "Duplicate signal check skipped (no prior signal history supplied).",
+      "Staleness check skipped (no deterministic reference_time supplied)."
+    ],
+    "source_availability": {
+      "available_sources": [
+        "changes",
+        "code",
+        "execution_history",
+        "logs",
+        "metrics",
+        "past_incidents"
+      ],
+      "failed_sources": [],
+      "not_configured_sources": [
+        "configuration",
+        "dependencies"
+      ],
+      "evidence_record_count": 10
+    },
+    "is_stale": null,
+    "is_duplicate": null,
+    "signal_fingerprint": "INC-008|sql_transform_failed|scheduler_monitor|2026-12-20T12:18:00Z|billing_revenue_transform",
+    "alert_group": {
+      "group_id": "GRP-001",
+      "primary_incident_id": "INC-008",
+      "component": "billing_revenue_transform",
+      "environment": "staging",
+      "alert_ids": [
+        "INC-008"
+      ],
+      "alert_count": 1,
+      "total_groups": 1
+    }
+  },
+  "impact_assessment": {
+    "severity": "unassessed",
+    "basis": "No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly.",
+    "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
+    "affected_component": "billing_revenue_transform",
+    "environment": "staging",
+    "downstream_impact": "not_assessed"
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-11-04T09:10:00Z",
+      "description": "Historical incident 'HIST-042' (domain: sql_or_transformation) on 'billing_revenue_transform': SQL transform failed after strict CAST encountered non-numeric sentinel values in unit_price",
+      "evidence_ids": [
+        "EV-0010"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "past_incidents",
+      "source_type": "past_incident",
+      "component": "billing_revenue_transform"
+    },
+    {
+      "timestamp": "2026-12-20T12:00:00Z",
+      "description": "Metric 'transform_failure_count' recorded value 0",
+      "evidence_ids": [
+        "EV-0004"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T12:05:00Z",
+      "description": "Change 'CHG-311' (code_deploy) on component 'billing_revenue_transform' version 1.9.0 -> 1.9.1: Replaced SAFE_CAST with strict CAST on unit_price in revenue_agg.sql",
+      "evidence_ids": [
+        "EV-0008"
+      ],
+      "event_type": "change_event",
+      "relation_type": "direct_observation",
+      "source_name": "changes",
+      "source_type": "change_history",
+      "component": "billing_revenue_transform"
+    },
+    {
+      "timestamp": "2026-12-20T12:05:00Z",
+      "description": "Source file 'sql/revenue_agg.sql' in repository 'data-transforms' (commit a1b2c3d4e5f6): Changed SAFE_CAST(unit_price AS NUMERIC) to strict CAST(unit_price AS NUMERIC)",
+      "evidence_ids": [
+        "EV-0009"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "code",
+      "source_type": "source_code",
+      "component": "billing_revenue_transform"
+    },
+    {
+      "timestamp": "2026-12-20T12:16:00Z",
+      "description": "Starting hourly revenue aggregation query",
+      "evidence_ids": [
+        "EV-0001"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "billing_revenue_transform"
+    },
+    {
+      "timestamp": "2026-12-20T12:17:58Z",
+      "description": "SQL transformation failed: CAST error converting column unit_price string 'N/A' to NUMERIC",
+      "evidence_ids": [
+        "EV-0002"
+      ],
+      "event_type": "failure",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "billing_revenue_transform"
+    },
+    {
+      "timestamp": "2026-12-20T12:18:00Z",
+      "description": "Job terminated with exit code 1 before writing output partition",
+      "evidence_ids": [
+        "EV-0003"
+      ],
+      "event_type": "failure",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "billing_revenue_transform"
+    },
+    {
+      "timestamp": "2026-12-20T12:18:00Z",
+      "description": "Metric 'transform_failure_count' recorded value 1",
+      "evidence_ids": [
+        "EV-0005"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T12:18:00Z",
+      "description": "Metric 'output_row_count' recorded value 0",
+      "evidence_ids": [
+        "EV-0006"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T12:18:00Z",
+      "description": "Execution run 'RUN-801' for component 'billing_revenue_transform' ended with status FAILED",
+      "evidence_ids": [
+        "EV-0007"
+      ],
+      "event_type": "failed_run",
+      "relation_type": "direct_observation",
+      "source_name": "execution_history",
+      "source_type": "execution_history",
+      "component": "billing_revenue_transform"
+    }
+  ],
+  "root_cause": {
+    "status": "probable",
+    "failure_domain": "infrastructure_or_config",
+    "observed_summary": "Retrieved 10 evidence record(s). Failure symptoms were observed across application_log, execution_history, metric (earliest failure: EV-0002).",
+    "earliest_failure_evidence_id": "EV-0002",
+    "root_cause_hypothesis": "A recent change occurred prior to failure onset and is the leading candidate cause (temporally associated, not yet confirmed).",
+    "selected_hypothesis_id": "HYP-002",
+    "hypotheses": [
+      {
+        "hypothesis_id": "HYP-001",
+        "title": "Execution or processing failure confirmed (root cause unobserved)",
+        "description": "Evidence confirms that the component failed, but failure symptoms alone do not reveal the underlying cause.",
+        "failure_domain": "unknown",
+        "status": "unresolved",
+        "supporting_evidence_ids": [
+          "EV-0002",
+          "EV-0003",
+          "EV-0007",
+          "EV-0005"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Underlying error details/stack trace or schema/query diagnostics",
+          "Missing source: configuration",
+          "Missing source: dependencies"
+        ],
+        "evidence_relationship": "direct_observation",
+        "rationale": "Failure is corroborated by 4 evidence record(s) across 3 source type(s), confirming what failed\u2014not why."
+      },
+      {
+        "hypothesis_id": "HYP-002",
+        "title": "Recent change temporally associated with failure window",
+        "description": "One or more changes preceded the earliest observed failure and merit inspection as a candidate cause.",
+        "failure_domain": "infrastructure_or_config",
+        "status": "probable",
+        "supporting_evidence_ids": [
+          "EV-0008",
+          "EV-0002",
+          "EV-0003",
+          "EV-0007",
+          "EV-0005"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Change diff, deployment logs, or reproduction confirming causal link"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Change evidence (EV-0008) precedes the first observed failure (EV-0002), making it a plausible candidate pending verification."
+      }
+    ],
+    "causal_chain": [
+      {
+        "step_number": 1,
+        "description": "Change 'CHG-311' (code_deploy) on component 'billing_revenue_transform' version 1.9.0 -> 1.9.1: Replaced SAFE_CAST with strict CAST on unit_price in revenue_agg.sql",
+        "evidence_ids": [
+          "EV-0008"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T12:05:00Z"
+      },
+      {
+        "step_number": 2,
+        "description": "SQL transformation failed: CAST error converting column unit_price string 'N/A' to NUMERIC",
+        "evidence_ids": [
+          "EV-0002"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T12:17:58Z"
+      },
+      {
+        "step_number": 3,
+        "description": "Job terminated with exit code 1 before writing output partition",
+        "evidence_ids": [
+          "EV-0003"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T12:18:00Z"
+      },
+      {
+        "step_number": 4,
+        "description": "Metric 'transform_failure_count' recorded value 1",
+        "evidence_ids": [
+          "EV-0005"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T12:18:00Z"
+      },
+      {
+        "step_number": 5,
+        "description": "Execution run 'RUN-801' for component 'billing_revenue_transform' ended with status FAILED",
+        "evidence_ids": [
+          "EV-0007"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T12:18:00Z"
+      }
+    ],
+    "correlation_notes": [
+      "A recorded change occurred before or at the first observed failure; this is a temporal association, not confirmed proof of causation."
+    ],
+    "evidence_to_confirm_or_disprove": [
+      "Review the change diff, deployment logs, and pre-change baseline to confirm or disprove causation."
+    ],
+    "validation_warnings": []
+  },
+  "confidence": {
+    "score": 0.65,
+    "level": "medium",
+    "rationale": "Score 0.65 (medium) from transparent rubric: evidence quality 0.25, independent corroboration 0.25 (4 source type(s)), causal depth 0.12 (correlational), temporal ordering 0.15, contradiction penalty -0.00, missing-source penalty -0.10. Capped at 0.65 because temporal correlation alone does not prove causation.",
+    "rubric_breakdown": {
+      "evidence_quality": 0.25,
+      "independent_corroboration": 0.25,
+      "unique_supporting_source_types": 4,
+      "causal_depth": 0.12,
+      "causal_evidence_strength": "correlational",
+      "temporal_ordering": 0.15,
+      "contradiction_penalty": 0.0,
+      "missing_source_penalty": 0.1,
+      "cap_applied": "temporal_correlation_not_proof_cap"
+    },
+    "is_calibrated_probability": false
+  },
+  "supporting_evidence": [
+    {
+      "evidence_id": "EV-0008",
+      "source_type": "change_history",
+      "source_name": "changes",
+      "timestamp": "2026-12-20T12:05:00Z",
+      "observation": "Change 'CHG-311' (code_deploy) on component 'billing_revenue_transform' version 1.9.0 -> 1.9.1: Replaced SAFE_CAST with strict CAST on unit_price in revenue_agg.sql",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "change_id": "CHG-311",
+        "change_type": "code_deploy",
+        "component": "billing_revenue_transform",
+        "version": "1.9.1",
+        "previous_version": "1.9.0",
+        "author": "[REDACTED_EMAIL]",
+        "source_provenance": "changes.json",
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0002",
+      "source_type": "application_log",
+      "source_name": "logs",
+      "timestamp": "2026-12-20T12:17:58Z",
+      "observation": "SQL transformation failed: CAST error converting column unit_price string 'N/A' to NUMERIC",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "level": "ERROR",
+        "component": "billing_revenue_transform",
+        "record_number": 2,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0003",
+      "source_type": "application_log",
+      "source_name": "logs",
+      "timestamp": "2026-12-20T12:18:00Z",
+      "observation": "Job terminated with exit code 1 before writing output partition",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "level": "ERROR",
+        "component": "billing_revenue_transform",
+        "record_number": 3,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0007",
+      "source_type": "execution_history",
+      "source_name": "execution_history",
+      "timestamp": "2026-12-20T12:18:00Z",
+      "observation": "Execution run 'RUN-801' for component 'billing_revenue_transform' ended with status FAILED",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "run_id": "RUN-801",
+        "component": "billing_revenue_transform",
+        "status": "FAILED",
+        "started_at": "2026-12-20T12:16:00Z",
+        "ended_at": "2026-12-20T12:18:00Z",
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0005",
+      "source_type": "metric",
+      "source_name": "metrics",
+      "timestamp": "2026-12-20T12:18:00Z",
+      "observation": "Metric 'transform_failure_count' recorded value 1",
+      "relevance": "medium",
+      "retrieval_status": "success",
+      "metadata": {
+        "metric_name": "transform_failure_count",
+        "value": 1,
+        "record_number": 2,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    }
+  ],
+  "contradicting_evidence": [],
+  "missing_evidence": [
+    "configuration",
+    "dependencies"
+  ],
+  "recommendations": [
+    {
+      "recommendation_id": "REC-001",
+      "category": "inspect_verify",
+      "title": "Verify the leading hypothesis before making any change",
+      "description": "Perform read-only verification of the leading candidate cause, inspecting diffs, detailed error output, and impacted downstream components.",
+      "target_component": "billing_revenue_transform",
+      "rationale": "A recent change occurred prior to failure onset and is the leading candidate cause (temporally associated, not yet confirmed).",
+      "supporting_evidence_ids": [
+        "EV-0008",
+        "EV-0002",
+        "EV-0003",
+        "EV-0007",
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Confirm or rule out the leading hypothesis with minimal risk.",
+      "risk": "low",
+      "risk_notes": "Read-only verification introduces no production mutation risk.",
+      "preconditions": [
+        "Read-only access to detailed logs, diffs, and downstream checks."
+      ],
+      "rollback_considerations": "Not applicable \u2014 no changes are performed.",
+      "verification_steps": [
+        "Confirm the observed failure matches the suspected mechanism.",
+        "Record findings and confirm blast radius before seeking remediation approval."
+      ],
+      "safe_to_consider": true,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-002",
+      "category": "rollback_change",
+      "title": "Consider rolling back the evidenced recent change (recommendation only)",
+      "description": "If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. TraceGate will NOT execute this rollback.",
+      "target_component": "billing_revenue_transform",
+      "rationale": "Change-history evidence precedes failure onset. Note: current evidence shows temporal correlation only, not confirmed causation.",
+      "supporting_evidence_ids": [
+        "EV-0008"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Restore prior known-good behavior if the recent change caused the regression.",
+      "risk": "high",
+      "risk_notes": "WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible. Mandatory human approval required.",
+      "preconditions": [
+        "Confirm via change diff and logs that the change actually caused the failure.",
+        "Verify the previous version is available and compatible with current data/schema state.",
+        "Obtain explicit human approval from the service owner before executing manually."
+      ],
+      "rollback_considerations": "If rolling back introduces new issues, keep the failed release artifact available for controlled roll-forward after patching.",
+      "verification_steps": [
+        "Validate health in staging/non-production first when feasible.",
+        "Monitor failure metrics and execution status after approved manual rollback."
+      ],
+      "safe_to_consider": false,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-003",
+      "category": "retry_or_replay",
+      "title": "Consider a manual retry only after confirming idempotency (recommendation only)",
+      "description": "Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.",
+      "target_component": "billing_revenue_transform",
+      "rationale": "Retrying before fixing the cause or confirming idempotency can duplicate records or corrupt downstream data.",
+      "supporting_evidence_ids": [
+        "EV-0008",
+        "EV-0002",
+        "EV-0003",
+        "EV-0007",
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Recover missed processing once the root condition is resolved.",
+      "risk": "medium",
+      "risk_notes": "WARNING: Duplicate processing and data-integrity risks are unknown unless idempotency/deduplication is confirmed by the component owner.",
+      "preconditions": [
+        "Confirm the underlying failure cause has been resolved or mitigated.",
+        "Verify job idempotency, transactional guarantees, and partial-write state.",
+        "Confirm downstream consumers can safely handle replay if partial output exists."
+      ],
+      "rollback_considerations": "Capture pre-retry row counts/checkpoints so any unintended duplicates can be isolated.",
+      "verification_steps": [
+        "Validate record counts, schema conformance, and pipeline completion status in a non-production check first.",
+        "Confirm no duplicate keys or corrupted aggregates appear downstream."
+      ],
+      "safe_to_consider": false,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    }
+  ],
+  "approval": {
+    "required": true,
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": [],
+    "remediation_execution_enabled": false
+  },
+  "limitations": [
+    "Not configured source(s): configuration, dependencies.",
+    "Duplicate signal check skipped (no prior signal history supplied).",
+    "Staleness check skipped (no deterministic reference_time supplied).",
+    "Read-only advisor: no code, configuration, or infrastructure changes are executed.",
+    "Approval package requires human review before any manual action is taken.",
+    "Scenario uses synthetic practice data \u2014 not live production telemetry."
+  ],
+  "run_metadata": {
+    "execution_mode": "deterministic",
+    "model_provider": "none",
+    "model_name": "none (deterministic rules)",
+    "prompt_version": "none",
+    "evidence_count": 10,
+    "synthetic_data": true,
+    "policy_label": "Read-only \u2014 recommendations only",
+    "security_summary": {
+      "total_items": 10,
+      "total_redactions": {},
+      "flagged_item_count": 0,
+      "flagged_items": []
+    },
+    "investigation_id": "INV-24E6CAE04D",
+    "seed": 0,
+    "tool_calls": 8,
+    "playbook_used": "generic_fallback",
+    "loop_count": 0,
+    "llm_usage": {
+      "provider": "none",
+      "model": "none (deterministic rules)",
+      "prompt_version": "none",
+      "deterministic_mode": true,
+      "fallback_used": false,
+      "fallback_reason": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "latency_ms": 0.0,
+      "attempts": 0,
+      "seed": 0,
+      "live_platform_accessed": false
+    },
+    "workflow_trace": [
+      {
+        "stage": "normalize_signal",
+        "outcome": "ok",
+        "detail": "Normalized incident 'INC-008'",
+        "duration_ms": 1.036
+      },
+      {
+        "stage": "validate_signal",
+        "outcome": "ok",
+        "detail": "Signal structure validated",
+        "duration_ms": 0.001
+      },
+      {
+        "stage": "load_evidence",
+        "outcome": "ok",
+        "detail": "Collected 10 evidence record(s)",
+        "duration_ms": 0.485
+      },
+      {
+        "stage": "redact_evidence",
+        "outcome": "ok",
+        "detail": "Redacted 10 record(s); redactions=0, injection_flags=0",
+        "duration_ms": 0.374
+      },
+      {
+        "stage": "classify_signal",
+        "outcome": "ok",
+        "detail": "Classified as 'confirmed_incident'",
+        "duration_ms": 0.032
+      },
+      {
+        "stage": "build_timeline",
+        "outcome": "ok",
+        "detail": "Ordered 10 event(s) (0 untimestamped)",
+        "duration_ms": 0.155
+      },
+      {
+        "stage": "investigate",
+        "outcome": "ok",
+        "detail": "Prepared context: 10 record(s), playbook='generic_fallback', blast_radius=0",
+        "duration_ms": 0.016
+      },
+      {
+        "stage": "diagnose_root_cause",
+        "outcome": "ok",
+        "detail": "Diagnosis status='probable', confidence=medium",
+        "duration_ms": 0.128
+      },
+      {
+        "stage": "validate_diagnosis",
+        "outcome": "ok",
+        "detail": "All diagnosis evidence references verified",
+        "duration_ms": 0.022
+      },
+      {
+        "stage": "recommend_remediation",
+        "outcome": "ok",
+        "detail": "Generated 3 non-executing recommendation(s)",
+        "duration_ms": 0.022
+      }
+    ]
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "status": "needs_human_review",
+  "incident_id": "INC-005",
+  "validation_errors": [],
+  "classification": {
+    "label": "needs_human_review",
+    "is_incident": null,
+    "failure_domain": "unknown",
+    "severity": "unassessed",
+    "severity_basis": "No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly.",
+    "validation_errors": [],
+    "rules_fired": [
+      {
+        "rule_id": "RULE_REQUIRED_FIELDS",
+        "outcome": "pass",
+        "detail": "All required incident and signal fields present"
+      },
+      {
+        "rule_id": "RULE_SIGNAL_TYPE_AND_SOURCE",
+        "outcome": "pass",
+        "detail": "Validated signal 'report_refresh_anomaly' from source 'bi_monitor'"
+      },
+      {
+        "rule_id": "RULE_TIMESTAMP_FORMAT",
+        "outcome": "pass",
+        "detail": "Signal timestamp parsed as timezone-aware UTC"
+      },
+      {
+        "rule_id": "RULE_SOURCE_AVAILABILITY",
+        "outcome": "info",
+        "detail": "3 available source(s), 3 evidence record(s)"
+      },
+      {
+        "rule_id": "RULE_CONFLICTING_EVIDENCE",
+        "outcome": "flag",
+        "detail": "Failure evidence (1) conflicts with healthy execution history (2)"
+      },
+      {
+        "rule_id": "RULE_SEVERITY_ASSESSMENT",
+        "outcome": "info",
+        "detail": "Severity 'unassessed': No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly."
+      },
+      {
+        "rule_id": "RULE_ALERT_GROUPING",
+        "outcome": "info",
+        "detail": "Grouped 1 alert(s) into GRP-001 for (revenue_mart_refresh, staging)."
+      }
+    ],
+    "reasons": [
+      "Retrieved evidence contains conflicting failure and healthy execution signals."
+    ],
+    "supporting_evidence_ids": [
+      "EV-0001"
+    ],
+    "contradicting_evidence_ids": [
+      "EV-0003",
+      "EV-0002"
+    ],
+    "limitations": [
+      "Not configured source(s): changes, code, configuration, dependencies, past_incidents.",
+      "Duplicate signal check skipped (no prior signal history supplied).",
+      "Staleness check skipped (no deterministic reference_time supplied)."
+    ],
+    "source_availability": {
+      "available_sources": [
+        "execution_history",
+        "logs",
+        "metrics"
+      ],
+      "failed_sources": [],
+      "not_configured_sources": [
+        "changes",
+        "code",
+        "configuration",
+        "dependencies",
+        "past_incidents"
+      ],
+      "evidence_record_count": 3
+    },
+    "is_stale": null,
+    "is_duplicate": null,
+    "signal_fingerprint": "INC-005|report_refresh_anomaly|bi_monitor|2026-12-20T07:50:00Z|revenue_mart_refresh",
+    "alert_group": {
+      "group_id": "GRP-001",
+      "primary_incident_id": "INC-005",
+      "component": "revenue_mart_refresh",
+      "environment": "staging",
+      "alert_ids": [
+        "INC-005"
+      ],
+      "alert_count": 1,
+      "total_groups": 1
+    }
+  },
+  "source_summary": {
+    "logs": {
+      "status": "success",
+      "records_collected": 1,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "metrics": {
+      "status": "success",
+      "records_collected": 1,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "execution_history": {
+      "status": "success",
+      "records_collected": 1,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "configuration": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "changes": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "dependencies": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "code": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    },
+    "past_incidents": {
+      "status": "not_configured",
+      "records_collected": 0,
+      "skipped_records": 0,
+      "error_count": 0,
+      "diagnostics": []
+    }
+  },
+  "source_errors": {},
+  "security_summary": {
+    "total_items": 3,
+    "total_redactions": {},
+    "flagged_item_count": 0,
+    "flagged_items": []
+  },
+  "blast_radius": null,
+  "past_incident_matches": [],
+  "playbook_used": "generic_fallback",
+  "loop_count": 0,
+  "loop_history": [],
+  "diagnosis": null,
+  "recommendations": [],
+  "approval_package": null,
+  "warnings": [],
+  "limitations": [
+    "Not configured source(s): changes, code, configuration, dependencies, past_incidents.",
+    "Duplicate signal check skipped (no prior signal history supplied).",
+    "Staleness check skipped (no deterministic reference_time supplied)."
+  ],
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": []
+  },
+  "trace": [
+    {
+      "stage": "normalize_signal",
+      "outcome": "ok",
+      "detail": "Normalized incident 'INC-005'",
+      "duration_ms": 0.659
+    },
+    {
+      "stage": "validate_signal",
+      "outcome": "ok",
+      "detail": "Signal structure validated",
+      "duration_ms": 0.002
+    },
+    {
+      "stage": "load_evidence",
+      "outcome": "ok",
+      "detail": "Collected 3 evidence record(s)",
+      "duration_ms": 0.269
+    },
+    {
+      "stage": "redact_evidence",
+      "outcome": "ok",
+      "detail": "Redacted 3 record(s); redactions=0, injection_flags=0",
+      "duration_ms": 0.09
+    },
+    {
+      "stage": "classify_signal",
+      "outcome": "stopped",
+      "detail": "Classified as 'needs_human_review'",
+      "duration_ms": 0.025
+    },
+    {
+      "stage": "finalize_report",
+      "outcome": "ok",
+      "detail": "Uncertainty report generated; human review required.",
+      "duration_ms": 0.0
+    }
+  ],
+  "run_metadata": {
+    "investigation_id": "INV-5BDED12E65",
+    "execution_mode": "deterministic",
+    "model_provider": "none",
+    "model_name": "none (deterministic rules)",
+    "prompt_version": "none",
+    "seed": 0,
+    "policy_label": "Read-only \u2014 recommendations only",
+    "tool_calls": 5
+  }
+}

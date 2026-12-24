@@ -1,0 +1,687 @@
+{
+  "schema_version": "1.0",
+  "investigation_id": "INV-8FD0A7E7F8",
+  "incident_id": "INC-002",
+  "generated_at": "2026-12-24T04:21:09.245468Z",
+  "incident_summary": {
+    "incident_id": "INC-002",
+    "component": "orders_etl_pipeline",
+    "environment": "staging",
+    "signal_name": "pipeline_execution_failed",
+    "signal_source": "monitoring_system",
+    "signal_timestamp": "2026-12-20T11:15:00Z",
+    "synthetic_data": true,
+    "observed_summary": "Retrieved 12 evidence record(s). Failure symptoms were observed across application_log, execution_history, metric (earliest failure: EV-0003)."
+  },
+  "classification": {
+    "label": "confirmed_incident",
+    "is_incident": true,
+    "failure_domain": "unknown",
+    "severity": "medium",
+    "severity_basis": "Derived from: downstream spread=1 component(s) (+1) (score=1).",
+    "validation_errors": [],
+    "rules_fired": [
+      {
+        "rule_id": "RULE_REQUIRED_FIELDS",
+        "outcome": "pass",
+        "detail": "All required incident and signal fields present"
+      },
+      {
+        "rule_id": "RULE_SIGNAL_TYPE_AND_SOURCE",
+        "outcome": "pass",
+        "detail": "Validated signal 'pipeline_execution_failed' from source 'monitoring_system'"
+      },
+      {
+        "rule_id": "RULE_TIMESTAMP_FORMAT",
+        "outcome": "pass",
+        "detail": "Signal timestamp parsed as timezone-aware UTC"
+      },
+      {
+        "rule_id": "RULE_SOURCE_AVAILABILITY",
+        "outcome": "info",
+        "detail": "6 available source(s), 12 evidence record(s)"
+      },
+      {
+        "rule_id": "RULE_EVIDENCE_CORROBORATION",
+        "outcome": "confirmed",
+        "detail": "Failure corroborated across 3 independent source types: application_log, execution_history, metric"
+      },
+      {
+        "rule_id": "RULE_SEVERITY_ASSESSMENT",
+        "outcome": "info",
+        "detail": "Severity 'medium': Derived from: downstream spread=1 component(s) (+1) (score=1)."
+      },
+      {
+        "rule_id": "RULE_ALERT_GROUPING",
+        "outcome": "info",
+        "detail": "Grouped 1 alert(s) into GRP-001 for (orders_etl_pipeline, staging)."
+      }
+    ],
+    "reasons": [
+      "Abnormal signal is corroborated across multiple independent sources (application_log, execution_history, metric)."
+    ],
+    "supporting_evidence_ids": [
+      "EV-0003",
+      "EV-0006",
+      "EV-0005"
+    ],
+    "contradicting_evidence_ids": [],
+    "limitations": [
+      "Not configured source(s): code, past_incidents.",
+      "Duplicate signal check skipped (no prior signal history supplied).",
+      "Staleness check skipped (no deterministic reference_time supplied)."
+    ],
+    "source_availability": {
+      "available_sources": [
+        "changes",
+        "configuration",
+        "dependencies",
+        "execution_history",
+        "logs",
+        "metrics"
+      ],
+      "failed_sources": [],
+      "not_configured_sources": [
+        "code",
+        "past_incidents"
+      ],
+      "evidence_record_count": 12
+    },
+    "is_stale": null,
+    "is_duplicate": null,
+    "signal_fingerprint": "INC-002|pipeline_execution_failed|monitoring_system|2026-12-20T11:15:00Z|orders_etl_pipeline",
+    "alert_group": {
+      "group_id": "GRP-001",
+      "primary_incident_id": "INC-002",
+      "component": "orders_etl_pipeline",
+      "environment": "staging",
+      "alert_ids": [
+        "INC-002"
+      ],
+      "alert_count": 1,
+      "total_groups": 1
+    }
+  },
+  "impact_assessment": {
+    "severity": "medium",
+    "basis": "Derived from: downstream spread=1 component(s) (+1) (score=1).",
+    "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
+    "affected_component": "orders_etl_pipeline",
+    "environment": "staging",
+    "downstream_impact": "not_assessed"
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-12-20T11:00:00Z",
+      "description": "Scheduled run RUN-099 completed",
+      "evidence_ids": [
+        "EV-0001"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "orders_etl_pipeline"
+    },
+    {
+      "timestamp": "2026-12-20T11:00:00Z",
+      "description": "Metric 'pipeline_failure_count' recorded value 0",
+      "evidence_ids": [
+        "EV-0004"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T11:08:00Z",
+      "description": "Configuration 'batch_size' = 500",
+      "evidence_ids": [
+        "EV-0007"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "configuration",
+      "source_type": "configuration",
+      "component": "orders_etl_pipeline"
+    },
+    {
+      "timestamp": "2026-12-20T11:08:00Z",
+      "description": "Configuration 'retry_limit' = 2",
+      "evidence_ids": [
+        "EV-0008"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "configuration",
+      "source_type": "configuration",
+      "component": "orders_etl_pipeline"
+    },
+    {
+      "timestamp": "2026-12-20T11:08:00Z",
+      "description": "Configuration 'db_password' = [REDACTED_SECRET]",
+      "evidence_ids": [
+        "EV-0009"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "configuration",
+      "source_type": "configuration",
+      "component": "orders_etl_pipeline"
+    },
+    {
+      "timestamp": "2026-12-20T11:08:00Z",
+      "description": "Change 'CHG-204' (deployment) on component 'orders_etl_pipeline' version 2.3.0 -> 2.4.0: Rolled out updated batch processing release",
+      "evidence_ids": [
+        "EV-0010"
+      ],
+      "event_type": "change_event",
+      "relation_type": "direct_observation",
+      "source_name": "changes",
+      "source_type": "change_history",
+      "component": "orders_etl_pipeline"
+    },
+    {
+      "timestamp": "2026-12-20T11:14:00Z",
+      "description": "Scheduled run RUN-100 started",
+      "evidence_ids": [
+        "EV-0002"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "orders_etl_pipeline"
+    },
+    {
+      "timestamp": "2026-12-20T11:14:30Z",
+      "description": "Dependency 'source_api' (upstream) reported status HEALTHY (version 1.8.2)",
+      "evidence_ids": [
+        "EV-0011"
+      ],
+      "event_type": "dependency_status",
+      "relation_type": "direct_observation",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "component": "source_api"
+    },
+    {
+      "timestamp": "2026-12-20T11:14:35Z",
+      "description": "Dependency 'warehouse_sink' (downstream) reported status HEALTHY",
+      "evidence_ids": [
+        "EV-0012"
+      ],
+      "event_type": "dependency_status",
+      "relation_type": "direct_observation",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "component": "warehouse_sink"
+    },
+    {
+      "timestamp": "2026-12-20T11:15:00Z",
+      "description": "Batch transform failed during execution",
+      "evidence_ids": [
+        "EV-0003"
+      ],
+      "event_type": "failure",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "orders_etl_pipeline"
+    },
+    {
+      "timestamp": "2026-12-20T11:15:00Z",
+      "description": "Metric 'pipeline_failure_count' recorded value 1",
+      "evidence_ids": [
+        "EV-0005"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T11:15:05Z",
+      "description": "Execution run 'RUN-100' for component 'orders_etl_pipeline' ended with status FAILED",
+      "evidence_ids": [
+        "EV-0006"
+      ],
+      "event_type": "failed_run",
+      "relation_type": "direct_observation",
+      "source_name": "execution_history",
+      "source_type": "execution_history",
+      "component": "orders_etl_pipeline"
+    }
+  ],
+  "root_cause": {
+    "status": "probable",
+    "failure_domain": "infrastructure_or_config",
+    "observed_summary": "Retrieved 12 evidence record(s). Failure symptoms were observed across application_log, execution_history, metric (earliest failure: EV-0003).",
+    "earliest_failure_evidence_id": "EV-0003",
+    "root_cause_hypothesis": "A recent change occurred prior to failure onset and is the leading candidate cause (temporally associated, not yet confirmed).",
+    "selected_hypothesis_id": "HYP-002",
+    "hypotheses": [
+      {
+        "hypothesis_id": "HYP-001",
+        "title": "Execution or processing failure confirmed (root cause unobserved)",
+        "description": "Evidence confirms that the component failed, but failure symptoms alone do not reveal the underlying cause.",
+        "failure_domain": "unknown",
+        "status": "unresolved",
+        "supporting_evidence_ids": [
+          "EV-0003",
+          "EV-0006",
+          "EV-0005"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Underlying error details/stack trace or schema/query diagnostics"
+        ],
+        "evidence_relationship": "direct_observation",
+        "rationale": "Failure is corroborated by 3 evidence record(s) across 3 source type(s), confirming what failed\u2014not why."
+      },
+      {
+        "hypothesis_id": "HYP-002",
+        "title": "Recent change temporally associated with failure window",
+        "description": "One or more changes preceded the earliest observed failure and merit inspection as a candidate cause.",
+        "failure_domain": "infrastructure_or_config",
+        "status": "probable",
+        "supporting_evidence_ids": [
+          "EV-0010",
+          "EV-0003",
+          "EV-0006",
+          "EV-0005"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Change diff, deployment logs, or reproduction confirming causal link"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Change evidence (EV-0010) precedes the first observed failure (EV-0003), making it a plausible candidate pending verification."
+      },
+      {
+        "hypothesis_id": "HYP-003",
+        "title": "Upstream dependency outage",
+        "description": "Evaluate whether an upstream dependency outage caused the failure.",
+        "failure_domain": "api_or_dependency",
+        "status": "rejected",
+        "supporting_evidence_ids": [],
+        "contradicting_evidence_ids": [
+          "EV-0011",
+          "EV-0012"
+        ],
+        "missing_evidence": [],
+        "evidence_relationship": "unsupported",
+        "rationale": "Rejected because available dependency evidence (EV-0011, EV-0012) reports healthy status."
+      }
+    ],
+    "causal_chain": [
+      {
+        "step_number": 1,
+        "description": "Change 'CHG-204' (deployment) on component 'orders_etl_pipeline' version 2.3.0 -> 2.4.0: Rolled out updated batch processing release",
+        "evidence_ids": [
+          "EV-0010"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T11:08:00Z"
+      },
+      {
+        "step_number": 2,
+        "description": "Batch transform failed during execution",
+        "evidence_ids": [
+          "EV-0003"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T11:15:00Z"
+      },
+      {
+        "step_number": 3,
+        "description": "Metric 'pipeline_failure_count' recorded value 1",
+        "evidence_ids": [
+          "EV-0005"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T11:15:00Z"
+      },
+      {
+        "step_number": 4,
+        "description": "Execution run 'RUN-100' for component 'orders_etl_pipeline' ended with status FAILED",
+        "evidence_ids": [
+          "EV-0006"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T11:15:05Z"
+      }
+    ],
+    "correlation_notes": [
+      "A recorded change occurred before or at the first observed failure; this is a temporal association, not confirmed proof of causation."
+    ],
+    "evidence_to_confirm_or_disprove": [
+      "Review the change diff, deployment logs, and pre-change baseline to confirm or disprove causation."
+    ],
+    "validation_warnings": []
+  },
+  "confidence": {
+    "score": 0.65,
+    "level": "medium",
+    "rationale": "Score 0.65 (medium) from transparent rubric: evidence quality 0.25, independent corroboration 0.25 (4 source type(s)), causal depth 0.12 (correlational), temporal ordering 0.15, contradiction penalty -0.00, missing-source penalty -0.00. Capped at 0.65 because temporal correlation alone does not prove causation.",
+    "rubric_breakdown": {
+      "evidence_quality": 0.25,
+      "independent_corroboration": 0.25,
+      "unique_supporting_source_types": 4,
+      "causal_depth": 0.12,
+      "causal_evidence_strength": "correlational",
+      "temporal_ordering": 0.15,
+      "contradiction_penalty": 0.0,
+      "missing_source_penalty": 0.0,
+      "cap_applied": "temporal_correlation_not_proof_cap"
+    },
+    "is_calibrated_probability": false
+  },
+  "supporting_evidence": [
+    {
+      "evidence_id": "EV-0010",
+      "source_type": "change_history",
+      "source_name": "changes",
+      "timestamp": "2026-12-20T11:08:00Z",
+      "observation": "Change 'CHG-204' (deployment) on component 'orders_etl_pipeline' version 2.3.0 -> 2.4.0: Rolled out updated batch processing release",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "change_id": "CHG-204",
+        "change_type": "deployment",
+        "component": "orders_etl_pipeline",
+        "version": "2.4.0",
+        "previous_version": "2.3.0",
+        "author": "[REDACTED_EMAIL]",
+        "source_provenance": "changes.json",
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0003",
+      "source_type": "application_log",
+      "source_name": "logs",
+      "timestamp": "2026-12-20T11:15:00Z",
+      "observation": "Batch transform failed during execution",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "level": "ERROR",
+        "component": "orders_etl_pipeline",
+        "record_number": 3,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0006",
+      "source_type": "execution_history",
+      "source_name": "execution_history",
+      "timestamp": "2026-12-20T11:15:05Z",
+      "observation": "Execution run 'RUN-100' for component 'orders_etl_pipeline' ended with status FAILED",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "run_id": "RUN-100",
+        "component": "orders_etl_pipeline",
+        "status": "FAILED",
+        "started_at": "2026-12-20T11:14:00Z",
+        "ended_at": "2026-12-20T11:15:05Z",
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0005",
+      "source_type": "metric",
+      "source_name": "metrics",
+      "timestamp": "2026-12-20T11:15:00Z",
+      "observation": "Metric 'pipeline_failure_count' recorded value 1",
+      "relevance": "medium",
+      "retrieval_status": "success",
+      "metadata": {
+        "metric_name": "pipeline_failure_count",
+        "value": 1,
+        "record_number": 2,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    }
+  ],
+  "contradicting_evidence": [],
+  "missing_evidence": [],
+  "recommendations": [
+    {
+      "recommendation_id": "REC-001",
+      "category": "inspect_verify",
+      "title": "Verify the leading hypothesis before making any change",
+      "description": "Perform read-only verification of the leading candidate cause, inspecting diffs, detailed error output, and impacted downstream components.",
+      "target_component": "orders_etl_pipeline",
+      "rationale": "A recent change occurred prior to failure onset and is the leading candidate cause (temporally associated, not yet confirmed).",
+      "supporting_evidence_ids": [
+        "EV-0010",
+        "EV-0003",
+        "EV-0006",
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Confirm or rule out the leading hypothesis with minimal risk.",
+      "risk": "low",
+      "risk_notes": "Read-only verification introduces no production mutation risk.",
+      "preconditions": [
+        "Read-only access to detailed logs, diffs, and downstream checks."
+      ],
+      "rollback_considerations": "Not applicable \u2014 no changes are performed.",
+      "verification_steps": [
+        "Confirm the observed failure matches the suspected mechanism.",
+        "Record findings and confirm blast radius before seeking remediation approval."
+      ],
+      "safe_to_consider": true,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-002",
+      "category": "rollback_change",
+      "title": "Consider rolling back the evidenced recent change (recommendation only)",
+      "description": "If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. TraceGate will NOT execute this rollback.",
+      "target_component": "orders_etl_pipeline",
+      "rationale": "Change-history evidence precedes failure onset. Note: current evidence shows temporal correlation only, not confirmed causation.",
+      "supporting_evidence_ids": [
+        "EV-0010"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Restore prior known-good behavior if the recent change caused the regression.",
+      "risk": "high",
+      "risk_notes": "WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible. Mandatory human approval required.",
+      "preconditions": [
+        "Confirm via change diff and logs that the change actually caused the failure.",
+        "Verify the previous version is available and compatible with current data/schema state.",
+        "Obtain explicit human approval from the service owner before executing manually."
+      ],
+      "rollback_considerations": "If rolling back introduces new issues, keep the failed release artifact available for controlled roll-forward after patching.",
+      "verification_steps": [
+        "Validate health in staging/non-production first when feasible.",
+        "Monitor failure metrics and execution status after approved manual rollback."
+      ],
+      "safe_to_consider": false,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-003",
+      "category": "retry_or_replay",
+      "title": "Consider a manual retry only after confirming idempotency (recommendation only)",
+      "description": "Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.",
+      "target_component": "orders_etl_pipeline",
+      "rationale": "Retrying before fixing the cause or confirming idempotency can duplicate records or corrupt downstream data.",
+      "supporting_evidence_ids": [
+        "EV-0010",
+        "EV-0003",
+        "EV-0006",
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Recover missed processing once the root condition is resolved.",
+      "risk": "medium",
+      "risk_notes": "WARNING: Duplicate processing and data-integrity risks are unknown unless idempotency/deduplication is confirmed by the component owner.",
+      "preconditions": [
+        "Confirm the underlying failure cause has been resolved or mitigated.",
+        "Verify job idempotency, transactional guarantees, and partial-write state.",
+        "Confirm downstream consumers can safely handle replay if partial output exists."
+      ],
+      "rollback_considerations": "Capture pre-retry row counts/checkpoints so any unintended duplicates can be isolated.",
+      "verification_steps": [
+        "Validate record counts, schema conformance, and pipeline completion status in a non-production check first.",
+        "Confirm no duplicate keys or corrupted aggregates appear downstream."
+      ],
+      "safe_to_consider": false,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    }
+  ],
+  "approval": {
+    "required": true,
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": [],
+    "remediation_execution_enabled": false
+  },
+  "limitations": [
+    "Not configured source(s): code, past_incidents.",
+    "Duplicate signal check skipped (no prior signal history supplied).",
+    "Staleness check skipped (no deterministic reference_time supplied).",
+    "Read-only advisor: no code, configuration, or infrastructure changes are executed.",
+    "Approval package requires human review before any manual action is taken.",
+    "Scenario uses synthetic practice data \u2014 not live production telemetry."
+  ],
+  "run_metadata": {
+    "execution_mode": "deterministic",
+    "model_provider": "none",
+    "model_name": "none (deterministic rules)",
+    "prompt_version": "none",
+    "evidence_count": 12,
+    "synthetic_data": true,
+    "policy_label": "Read-only \u2014 recommendations only",
+    "security_summary": {
+      "total_items": 12,
+      "total_redactions": {
+        "config_secret_key": 1
+      },
+      "flagged_item_count": 0,
+      "flagged_items": []
+    },
+    "investigation_id": "INV-8FD0A7E7F8",
+    "seed": 0,
+    "tool_calls": 8,
+    "playbook_used": "generic_fallback",
+    "loop_count": 0,
+    "llm_usage": {
+      "provider": "none",
+      "model": "none (deterministic rules)",
+      "prompt_version": "none",
+      "deterministic_mode": true,
+      "fallback_used": false,
+      "fallback_reason": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "latency_ms": 0.0,
+      "attempts": 0,
+      "seed": 0,
+      "live_platform_accessed": false
+    },
+    "workflow_trace": [
+      {
+        "stage": "normalize_signal",
+        "outcome": "ok",
+        "detail": "Normalized incident 'INC-002'",
+        "duration_ms": 1.107
+      },
+      {
+        "stage": "validate_signal",
+        "outcome": "ok",
+        "detail": "Signal structure validated",
+        "duration_ms": 0.004
+      },
+      {
+        "stage": "load_evidence",
+        "outcome": "ok",
+        "detail": "Collected 12 evidence record(s)",
+        "duration_ms": 0.518
+      },
+      {
+        "stage": "redact_evidence",
+        "outcome": "ok",
+        "detail": "Redacted 12 record(s); redactions=1, injection_flags=0",
+        "duration_ms": 0.36
+      },
+      {
+        "stage": "classify_signal",
+        "outcome": "ok",
+        "detail": "Classified as 'confirmed_incident'",
+        "duration_ms": 0.04
+      },
+      {
+        "stage": "build_timeline",
+        "outcome": "ok",
+        "detail": "Ordered 12 event(s) (0 untimestamped)",
+        "duration_ms": 0.136
+      },
+      {
+        "stage": "investigate",
+        "outcome": "ok",
+        "detail": "Prepared context: 12 record(s), playbook='generic_fallback', blast_radius=1",
+        "duration_ms": 0.013
+      },
+      {
+        "stage": "diagnose_root_cause",
+        "outcome": "ok",
+        "detail": "Diagnosis status='probable', confidence=medium",
+        "duration_ms": 0.131
+      },
+      {
+        "stage": "validate_diagnosis",
+        "outcome": "ok",
+        "detail": "All diagnosis evidence references verified",
+        "duration_ms": 0.026
+      },
+      {
+        "stage": "recommend_remediation",
+        "outcome": "ok",
+        "detail": "Generated 3 non-executing recommendation(s)",
+        "duration_ms": 0.028
+      }
+    ]
+  }
+}

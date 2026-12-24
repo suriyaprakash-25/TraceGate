@@ -4,6 +4,11 @@
 
 **Live Demo:** https://tracegate.streamlit.app/ *(deployed on Streamlit Community Cloud)*
 
+### Submission Deliverables Quick Links
+- **Design Document:** [docs/design_document.md](docs/design_document.md) *(+ [docs/architecture.md](docs/architecture.md), [docs/TraceGate_SHAASTRA_2027.pptx](docs/TraceGate_SHAASTRA_2027.pptx))*
+- **Approval Packages & Reasoning Traces (all 11 bundles):** [submission_outputs/](submission_outputs/) *(verified `0` secret leaks; includes `benchmark_report.md`)*
+- **Usage Declaration:** [docs/usage_declaration.md](docs/usage_declaration.md) *(also summarized below)*
+
 > **READ-ONLY GUARANTEE:** TraceGate is an advisor, never an operator. It never executes remediation, edits code, alters configuration, restarts services, or mutates infrastructure. Every recommendation requires human approval (`execution_status: "not_executed"`, `applied: false`).
 
 ## Problem Statement

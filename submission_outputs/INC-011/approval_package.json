@@ -1,0 +1,595 @@
+{
+  "schema_version": "1.0",
+  "investigation_id": "INV-662B10958E",
+  "incident_id": "INC-011",
+  "generated_at": "2026-12-24T04:21:09.294569Z",
+  "incident_summary": {
+    "incident_id": "INC-011",
+    "component": "parcel_sla_aggregator",
+    "environment": "staging",
+    "signal_name": "null_rate_anomaly",
+    "signal_source": "data_quality_monitor",
+    "signal_timestamp": "2026-12-20T14:20:00Z",
+    "synthetic_data": true,
+    "observed_summary": "Retrieved 8 evidence record(s). Failure symptoms were observed across application_log, execution_history (earliest failure: EV-0002)."
+  },
+  "classification": {
+    "label": "confirmed_incident",
+    "is_incident": true,
+    "failure_domain": "unknown",
+    "severity": "medium",
+    "severity_basis": "Derived from: downstream spread=1 component(s) (+1) (score=1).",
+    "validation_errors": [],
+    "rules_fired": [
+      {
+        "rule_id": "RULE_REQUIRED_FIELDS",
+        "outcome": "pass",
+        "detail": "All required incident and signal fields present"
+      },
+      {
+        "rule_id": "RULE_SIGNAL_TYPE_AND_SOURCE",
+        "outcome": "pass",
+        "detail": "Validated signal 'null_rate_anomaly' from source 'data_quality_monitor'"
+      },
+      {
+        "rule_id": "RULE_TIMESTAMP_FORMAT",
+        "outcome": "pass",
+        "detail": "Signal timestamp parsed as timezone-aware UTC"
+      },
+      {
+        "rule_id": "RULE_SOURCE_AVAILABILITY",
+        "outcome": "info",
+        "detail": "5 available source(s), 8 evidence record(s)"
+      },
+      {
+        "rule_id": "RULE_EVIDENCE_CORROBORATION",
+        "outcome": "confirmed",
+        "detail": "Failure corroborated across 2 independent source types: application_log, execution_history"
+      },
+      {
+        "rule_id": "RULE_SEVERITY_ASSESSMENT",
+        "outcome": "info",
+        "detail": "Severity 'medium': Derived from: downstream spread=1 component(s) (+1) (score=1)."
+      },
+      {
+        "rule_id": "RULE_ALERT_GROUPING",
+        "outcome": "info",
+        "detail": "Grouped 1 alert(s) into GRP-001 for (parcel_sla_aggregator, staging)."
+      }
+    ],
+    "reasons": [
+      "Abnormal signal is corroborated across multiple independent sources (application_log, execution_history)."
+    ],
+    "supporting_evidence_ids": [
+      "EV-0002",
+      "EV-0005"
+    ],
+    "contradicting_evidence_ids": [],
+    "limitations": [
+      "Not configured source(s): changes, code, configuration.",
+      "Duplicate signal check skipped (no prior signal history supplied).",
+      "Staleness check skipped (no deterministic reference_time supplied)."
+    ],
+    "source_availability": {
+      "available_sources": [
+        "dependencies",
+        "execution_history",
+        "logs",
+        "metrics",
+        "past_incidents"
+      ],
+      "failed_sources": [],
+      "not_configured_sources": [
+        "changes",
+        "code",
+        "configuration"
+      ],
+      "evidence_record_count": 8
+    },
+    "is_stale": null,
+    "is_duplicate": null,
+    "signal_fingerprint": "INC-011|null_rate_anomaly|data_quality_monitor|2026-12-20T14:20:00Z|parcel_sla_aggregator",
+    "alert_group": {
+      "group_id": "GRP-001",
+      "primary_incident_id": "INC-011",
+      "component": "parcel_sla_aggregator",
+      "environment": "staging",
+      "alert_ids": [
+        "INC-011"
+      ],
+      "alert_count": 1,
+      "total_groups": 1
+    }
+  },
+  "impact_assessment": {
+    "severity": "medium",
+    "basis": "Derived from: downstream spread=1 component(s) (+1) (score=1).",
+    "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
+    "affected_component": "parcel_sla_aggregator",
+    "environment": "staging",
+    "downstream_impact": "not_assessed"
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-11-18T16:40:00Z",
+      "description": "Historical incident 'HIST-078' (domain: data_quality) on 'parcel_sla_aggregator': Unexpected null delivery_timestamp values arrived from carrier_scan_feed causing SLA null_rate anomaly",
+      "evidence_ids": [
+        "EV-0008"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "past_incidents",
+      "source_type": "past_incident",
+      "component": "parcel_sla_aggregator"
+    },
+    {
+      "timestamp": "2026-12-20T14:00:00Z",
+      "description": "Metric 'delivery_timestamp_null_rate' recorded value 0.002",
+      "evidence_ids": [
+        "EV-0003"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T14:10:00Z",
+      "description": "Dependency 'carrier_scan_feed' (upstream) reported status DEGRADED",
+      "evidence_ids": [
+        "EV-0006"
+      ],
+      "event_type": "dependency_degraded",
+      "relation_type": "direct_observation",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "component": "carrier_scan_feed"
+    },
+    {
+      "timestamp": "2026-12-20T14:18:00Z",
+      "description": "High null ratio detected in delivery_timestamp column (38.0% vs 0.2% baseline)",
+      "evidence_ids": [
+        "EV-0001"
+      ],
+      "event_type": "warning",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "parcel_sla_aggregator"
+    },
+    {
+      "timestamp": "2026-12-20T14:20:00Z",
+      "description": "Data quality threshold breached: null_rate exceeded 0.05 limit on partition 2026-12-20",
+      "evidence_ids": [
+        "EV-0002"
+      ],
+      "event_type": "failure",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "parcel_sla_aggregator"
+    },
+    {
+      "timestamp": "2026-12-20T14:20:00Z",
+      "description": "Metric 'delivery_timestamp_null_rate' recorded value 0.38",
+      "evidence_ids": [
+        "EV-0004"
+      ],
+      "event_type": "metric_observation",
+      "relation_type": "direct_observation",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "component": "unknown"
+    },
+    {
+      "timestamp": "2026-12-20T14:20:00Z",
+      "description": "Execution run 'RUN-1101' for component 'parcel_sla_aggregator' ended with status FAILED",
+      "evidence_ids": [
+        "EV-0005"
+      ],
+      "event_type": "failed_run",
+      "relation_type": "direct_observation",
+      "source_name": "execution_history",
+      "source_type": "execution_history",
+      "component": "parcel_sla_aggregator"
+    },
+    {
+      "timestamp": "2026-12-20T14:20:05Z",
+      "description": "Dependency 'sla_reporting_mart' (downstream) reported status HEALTHY",
+      "evidence_ids": [
+        "EV-0007"
+      ],
+      "event_type": "dependency_status",
+      "relation_type": "direct_observation",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "component": "sla_reporting_mart"
+    }
+  ],
+  "root_cause": {
+    "status": "probable",
+    "failure_domain": "api_or_dependency",
+    "observed_summary": "Retrieved 8 evidence record(s). Failure symptoms were observed across application_log, execution_history (earliest failure: EV-0002).",
+    "earliest_failure_evidence_id": "EV-0002",
+    "root_cause_hypothesis": "Upstream or downstream dependency degradation preceded the observed failure (pending causal verification).",
+    "selected_hypothesis_id": "HYP-003",
+    "hypotheses": [
+      {
+        "hypothesis_id": "HYP-001",
+        "title": "Execution or processing failure confirmed (root cause unobserved)",
+        "description": "Evidence confirms that the component failed, but failure symptoms alone do not reveal the underlying cause.",
+        "failure_domain": "unknown",
+        "status": "unresolved",
+        "supporting_evidence_ids": [
+          "EV-0002",
+          "EV-0005"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Underlying error details/stack trace or schema/query diagnostics",
+          "Missing source: configuration",
+          "Missing source: changes"
+        ],
+        "evidence_relationship": "direct_observation",
+        "rationale": "Failure is corroborated by 2 evidence record(s) across 2 source type(s), confirming what failed\u2014not why."
+      },
+      {
+        "hypothesis_id": "HYP-003",
+        "title": "Upstream or downstream dependency degradation",
+        "description": "Dependency health evidence indicates degradation prior to or at failure onset.",
+        "failure_domain": "api_or_dependency",
+        "status": "probable",
+        "supporting_evidence_ids": [
+          "EV-0006",
+          "EV-0002",
+          "EV-0005"
+        ],
+        "contradicting_evidence_ids": [
+          "EV-0007"
+        ],
+        "missing_evidence": [
+          "Dependency timeout/error payload confirming propagation path"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Unhealthy dependency evidence (EV-0006) precedes or aligns with failure onset."
+      }
+    ],
+    "causal_chain": [
+      {
+        "step_number": 1,
+        "description": "Dependency 'carrier_scan_feed' (upstream) reported status DEGRADED",
+        "evidence_ids": [
+          "EV-0006"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T14:10:00Z"
+      },
+      {
+        "step_number": 2,
+        "description": "Data quality threshold breached: null_rate exceeded 0.05 limit on partition 2026-12-20",
+        "evidence_ids": [
+          "EV-0002"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T14:20:00Z"
+      },
+      {
+        "step_number": 3,
+        "description": "Execution run 'RUN-1101' for component 'parcel_sla_aggregator' ended with status FAILED",
+        "evidence_ids": [
+          "EV-0005"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T14:20:00Z"
+      }
+    ],
+    "correlation_notes": [
+      "Dependency degradation precedes or aligns with failure onset; verify error propagation before confirming root cause."
+    ],
+    "evidence_to_confirm_or_disprove": [
+      "Inspect dependency error responses and propagation logs to confirm causal link."
+    ],
+    "validation_warnings": []
+  },
+  "confidence": {
+    "score": 0.65,
+    "level": "medium",
+    "rationale": "Score 0.65 (medium) from transparent rubric: evidence quality 0.25, independent corroboration 0.25 (3 source type(s)), causal depth 0.12 (correlational), temporal ordering 0.15, contradiction penalty -0.00, missing-source penalty -0.10. Capped at 0.65 because temporal correlation alone does not prove causation.",
+    "rubric_breakdown": {
+      "evidence_quality": 0.25,
+      "independent_corroboration": 0.25,
+      "unique_supporting_source_types": 3,
+      "causal_depth": 0.12,
+      "causal_evidence_strength": "correlational",
+      "temporal_ordering": 0.15,
+      "contradiction_penalty": 0.0,
+      "missing_source_penalty": 0.1,
+      "cap_applied": "temporal_correlation_not_proof_cap"
+    },
+    "is_calibrated_probability": false
+  },
+  "supporting_evidence": [
+    {
+      "evidence_id": "EV-0006",
+      "source_type": "dependency_health",
+      "source_name": "dependencies",
+      "timestamp": "2026-12-20T14:10:00Z",
+      "observation": "Dependency 'carrier_scan_feed' (upstream) reported status DEGRADED",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "dependency_name": "carrier_scan_feed",
+        "component": "carrier_scan_feed",
+        "direction": "upstream",
+        "dependency_status": "DEGRADED",
+        "version": null,
+        "latency_ms": 540,
+        "source_provenance": "dependencies.json",
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0002",
+      "source_type": "application_log",
+      "source_name": "logs",
+      "timestamp": "2026-12-20T14:20:00Z",
+      "observation": "Data quality threshold breached: null_rate exceeded 0.05 limit on partition 2026-12-20",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "level": "ERROR",
+        "component": "parcel_sla_aggregator",
+        "record_number": 2,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0005",
+      "source_type": "execution_history",
+      "source_name": "execution_history",
+      "timestamp": "2026-12-20T14:20:00Z",
+      "observation": "Execution run 'RUN-1101' for component 'parcel_sla_aggregator' ended with status FAILED",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "run_id": "RUN-1101",
+        "component": "parcel_sla_aggregator",
+        "status": "FAILED",
+        "started_at": "2026-12-20T14:15:00Z",
+        "ended_at": "2026-12-20T14:20:00Z",
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    }
+  ],
+  "contradicting_evidence": [],
+  "missing_evidence": [
+    "configuration",
+    "changes"
+  ],
+  "recommendations": [
+    {
+      "recommendation_id": "REC-001",
+      "category": "inspect_verify",
+      "title": "Verify the leading hypothesis before making any change",
+      "description": "Perform read-only verification of the leading candidate cause, inspecting diffs, detailed error output, and impacted downstream components.",
+      "target_component": "parcel_sla_aggregator",
+      "rationale": "Upstream or downstream dependency degradation preceded the observed failure (pending causal verification).",
+      "supporting_evidence_ids": [
+        "EV-0006",
+        "EV-0002",
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Confirm or rule out the leading hypothesis with minimal risk.",
+      "risk": "low",
+      "risk_notes": "Read-only verification introduces no production mutation risk.",
+      "preconditions": [
+        "Read-only access to detailed logs, diffs, and downstream checks."
+      ],
+      "rollback_considerations": "Not applicable \u2014 no changes are performed.",
+      "verification_steps": [
+        "Confirm the observed failure matches the suspected mechanism.",
+        "Record findings and confirm blast radius before seeking remediation approval."
+      ],
+      "safe_to_consider": true,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-002",
+      "category": "check_dependency",
+      "title": "Inspect degraded upstream/downstream dependency health",
+      "description": "Review error responses, latency, rate-limit status, and service health for the degraded dependency before changing this component.",
+      "target_component": "parcel_sla_aggregator",
+      "rationale": "Dependency health evidence precedes or aligns with the observed failure.",
+      "supporting_evidence_ids": [
+        "EV-0006"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Determine whether recovery requires waiting on or escalating the dependency.",
+      "risk": "low",
+      "risk_notes": "Read-only check carries no mutation risk.",
+      "preconditions": [
+        "Access to dependency status dashboard or owner contact."
+      ],
+      "rollback_considerations": "Not applicable \u2014 read-only check.",
+      "verification_steps": [
+        "Confirm dependency returns to healthy status before planning any manual rerun."
+      ],
+      "safe_to_consider": true,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-003",
+      "category": "retry_or_replay",
+      "title": "Consider a manual retry only after confirming idempotency (recommendation only)",
+      "description": "Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.",
+      "target_component": "parcel_sla_aggregator",
+      "rationale": "Retrying before fixing the cause or confirming idempotency can duplicate records or corrupt downstream data.",
+      "supporting_evidence_ids": [
+        "EV-0006",
+        "EV-0002",
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Recover missed processing once the root condition is resolved.",
+      "risk": "medium",
+      "risk_notes": "WARNING: Duplicate processing and data-integrity risks are unknown unless idempotency/deduplication is confirmed by the component owner.",
+      "preconditions": [
+        "Confirm the underlying failure cause has been resolved or mitigated.",
+        "Verify job idempotency, transactional guarantees, and partial-write state.",
+        "Confirm downstream consumers can safely handle replay if partial output exists."
+      ],
+      "rollback_considerations": "Capture pre-retry row counts/checkpoints so any unintended duplicates can be isolated.",
+      "verification_steps": [
+        "Validate record counts, schema conformance, and pipeline completion status in a non-production check first.",
+        "Confirm no duplicate keys or corrupted aggregates appear downstream."
+      ],
+      "safe_to_consider": false,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    }
+  ],
+  "approval": {
+    "required": true,
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": [],
+    "remediation_execution_enabled": false
+  },
+  "limitations": [
+    "Not configured source(s): changes, code, configuration.",
+    "Duplicate signal check skipped (no prior signal history supplied).",
+    "Staleness check skipped (no deterministic reference_time supplied).",
+    "Read-only advisor: no code, configuration, or infrastructure changes are executed.",
+    "Approval package requires human review before any manual action is taken.",
+    "Scenario uses synthetic practice data \u2014 not live production telemetry."
+  ],
+  "run_metadata": {
+    "execution_mode": "deterministic",
+    "model_provider": "none",
+    "model_name": "none (deterministic rules)",
+    "prompt_version": "none",
+    "evidence_count": 8,
+    "synthetic_data": true,
+    "policy_label": "Read-only \u2014 recommendations only",
+    "security_summary": {
+      "total_items": 8,
+      "total_redactions": {},
+      "flagged_item_count": 0,
+      "flagged_items": []
+    },
+    "investigation_id": "INV-662B10958E",
+    "seed": 0,
+    "tool_calls": 7,
+    "playbook_used": "generic_fallback",
+    "loop_count": 0,
+    "llm_usage": {
+      "provider": "none",
+      "model": "none (deterministic rules)",
+      "prompt_version": "none",
+      "deterministic_mode": true,
+      "fallback_used": false,
+      "fallback_reason": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "latency_ms": 0.0,
+      "attempts": 0,
+      "seed": 0,
+      "live_platform_accessed": false
+    },
+    "workflow_trace": [
+      {
+        "stage": "normalize_signal",
+        "outcome": "ok",
+        "detail": "Normalized incident 'INC-011'",
+        "duration_ms": 0.91
+      },
+      {
+        "stage": "validate_signal",
+        "outcome": "ok",
+        "detail": "Signal structure validated",
+        "duration_ms": 0.001
+      },
+      {
+        "stage": "load_evidence",
+        "outcome": "ok",
+        "detail": "Collected 8 evidence record(s)",
+        "duration_ms": 0.455
+      },
+      {
+        "stage": "redact_evidence",
+        "outcome": "ok",
+        "detail": "Redacted 8 record(s); redactions=0, injection_flags=0",
+        "duration_ms": 0.28
+      },
+      {
+        "stage": "classify_signal",
+        "outcome": "ok",
+        "detail": "Classified as 'confirmed_incident'",
+        "duration_ms": 0.026
+      },
+      {
+        "stage": "build_timeline",
+        "outcome": "ok",
+        "detail": "Ordered 8 event(s) (0 untimestamped)",
+        "duration_ms": 0.12
+      },
+      {
+        "stage": "investigate",
+        "outcome": "ok",
+        "detail": "Prepared context: 8 record(s), playbook='generic_fallback', blast_radius=1",
+        "duration_ms": 0.017
+      },
+      {
+        "stage": "diagnose_root_cause",
+        "outcome": "ok",
+        "detail": "Diagnosis status='probable', confidence=medium",
+        "duration_ms": 0.091
+      },
+      {
+        "stage": "validate_diagnosis",
+        "outcome": "ok",
+        "detail": "All diagnosis evidence references verified",
+        "duration_ms": 0.02
+      },
+      {
+        "stage": "recommend_remediation",
+        "outcome": "ok",
+        "detail": "Generated 3 non-executing recommendation(s)",
+        "duration_ms": 0.02
+      }
+    ]
+  }
+}

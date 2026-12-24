@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "investigation_id": "INV-4FE7AC28D5",
+  "incident_id": "INC-003",
+  "generated_at": "2026-12-24T04:21:09.251159Z",
+  "final_status": "likely_false_alarm",
+  "execution_mode": "deterministic",
+  "model_provider": "none",
+  "model_name": "none (deterministic rules)",
+  "prompt_version": "none",
+  "seed": 0,
+  "playbook_used": "generic_fallback",
+  "tools_called_count": 5,
+  "tools_called": [
+    {
+      "tool": "read_logs",
+      "status": "success",
+      "records_collected": 2
+    },
+    {
+      "tool": "read_metrics",
+      "status": "success",
+      "records_collected": 2
+    },
+    {
+      "tool": "read_execution_history",
+      "status": "success",
+      "records_collected": 1
+    }
+  ],
+  "evidence_returned": [
+    {
+      "evidence_id": "EV-0001",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0002",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0003",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0004",
+      "source_name": "metrics",
+      "source_type": "metric",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0005",
+      "source_name": "execution_history",
+      "source_type": "execution_history",
+      "retrieval_status": "success"
+    }
+  ],
+  "hypotheses_opened_and_closed": [],
+  "loop_count": 0,
+  "loop_history": [],
+  "stage_trace": [
+    {
+      "stage": "normalize_signal",
+      "outcome": "ok",
+      "detail": "Normalized incident 'INC-003'",
+      "duration_ms": 0.793
+    },
+    {
+      "stage": "validate_signal",
+      "outcome": "ok",
+      "detail": "Signal structure validated",
+      "duration_ms": 0.002
+    },
+    {
+      "stage": "load_evidence",
+      "outcome": "ok",
+      "detail": "Collected 5 evidence record(s)",
+      "duration_ms": 0.265
+    },
+    {
+      "stage": "redact_evidence",
+      "outcome": "ok",
+      "detail": "Redacted 5 record(s); redactions=0, injection_flags=0",
+      "duration_ms": 0.118
+    },
+    {
+      "stage": "classify_signal",
+      "outcome": "stopped",
+      "detail": "Classified as 'likely_false_alarm'",
+      "duration_ms": 0.022
+    },
+    {
+      "stage": "finalize_report",
+      "outcome": "ok",
+      "detail": "False-alarm report generated; no remediation required.",
+      "duration_ms": 0.0
+    }
+  ],
+  "warnings": [],
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": []
+  }
+}
