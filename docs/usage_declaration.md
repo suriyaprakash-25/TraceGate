@@ -9,10 +9,11 @@
 
 | Mode | Provider | Model | Prompt Version | Tokens / Run | External API Calls | Latency (measured) |
 |---|---|---|---|---:|---:|---|
-| **Default (Deterministic / Evaluated)** | `none` | `none` | `none` | **0** | **0** | `2.79 ms` avg / `3.98 ms` max |
+| **Default (Deterministic / Evaluated)** | `none` | `none` | `none` | **0** | **0** | `2.64 ms` avg / `3.76 ms` max† |
 | **Optional LLM Synthesis (on demand)** | Google Gemini REST | `gemini-3.5-flash-lite` | `diagnosis-v1.0.0` | `2,062` (`1,779` in + `283` out)* | `1` attempt* | `2.05 s`* |
 
-*\*Measured on `INC-002` live smoke test (`fallback_used: false`). No API key is committed in this repository; Gemini is only called when `LLM_API_KEY` is supplied via `.env` or Streamlit Community Cloud Secrets.*
+*\*Measured on `INC-002` live smoke test (`fallback_used: false`). No API key is committed in this repository; Gemini is only called when `LLM_API_KEY` is supplied via `.env` or Streamlit Community Cloud Secrets.*  
+*†From committed `submission_outputs/benchmark_report.json` (typical run-to-run local variance: ~`2.6–2.8 ms` avg / `3.8–4.0 ms` max).*
 
 ## 2. Tool Calls & Read-Only Boundary
 
