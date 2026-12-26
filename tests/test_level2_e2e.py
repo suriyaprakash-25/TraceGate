@@ -151,6 +151,17 @@ def test_novel_unseen_failure_class_uses_generic_fallback() -> None:
     assert res["final_report"]["safety"]["actions_executed"] == []
 
 
+def test_downstream_degradation_after_onset_is_impact_not_contradiction() -> None:
+    res = run_investigation(bundle_path=PRACTICE_DIR / "incident_013_app_code_defect")
+    diag = res["diagnosis"]
+    hyp3 = next(h for h in diag["hypotheses"] if h["hypothesis_id"] == "HYP-003")
+    assert hyp3["status"] == "rejected"
+    assert hyp3["contradicting_evidence_ids"] == []
+    assert diag["contradicting_evidence_ids"] == []
+    assert any("downstream impact" in n.lower() for n in diag["correlation_notes"])
+    assert diag["confidence"]["score"] is not None and 0.30 < diag["confidence"]["score"] <= 0.65
+
+
 def test_cli_runs_arbitrary_hidden_bundle_with_trace(tmp_path: Path) -> None:
     # Build a brand-new unseen incident bundle that does NOT exist in the repo.
     hidden_dir = tmp_path / "hidden_xyz"

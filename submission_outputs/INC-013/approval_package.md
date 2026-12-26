@@ -2,8 +2,8 @@
 
 > **READ-ONLY GUARANTEE:** Read-only — recommendations only. Actions executed: **0**. Human approval: **PENDING**.
 
-- **Investigation ID:** `INV-33B453213F`
-- **Generated At:** `2026-12-26T01:12:06.014649Z`
+- **Investigation ID:** `INV-2FCAE5BDE8`
+- **Generated At:** `2026-12-26T01:23:49.796841Z`
 - **Schema Version:** `1.0`
 
 ## 1. Incident Summary
@@ -76,13 +76,14 @@
 ### Correlation vs. Causation Notes
 
 - A recorded change occurred before or at the first observed failure; this is a temporal association, not confirmed proof of causation.
+- Downstream dependency degradation (EV-0006) occurred after failure onset — treated as downstream impact rather than contradicting evidence.
 - Retrieved source file(s) (routing-service/scoring/weight_normalizer.py) precede or align with failure onset; verify code/SQL diff before confirming causation.
 
 ## 6. Confidence Assessment
 
-- **Score:** `0.30` (**low**)
+- **Score:** `0.57` (**medium**)
 - **Calibrated Probability:** `False` (transparent engineering estimate)
-- **Rationale:** Score 0.30 (low) from transparent rubric: evidence quality 0.25, independent corroboration 0.25 (3 source type(s)), causal depth 0.12 (correlational), temporal ordering 0.05, contradiction penalty -0.25, missing-source penalty -0.10. Capped at 0.30 due to contradicting evidence.
+- **Rationale:** Score 0.57 (medium) from transparent rubric: evidence quality 0.25, independent corroboration 0.25 (3 source type(s)), causal depth 0.12 (correlational), temporal ordering 0.05, contradiction penalty -0.00, missing-source penalty -0.10.
 
 ## 7. Supporting and Contradicting Evidence
 
@@ -95,7 +96,7 @@
 
 ### Contradicting Evidence
 
-- **`EV-0006`** (`dependencies` / `dependency_health`, `2026-12-22T06:41:00Z`): Dependency 'dispatch_planner_api' (downstream) reported status DEGRADED
+_None identified._
 
 ## 8. Missing Evidence
 

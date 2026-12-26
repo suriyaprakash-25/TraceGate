@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-33B453213F",
+  "investigation_id": "INV-2FCAE5BDE8",
   "incident_id": "INC-013",
-  "generated_at": "2026-12-26T01:12:06.018706Z",
+  "generated_at": "2026-12-26T01:23:49.803008Z",
   "final_status": "completed",
   "execution_mode": "deterministic",
   "model_provider": "none",
@@ -121,10 +121,8 @@
       "status": "rejected",
       "lifecycle": "closed_rejected",
       "supporting_evidence_ids": [],
-      "contradicting_evidence_ids": [
-        "EV-0006"
-      ],
-      "rationale": "Rejected because unhealthy dependency event(s) (EV-0006) occurred after the first observed failure."
+      "contradicting_evidence_ids": [],
+      "rationale": "Rejected because unhealthy dependency event(s) (EV-0006) occurred after the first observed failure (downstream blast-radius impact)."
     },
     {
       "hypothesis_id": "HYP-005",
@@ -159,73 +157,73 @@
       "stage": "normalize_signal",
       "outcome": "ok",
       "detail": "Normalized incident 'INC-013'",
-      "duration_ms": 1.022
+      "duration_ms": 0.546
     },
     {
       "stage": "validate_signal",
       "outcome": "ok",
       "detail": "Signal structure validated",
-      "duration_ms": 0.001
+      "duration_ms": 0.002
     },
     {
       "stage": "load_evidence",
       "outcome": "warning",
       "detail": "Collected 7 record(s) with source errors in 1 source(s)",
-      "duration_ms": 0.448
+      "duration_ms": 0.506
     },
     {
       "stage": "redact_evidence",
       "outcome": "ok",
       "detail": "Redacted 7 record(s); redactions=0, injection_flags=0",
-      "duration_ms": 0.282
+      "duration_ms": 0.324
     },
     {
       "stage": "classify_signal",
       "outcome": "ok",
       "detail": "Classified as 'confirmed_incident'",
-      "duration_ms": 0.023
+      "duration_ms": 0.039
     },
     {
       "stage": "build_timeline",
       "outcome": "ok",
       "detail": "Ordered 7 event(s) (1 untimestamped)",
-      "duration_ms": 0.114
+      "duration_ms": 0.13
     },
     {
       "stage": "investigate",
       "outcome": "ok",
       "detail": "Prepared context: 7 record(s), playbook='application_code', blast_radius=1",
-      "duration_ms": 0.009
+      "duration_ms": 0.015
     },
     {
       "stage": "diagnose_root_cause",
       "outcome": "ok",
-      "detail": "Diagnosis status='probable', confidence=low",
-      "duration_ms": 0.159
+      "detail": "Diagnosis status='probable', confidence=medium",
+      "duration_ms": 0.209
     },
     {
       "stage": "validate_diagnosis",
       "outcome": "ok",
       "detail": "All diagnosis evidence references verified",
-      "duration_ms": 0.027
+      "duration_ms": 0.036
     },
     {
       "stage": "recommend_remediation",
       "outcome": "ok",
       "detail": "Generated 4 non-executing recommendation(s)",
-      "duration_ms": 0.08
+      "duration_ms": 0.093
     },
     {
       "stage": "build_approval_package",
       "outcome": "ok",
       "detail": "Approval package built (0 validation error(s))",
-      "duration_ms": 2.748
+      "duration_ms": 2.709
     },
     {
       "stage": "finalize_report",
       "outcome": "ok",
       "detail": "Investigation finalized with status 'completed'.",
-      "duration_ms": 0.0
+      "duration_ms": 0.001
     }
   ],
   "warnings": [

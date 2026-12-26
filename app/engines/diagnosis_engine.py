@@ -229,6 +229,19 @@ class DependencyHypothesisEvaluator:
             )
             return [hyp], [note], []
         if ctx.deps_after:
+            # Post-onset downstream degradation is expected blast-radius impact, not
+            # contradicting evidence against an earlier root cause.
+            downstream_after = [
+                eid for eid in ctx.deps_after
+                if str(((ctx.record_by_id.get(eid) or {}).get("metadata") or {}).get("direction", "")).lower() == "downstream"
+            ]
+            initiator_contradictions = [eid for eid in ctx.deps_after if eid not in downstream_after]
+            notes: list[str] = []
+            if downstream_after:
+                notes.append(
+                    f"Downstream dependency degradation ({', '.join(downstream_after)}) occurred after failure onset "
+                    "— treated as downstream impact rather than contradicting evidence."
+                )
             hyp = Hypothesis(
                 hypothesis_id="HYP-003",
                 title="Upstream dependency degradation initiated the failure",
@@ -236,15 +249,16 @@ class DependencyHypothesisEvaluator:
                 failure_domain="api_or_dependency",
                 status="rejected",
                 supporting_evidence_ids=[],
-                contradicting_evidence_ids=ctx.deps_after,
+                contradicting_evidence_ids=initiator_contradictions,
                 missing_evidence=[],
                 evidence_relationship="unsupported",
                 rationale=(
                     f"Rejected because unhealthy dependency event(s) ({', '.join(ctx.deps_after)}) "
-                    "occurred after the first observed failure."
+                    "occurred after the first observed failure"
+                    + (" (downstream blast-radius impact)." if downstream_after and not initiator_contradictions else ".")
                 ),
             )
-            return [hyp], [], list(ctx.deps_after)
+            return [hyp], notes, initiator_contradictions
         if ctx.healthy_dep_ids and not ctx.unhealthy_dep_ids:
             hyp = Hypothesis(
                 hypothesis_id="HYP-003",

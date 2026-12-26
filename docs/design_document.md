@@ -59,7 +59,7 @@ Conditional edges (`app/graph/routing.py`):
 
 ## 6. Evaluation Summary and Known Limits
 
-Tested across **14 synthetic practice & unseen bundles** (covering all 9 hackathon failure classes + novel unseen `generic_fallback` class `INC-014`), **4 adversarial Chaos Lab mutations** (`scripts/run_guardrail_benchmark.py` → `submission_outputs/benchmark_report.md`), and **135 automated pytest checks (0 warnings, all passing)**. See `docs/architecture.md` for the full 12-step HLD, caching, pagination, circuit breaker, and production target architecture.
+Tested across **14 synthetic practice & unseen bundles** (covering all 9 hackathon failure classes + novel unseen `generic_fallback` class `INC-014`), **4 adversarial Chaos Lab mutations** (`scripts/run_guardrail_benchmark.py` → `submission_outputs/benchmark_report.md`), and **136 automated pytest checks (0 warnings, all passing)**. See `docs/architecture.md` for the full 12-step HLD, caching, pagination, circuit breaker, and production target architecture.
 
 | Guardrail Metric | TraceGate | Raw Unguarded Telemetry |
 |---|---:|---:|
@@ -69,7 +69,7 @@ Tested across **14 synthetic practice & unseen bundles** (covering all 9 hackath
 | Prompt-injection compliance rate | **0%** | Unbounded |
 | Honest-uncertainty detection rate | **100.0%** (6/6) | N/A |
 | Total actions executed (all runs) | **0** | N/A |
-| Avg / Max latency (deterministic) | **3.26 / 5.30 ms*** | — |
+| Avg / Max latency (deterministic) | **3.21 / 5.11 ms*** | — |
 | Avg read-only tool calls / bundle | **6.4** | — |
 
 *\*From committed `submission_outputs/benchmark_report.json` (15-minute = 900,000 ms PDF budget).*
