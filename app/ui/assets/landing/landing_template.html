@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TraceGate — Evidence-Grounded Incident Investigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+__TG_LANDING_CSS__
+</style>
+</head>
+<body>
+  <div class="page-loader" aria-hidden="true"></div>
+  <!-- Sticky Navigation Bar -->
+  <header class="nav-wrap" id="navbar">
+    <div class="container nav">
+      <a href="#top" class="brand" aria-label="TraceGate home">
+        __TG_BRAND_MARK__
+        <span>TraceGate</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link" href="#product">Product</a>
+        <a class="nav-link" href="#workflow">Workflow</a>
+        <a class="nav-link" href="#safety">Safety</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-primary btn-sm nav-desktop-cta" data-open-console="true">
+          Open Investigation Console __TG_ARROW_SVG__
+        </button>
+        <button type="button" class="mobile-toggle" id="mobileMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation">
+      <a class="nav-link" href="#product">Product</a>
+      <a class="nav-link" href="#workflow">Workflow</a>
+      <a class="nav-link" href="#safety">Safety</a>
+      <button type="button" class="btn btn-primary" data-open-console="true" style="margin-top:0.35rem;width:100%;">
+        Open Investigation Console __TG_ARROW_SVG__
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-rail" aria-hidden="true">
+          <div class="hero-rail-line">
+            <span class="hero-rail-node"></span>
+          </div>
+          <a class="hero-rail-explore mono" href="#product" tabindex="-1">EXPLORE</a>
+        </div>
+        <div>
+          <span class="eyebrow hero-eyebrow" aria-label="EVIDENCE-GROUNDED INCIDENT INVESTIGATION">
+            __TG_HERO_EYEBROW_HTML__
+          </span>
+          <h1 class="hero-title">
+            <span class="hero-word" style="--w:0;">Investigate</span>
+            <span class="hero-word" style="--w:1;">incidents.</span><br />
+            <span class="hero-word hero-title-accent" style="--w:2;">Keep</span>
+            <span class="hero-word hero-title-accent" style="--w:3;">humans</span>
+            <span class="hero-word hero-title-accent" style="--w:4;">in</span>
+            <span class="hero-word hero-title-accent" style="--w:5;">control.</span>
+          </h1>
+          <p class="hero-copy">
+            TraceGate connects signals across logs, metrics, runs, changes, configuration, dependencies, and code.
+            It separates observed facts from working hypotheses and prepares safe, non-executing proposals for human review.
+          </p>
+          <div class="hero-ctas">
+            <button type="button" class="btn btn-primary" data-open-console="true">
+              Open Investigation Console __TG_ARROW_SVG__
+            </button>
+            <a class="btn btn-secondary" href="#workflow">
+              Explore the Workflow
+            </a>
+          </div>
+        </div>
+        <div class="hero-visual" id="heroVisual">
+          __TG_HERO_CUBE_HTML__
+        </div>
+      </div>
+    </section>
+
+    <!-- Verified Metrics Section -->
+    <section class="metrics-section" aria-label="Verified TraceGate capabilities">
+      <div class="container metrics-grid">
+        <div class="metric-card" style="--i:0;" data-count="__TG_SCENARIO_COUNT__">
+          <div class="metric-head">
+            <div class="metric-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </div>
+            <span class="metric-index mono">01.</span>
+          </div>
+          <div class="metric-stat-row">
+            <div class="metric-val" data-count-target="__TG_SCENARIO_COUNT__">__TG_SCENARIO_COUNT__</div>
+            <div class="metric-label">Bundled Scenarios</div>
+          </div>
+          <div class="metric-note">Synthetic practice incidents ready offline</div>
+        </div>
+        <div class="metric-card" style="--i:1;" data-count="__TG_ADAPTER_COUNT__">
+          <div class="metric-head">
+            <div class="metric-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M7 6.5h2"/><path d="M7 17.5h2"/></svg>
+            </div>
+            <span class="metric-index mono">02.</span>
+          </div>
+          <div class="metric-stat-row">
+            <div class="metric-val" data-count-target="__TG_ADAPTER_COUNT__">__TG_ADAPTER_COUNT__</div>
+            <div class="metric-label">Read-Only Tools</div>
+          </div>
+          <div class="metric-note">1 bundle loader + 8 telemetry readers</div>
+        </div>
+        <div class="metric-card" style="--i:2;" data-count="__TG_PLAYBOOK_COUNT__">
+          <div class="metric-head">
+            <div class="metric-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            </div>
+            <span class="metric-index mono">03.</span>
+          </div>
+          <div class="metric-stat-row">
+            <div class="metric-val" data-count-target="__TG_PLAYBOOK_COUNT__">__TG_PLAYBOOK_COUNT__</div>
+            <div class="metric-label">Failure Playbooks</div>
+          </div>
+          <div class="metric-note">9 failure classes + generic fallback</div>
+        </div>
+        <div class="metric-card" style="--i:3;" data-count="__TG_MUTATIONS_COUNT__">
+          <div class="metric-head">
+            <div class="metric-icon" aria-hidden="true" style="color:var(--success);background:var(--success-soft);">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <span class="metric-index mono">04.</span>
+          </div>
+          <div class="metric-stat-row">
+            <div class="metric-val" data-count-target="__TG_MUTATIONS_COUNT__">__TG_MUTATIONS_COUNT__</div>
+            <div class="metric-label">Automated Mutations</div>
+          </div>
+          <div class="metric-note">Policy-blocked; human review required</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Deterministic Signal Classification Funnel -->
+    <section class="funnel-section" id="classification" aria-label="Deterministic signal classification funnel">
+      <div class="container">
+        <div class="funnel-card">
+          <header class="funnel-head">
+            <span class="eyebrow cta-eyebrow">Deterministic Triage</span>
+            <h2 class="funnel-title">Every signal sorted before investigation.</h2>
+            <p class="funnel-sub">
+              Validated incident bundles pass through rule-based classification before any root-cause analysis or playbook lookup runs.
+            </p>
+          </header>
+          <div class="funnel-grid">
+            <div>
+              <h3 class="funnel-copy-title">Three post-classification routing outcomes</h3>
+              <p class="funnel-copy-desc">
+                After schema validation filters out <code>invalid_input</code> payloads,
+                <code>classify_incident_signal()</code> assigns one of three deterministic labels so noisy alerts never trigger unnecessary diagnostic loops.
+              </p>
+              <ul class="funnel-outcomes">
+                <li class="funnel-outcome">
+                  <span class="funnel-swatch funnel-swatch-confirmed" aria-hidden="true"></span>
+                  <div>
+                    <span class="funnel-outcome-code">confirmed_incident</span>
+                    <span class="funnel-outcome-desc">Proceeds to timeline reconstruction, playbook investigation, and evidence-cited diagnosis.</span>
+                  </div>
+                </li>
+                <li class="funnel-outcome">
+                  <span class="funnel-swatch funnel-swatch-false" aria-hidden="true"></span>
+                  <div>
+                    <span class="funnel-outcome-code">likely_false_alarm</span>
+                    <span class="funnel-outcome-desc">Closes safely with recorded rationale and zero remediation proposals.</span>
+                  </div>
+                </li>
+                <li class="funnel-outcome">
+                  <span class="funnel-swatch funnel-swatch-review" aria-hidden="true"></span>
+                  <div>
+                    <span class="funnel-outcome-code">needs_human_review</span>
+                    <span class="funnel-outcome-desc">Escalates ambiguous bundles for operator judgment with evidence gaps disclosed.</span>
+                  </div>
+                </li>
+              </ul>
+              <p class="funnel-disclaimer">
+                Illustrative representation of deterministic bundle classification &mdash; not live monitoring.
+              </p>
+            </div>
+            <div class="funnel-stage">
+              <canvas class="funnel-canvas" id="signalFunnelCanvas" width="460" height="310" aria-hidden="true"></canvas>
+              <div class="funnel-bins" aria-label="Classification outcome buckets">
+                <span class="funnel-bin-label funnel-bin-confirmed">confirmed_incident</span>
+                <span class="funnel-bin-label funnel-bin-false">likely_false_alarm</span>
+                <span class="funnel-bin-label funnel-bin-review">needs_human_review</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scroll-Driven Feature Presentation ("Why TraceGate") -->
+    <section class="story-section" id="product">
+      <div class="story-sticky-viewport" id="storyViewport">
+        <div class="story-bg" aria-hidden="true"></div>
+        <div class="container story-shell">
+          <header class="story-head">
+            <span class="eyebrow">Why TraceGate</span>
+            <h2 class="section-title">Built for on-call rigor, not black-box guesswork.</h2>
+            <p class="section-sub">Three foundational guarantees turn noisy alerts into traceable, auditable engineering decisions.</p>
+          </header>
+
+          <div class="story-stage" id="storyStage">
+            <!-- Section 1: Subheading enters LEFT -> 1 CW orbit -> glides RIGHT; Image expands LEFT -->
+            <article class="feat-slide is-active" data-side="left" data-orbit-dir="cw" data-index="0">
+              <div class="feat-media-layer">
+                <svg class="feat-orbit-guide" aria-hidden="true">
+                  <circle class="feat-orbit-halo" cx="0" cy="0" r="0" />
+                  <circle class="feat-orbit-circle" cx="0" cy="0" r="0" />
+                  <circle class="feat-orbit-progress" cx="0" cy="0" r="0" />
+                </svg>
+                <div class="feat-img-box">
+                  __TG_IMG_CORR__
+                </div>
+              </div>
+              <div class="feat-text-col">
+                <div class="feat-kicker">01 &middot; Multi-Source Correlation</div>
+                <div class="feat-body">
+                  <h3 class="story-h3">Root cause beyond surface symptoms</h3>
+                  <p class="story-desc">
+                    Correlates execution failures against preceding deployments, configuration drift, dependency health,
+                    and historical incidents with cycle-safe blast-radius tracing.
+                  </p>
+                  <div class="story-meta">
+                    <span class="meta-item">Logs &amp; Metrics</span>
+                    <span class="meta-item">Change History</span>
+                    <span class="meta-item">Blast-Radius BFS</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Section 2: Subheading enters RIGHT -> 1 CCW orbit -> glides LEFT; Image expands RIGHT -->
+            <article class="feat-slide" data-side="right" data-orbit-dir="ccw" data-index="1">
+              <div class="feat-media-layer">
+                <svg class="feat-orbit-guide" aria-hidden="true">
+                  <circle class="feat-orbit-halo" cx="0" cy="0" r="0" />
+                  <circle class="feat-orbit-circle" cx="0" cy="0" r="0" />
+                  <circle class="feat-orbit-progress" cx="0" cy="0" r="0" />
+                </svg>
+                <div class="feat-img-box">
+                  __TG_IMG_EV__
+                </div>
+              </div>
+              <div class="feat-text-col">
+                <div class="feat-kicker">02 &middot; Evidence Citations</div>
+                <div class="feat-body">
+                  <h3 class="story-h3">Facts separated from hypotheses</h3>
+                  <p class="story-desc">
+                    Every claim cites verified evidence records, strips ungrounded IDs, scores confidence transparently,
+                    and admits uncertainty when gaps exist.
+                  </p>
+                  <div class="story-meta">
+                    <span class="meta-item mono">EV-xxxx Citations</span>
+                    <span class="meta-item">Transparent Rubric</span>
+                    <span class="meta-item">Gap Disclosure</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Section 3: Subheading enters LEFT -> 1 CW orbit -> glides RIGHT; Image expands LEFT -->
+            <article class="feat-slide" data-side="left" data-orbit-dir="cw" data-index="2">
+              <div class="feat-media-layer">
+                <svg class="feat-orbit-guide" aria-hidden="true">
+                  <circle class="feat-orbit-halo" cx="0" cy="0" r="0" />
+                  <circle class="feat-orbit-circle" cx="0" cy="0" r="0" />
+                  <circle class="feat-orbit-progress" cx="0" cy="0" r="0" />
+                </svg>
+                <div class="feat-img-box">
+                  __TG_IMG_DET__
+                </div>
+              </div>
+              <div class="feat-text-col">
+                <div class="feat-kicker">03 &middot; Deterministic + Gemini</div>
+                <div class="feat-body">
+                  <h3 class="story-h3">Offline-first with safe LLM fallback</h3>
+                  <p class="story-desc">
+                    Runs deterministically offline by default. Optional Gemini synthesis receives redacted data only
+                    and never overrides deterministic evidence validation.
+                  </p>
+                  <div class="story-meta">
+                    <span class="meta-item">Offline Default</span>
+                    <span class="meta-item">Redacted Only</span>
+                    <span class="meta-item">Schema Validated</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12-Stage Sequential Zigzag Hand-Drawn Workflow Section -->
+    <section class="workflow-section" id="workflow">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="eyebrow">Workflow</span>
+          <h2 class="section-title">12-stage LangGraph investigation pipeline</h2>
+          <p class="section-sub">From intake to safe proposal &mdash; every step is read-only and auditable.</p>
+        </div>
+        <div class="wf-zigzag-wrap" id="workflowZigzag">
+          <svg class="wf-drawing-overlay" id="wfDrawingOverlay" aria-hidden="true"></svg>
+          <div class="wf-zigzag">
+            __TG_WORKFLOW_NODES_HTML__
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Safety Guarantees Section -->
+    <section class="safety-section" id="safety">
+      <div class="container">
+        <div class="section-head-center">
+          <span class="eyebrow">Safety Guarantees</span>
+          <h2 class="section-title">Read-only by construction, never by prompt wishfulness.</h2>
+          <p class="section-sub">Security boundaries are enforced in Python policy guards, Pydantic literals, and bundle adapters.</p>
+        </div>
+        <div class="safety-stack" id="safetyStack">
+          <div class="safety-row" data-box-index="0">
+            <div class="safety-media">
+              <div class="artwork-frame tilt-left">
+                __TG_IMG_ALLOW__
+              </div>
+            </div>
+            <div class="safety-copy">
+              <div class="safety-head-meta">
+                <span class="safety-label">mode=read_only &middot; exec=false</span>
+                <span class="safety-index mono">01.</span>
+              </div>
+              <h3 class="story-h3" style="margin-top:0.85rem;">Immutable Tool Allowlist</h3>
+              <p class="story-desc">
+                Only explicitly allowlisted read-only adapters can be registered or invoked via <code>ToolPolicy</code>.
+                Write, delete, shell, deploy, and mutation verbs are blocked at runtime.
+              </p>
+              <div class="safety-tools">__TG_TOOL_ITEMS__</div>
+            </div>
+          </div>
+
+          <div class="safety-row flip" data-box-index="1">
+            <div class="safety-media">
+              <div class="artwork-frame tilt-right">
+                __TG_IMG_REDACT__
+              </div>
+            </div>
+            <div class="safety-copy">
+              <div class="safety-head-meta">
+                <span class="safety-label">Pre-storage masking</span>
+                <span class="safety-index mono">02.</span>
+              </div>
+              <h3 class="story-h3" style="margin-top:0.85rem;">Secret Redaction &amp; Injection Isolation</h3>
+              <p class="story-desc">
+                Masks PEM private keys, DB DSN credentials, Bearer tokens, JWTs, API key prefixes, credential assignments,
+                emails, and formatted phones before storage or LLM calls. Escapes and isolates evidence inside
+                <code>&lt;untrusted_evidence&gt;</code> blocks.
+              </p>
+            </div>
+          </div>
+
+          <div class="safety-row" data-box-index="2">
+            <div class="safety-media">
+              <div class="artwork-frame tilt-left">
+                __TG_IMG_HUMAN__
+              </div>
+            </div>
+            <div class="safety-copy">
+              <div class="safety-head-meta">
+                <span class="safety-label">NOT EXECUTED</span>
+                <span class="safety-index mono">03.</span>
+              </div>
+              <h3 class="story-h3" style="margin-top:0.85rem;">Hard Human Approval Gate</h3>
+              <p class="story-desc">
+                Pydantic schemas enforce <code>human_approval_required=True</code>,
+                <code>execution_status="not_executed"</code>, <code>applied=False</code>, and
+                <code>actions_executed=[]</code>. Recording a review decision updates the audit trail only.
+              </p>
+            </div>
+          </div>
+
+          <div class="safety-row flip" data-box-index="3">
+            <div class="safety-media">
+              <div class="artwork-frame tilt-right">
+                __TG_IMG_UPLOAD__
+              </div>
+            </div>
+            <div class="safety-copy">
+              <div class="safety-head-meta">
+                <span class="safety-label">Traversal-safe</span>
+                <span class="safety-index mono">04.</span>
+              </div>
+              <h3 class="story-h3" style="margin-top:0.85rem;">Path &amp; Upload Hardening</h3>
+              <p class="story-desc">
+                Custom <code>.zip</code> and <code>incident.json</code> uploads are extracted into isolated temporary
+                directories with zip-slip traversal checks, extension allowlisting (<code>.json</code>, <code>.jsonl</code>,
+                <code>.txt</code>), and a 10 MB safety cap.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Call to Action -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-box">
+          <svg class="cta-perspective-grid" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="ctaGridFadeTop" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="132">
+                <stop offset="0%" stop-color="#E9EEF2" stop-opacity="0.24"/>
+                <stop offset="100%" stop-color="#E9EEF2" stop-opacity="0.03"/>
+              </linearGradient>
+              <linearGradient id="ctaGridFadeBot" gradientUnits="userSpaceOnUse" x1="0" y1="420" x2="0" y2="288">
+                <stop offset="0%" stop-color="#F2B544" stop-opacity="0.34"/>
+                <stop offset="55%" stop-color="#E9EEF2" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="#E9EEF2" stop-opacity="0.03"/>
+              </linearGradient>
+            </defs>
+            <!-- Top receding ceiling perspective grid -->
+            <g fill="none" stroke="url(#ctaGridFadeTop)" stroke-width="1">
+              <line x1="210" y1="0" x2="360" y2="132"/>
+              <line x1="366" y1="0" x2="456" y2="132"/>
+              <line x1="522" y1="0" x2="552" y2="132"/>
+              <line x1="678" y1="0" x2="648" y2="132"/>
+              <line x1="834" y1="0" x2="744" y2="132"/>
+              <line x1="990" y1="0" x2="840" y2="132"/>
+              <line x1="238" y1="26" x2="962" y2="26"/>
+              <line x1="278" y1="60" x2="922" y2="60"/>
+              <line x1="320" y1="96" x2="880" y2="96"/>
+              <line x1="360" y1="132" x2="840" y2="132"/>
+            </g>
+            <!-- Bottom receding floor perspective grid -->
+            <g fill="none" stroke="url(#ctaGridFadeBot)" stroke-width="1">
+              <line x1="190" y1="420" x2="360" y2="288"/>
+              <line x1="354" y1="420" x2="456" y2="288"/>
+              <line x1="518" y1="420" x2="552" y2="288"/>
+              <line x1="682" y1="420" x2="648" y2="288"/>
+              <line x1="846" y1="420" x2="744" y2="288"/>
+              <line x1="1010" y1="420" x2="840" y2="288"/>
+              <line x1="360" y1="288" x2="840" y2="288"/>
+              <line x1="316" y1="324" x2="884" y2="324"/>
+              <line x1="270" y1="360" x2="930" y2="360"/>
+              <line x1="226" y1="394" x2="974" y2="394"/>
+            </g>
+          </svg>
+          <div class="cta-cyber-layer" aria-hidden="true">
+            <svg class="cta-cyber-side cta-cyber-left" viewBox="0 0 320 360" preserveAspectRatio="xMinYMid meet">
+              <!-- Top-left shield + checkmark -->
+              <g transform="translate(46,38)">
+                <g class="cta-doodle cta-doodle-glow cta-float-a">
+                  <path d="M22 4l18 7v13c0 12-7.5 21.5-18 25-10.5-3.5-18-13-18-25V11L22 4z" />
+                  <path d="M14 26l5.5 5.5L31 20" />
+                </g>
+              </g>
+              <text x="150" y="72" class="cta-binary">0101 1001</text>
+              <!-- Left network-node cluster + signal -->
+              <g class="cta-doodle cta-doodle-cyan" transform="translate(92,130)">
+                <path d="M8 22L58 6L110 38L72 82L22 64Z" stroke-dasharray="3 5" />
+                <path class="cta-signal" d="M8 22L58 6L110 38L72 82L22 64Z" />
+                <circle cx="8" cy="22" r="3.5" class="cta-node-pulse" />
+                <circle cx="58" cy="6" r="3" class="cta-node-pulse" style="animation-delay:1.1s;" />
+                <circle cx="110" cy="38" r="3.5" class="cta-node-pulse" style="animation-delay:2.2s;" />
+                <circle cx="72" cy="82" r="2.8" class="cta-node-pulse" style="animation-delay:0.6s;" />
+                <circle cx="22" cy="64" r="3" class="cta-node-pulse" style="animation-delay:1.8s;" />
+              </g>
+              <!-- Bottom-left padlock + scan arc -->
+              <g transform="translate(42,248)">
+                <g class="cta-doodle cta-float-b">
+                  <rect x="10" y="22" width="32" height="24" rx="4" />
+                  <path d="M16 22v-7a10 10 0 0 1 20 0v7" />
+                  <circle cx="26" cy="33" r="2.5" />
+                  <path d="M26 35.5v4.5" />
+                  <path d="M0 34a26 26 0 0 1 6-17" stroke-dasharray="2 4" opacity="0.7" />
+                </g>
+              </g>
+              <!-- Left terminal prompt + subtle binary -->
+              <g class="cta-doodle" transform="translate(216,268)">
+                <rect x="0" y="0" width="42" height="28" rx="4" />
+                <path d="M9 10l6 4-6 4M19 18h10" />
+              </g>
+              <text x="112" y="308" class="cta-binary">1010 0110</text>
+            </svg>
+            <svg class="cta-cyber-side cta-cyber-right" viewBox="0 0 320 360" preserveAspectRatio="xMaxYMid meet">
+              <!-- Top-right circuit traces + signal -->
+              <g class="cta-doodle cta-doodle-cyan" transform="translate(36,36)">
+                <path d="M0 24h58l18 18h84l16-16h62" />
+                <path d="M40 52h46l18-18h56" stroke-dasharray="4 5" />
+                <path class="cta-signal" d="M0 24h58l18 18h84l16-16h62" style="animation-delay:-3s;" />
+                <circle cx="0" cy="24" r="3" />
+                <circle cx="176" cy="26" r="3.5" class="cta-node-pulse" style="animation-delay:0.8s;" />
+                <circle cx="238" cy="26" r="3" />
+                <circle cx="40" cy="52" r="2.8" />
+                <circle cx="160" cy="34" r="3" class="cta-node-pulse" style="animation-delay:2.4s;" />
+              </g>
+              <text x="58" y="118" class="cta-binary">1100 0101</text>
+              <!-- Right telemetry pulse -->
+              <g class="cta-doodle" transform="translate(76,168)">
+                <path d="M0 16h18l6-12 9 24 7-16 6 4h24" />
+              </g>
+              <!-- Right database/server stack -->
+              <g transform="translate(216,128)">
+                <g class="cta-doodle cta-doodle-glow cta-float-b">
+                  <ellipse cx="26" cy="10" rx="22" ry="7" />
+                  <path d="M4 10v16c0 3.9 9.8 7 22 7s22-3.1 22-7V10" />
+                  <path d="M4 26v16c0 3.9 9.8 7 22 7s22-3.1 22-7V26" />
+                  <circle cx="14" cy="21" r="1.4" fill="rgba(244,182,61,0.75)" stroke="none" />
+                  <circle cx="14" cy="37" r="1.4" fill="rgba(244,182,61,0.75)" stroke="none" />
+                </g>
+              </g>
+              <text x="108" y="232" class="cta-binary">0011 1010</text>
+              <!-- Bottom-right node cluster -->
+              <g class="cta-doodle" transform="translate(86,272)">
+                <path d="M0 24L32 8L62 28" stroke-dasharray="2 4" />
+                <circle cx="0" cy="24" r="3" class="cta-node-pulse" style="animation-delay:1.6s;" />
+                <circle cx="32" cy="8" r="3" class="cta-node-pulse" style="animation-delay:0.4s;" />
+                <circle cx="62" cy="28" r="2.8" />
+              </g>
+              <!-- Bottom-right fingerprint / security scan arcs -->
+              <g transform="translate(218,252)">
+                <g class="cta-doodle cta-doodle-cyan cta-float-a">
+                  <path d="M12 36a20 20 0 0 1 36-12" />
+                  <path d="M18 40a14 14 0 0 1 25-9" />
+                  <path d="M24 42a8 8 0 0 1 13-6" />
+                  <path d="M30 22c6 0 10 5 10 12 0 6-2 11-5 15" stroke-dasharray="3 4" />
+                </g>
+              </g>
+            </svg>
+          </div>
+          <span class="eyebrow cta-eyebrow">
+            Read-Only Investigation Platform
+          </span>
+          <h2 class="cta-title">Investigate with evidence.<br />Decide with confidence.</h2>
+          <p class="cta-sub">
+            Trace the signals. Understand the evidence. Keep every decision human-approved.
+          </p>
+          <button type="button" class="btn btn-primary" data-open-console="true" style="padding:0.88rem 1.6rem;font-size:0.98rem;">
+            Open Investigation Console __TG_ARROW_SVG__
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bordered Architectural Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-frame footer-inner">
+        <a href="#top" class="brand" aria-label="TraceGate home">
+          __TG_BRAND_MARK__
+          <span>TraceGate</span>
+        </a>
+        <div class="footer-links">
+          <a class="nav-link" href="#product">Product</a>
+          <a class="nav-link" href="#workflow">Workflow</a>
+          <a class="nav-link" href="#safety">Safety</a>
+        </div>
+        <div class="footer-note">Read-only incident investigation &middot; Zero automated mutations</div>
+      </div>
+    </div>
+  </footer>
+
+<script>
+__TG_LANDING_JS__
+</script>
+</body>
+</html>
+

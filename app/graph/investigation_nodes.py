@@ -1,10 +1,11 @@
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 from time import perf_counter
 from typing import Any
 from uuid import uuid4
 
-from app.adapters.bundle_adapter import BundleAdapter
+from app.core.dependencies import InvestigationDependencies, build_default_dependencies
 from app.engines.alert_grouping import group_related_alerts
 from app.engines.classification_engine import classify_incident_signal
 from app.engines.dependency_graph import build_dependency_graph, trace_blast_radius
@@ -19,14 +20,13 @@ from app.graph.state import InvestigationState, TraceEntry
 from app.llm import LLMConfig, synthesize_diagnosis_safely
 from app.models.diagnosis import Diagnosis
 from app.models.recommendation import Recommendation
-from app.playbooks import build_default_playbook_registry
 from app.reporting.json_export import build_approval_package, validate_approval_package
-from app.security.policy import READ_ONLY_MODE_LABEL, PolicyViolationError, ToolPolicy
+from app.security.policy import READ_ONLY_MODE_LABEL, PolicyViolationError
 from app.security.redaction import redact_data
 from app.security.untrusted_content import build_untrusted_evidence_bundle
 from app.tools.past_incidents_reader import match_similar_past_incidents
 
-_PLAYBOOK_REGISTRY = build_default_playbook_registry()
+_DEFAULT_DEPS = build_default_dependencies()
 
 
 def _append_trace(
@@ -35,17 +35,19 @@ def _append_trace(
     outcome: str,
     detail: str,
     start: float,
+    *,
+    deps: InvestigationDependencies | None = None,
 ) -> list[TraceEntry]:
+    del deps  # Stage events are emitted cleanly once by `make_investigation_nodes`.
     duration_ms = round((perf_counter() - start) * 1000.0, 3)
+    entry: TraceEntry = {
+        "stage": stage,
+        "outcome": outcome,
+        "detail": detail,
+        "duration_ms": duration_ms,
+    }
     existing = list(state.get("trace", []))
-    existing.append(
-        {
-            "stage": stage,
-            "outcome": outcome,
-            "detail": detail,
-            "duration_ms": duration_ms,
-        }
-    )
+    existing.append(entry)
     return existing
 
 
@@ -69,8 +71,13 @@ def _parse_reference_time(value: str | None) -> datetime | None:
         return None
 
 
-def normalize_signal_node(state: InvestigationState) -> dict[str, Any]:
+def normalize_signal_node(
+    state: InvestigationState,
+    *,
+    deps: InvestigationDependencies | None = None,
+) -> dict[str, Any]:
     """Standardize the incoming incident payload and enforce read-only policy."""
+    active_deps = deps or _DEFAULT_DEPS
     start = perf_counter()
     policy_error = _check_policy(state)
     warnings = list(state.get("warnings", []))
@@ -88,14 +95,14 @@ def normalize_signal_node(state: InvestigationState) -> dict[str, Any]:
         return {
             "policy_error": policy_error,
             "run_metadata": run_meta,
-            "trace": _append_trace(state, "normalize_signal", "error", "Read-only policy violation detected", start),
+            "trace": _append_trace(state, "normalize_signal", "error", "Read-only policy violation detected", start, deps=active_deps),
         }
 
     raw = state.get("raw_incident")
     bundle_path = state.get("bundle_path")
     if not isinstance(raw, dict) and bundle_path:
         try:
-            loaded = BundleAdapter(Path(bundle_path)).load_bundle()
+            loaded = active_deps.adapter_factory(Path(bundle_path)).load_bundle()
             raw = loaded["incident"]
             run_meta["tool_calls"] = int(run_meta.get("tool_calls", 0)) + 1
         except (ValueError, OSError) as exc:
@@ -123,18 +130,24 @@ def normalize_signal_node(state: InvestigationState) -> dict[str, Any]:
             "ok",
             f"Normalized incident '{normalized.get('incident_id') or 'missing'}'",
             start,
+            deps=active_deps,
         ),
     }
 
 
-def validate_signal_node(state: InvestigationState) -> dict[str, Any]:
+def validate_signal_node(
+    state: InvestigationState,
+    *,
+    deps: InvestigationDependencies | None = None,
+) -> dict[str, Any]:
     """Validate required incident/signal structure and timestamp format."""
+    active_deps = deps or _DEFAULT_DEPS
     start = perf_counter()
     policy_error = _check_policy(state)
     if policy_error:
         return {
             "policy_error": policy_error,
-            "trace": _append_trace(state, "validate_signal", "error", "Read-only policy violation", start),
+            "trace": _append_trace(state, "validate_signal", "error", "Read-only policy violation", start, deps=active_deps),
         }
 
     incident = state.get("normalized_signal", {})
@@ -163,14 +176,19 @@ def validate_signal_node(state: InvestigationState) -> dict[str, Any]:
     detail = f"{len(errors)} validation error(s)" if errors else "Signal structure validated"
     return {
         "validation_errors": errors,
-        "trace": _append_trace(state, "validate_signal", outcome, detail, start),
+        "trace": _append_trace(state, "validate_signal", outcome, detail, start, deps=active_deps),
     }
 
 
-def load_evidence_node(state: InvestigationState) -> dict[str, Any]:
+def load_evidence_node(
+    state: InvestigationState,
+    *,
+    deps: InvestigationDependencies | None = None,
+) -> dict[str, Any]:
     """Load evidence via read-only adapters without exposing write-capable tools."""
+    active_deps = deps or _DEFAULT_DEPS
     start = perf_counter()
-    policy = ToolPolicy()
+    policy = active_deps.tool_policy_factory()
     run_meta = dict(state.get("run_metadata", {}))
     warnings = list(state.get("warnings", []))
     limitations = list(state.get("limitations", []))
@@ -180,7 +198,7 @@ def load_evidence_node(state: InvestigationState) -> dict[str, Any]:
     except PolicyViolationError as exc:
         return {
             "policy_error": str(exc),
-            "trace": _append_trace(state, "load_evidence", "error", "Policy rejected tool call", start),
+            "trace": _append_trace(state, "load_evidence", "error", "Policy rejected tool call", start, deps=active_deps),
         }
 
     bundle_path = state.get("bundle_path")
@@ -221,7 +239,7 @@ def load_evidence_node(state: InvestigationState) -> dict[str, Any]:
         }
 
     try:
-        bundle = BundleAdapter(Path(bundle_path)).load_bundle()
+        bundle = active_deps.adapter_factory(Path(bundle_path)).load_bundle()
         collected = collect_evidence(bundle)
         configured_count = sum(
             1 for info in collected["source_summary"].values()
@@ -239,7 +257,7 @@ def load_evidence_node(state: InvestigationState) -> dict[str, Any]:
             "warnings": warnings,
             "limitations": limitations,
             "run_metadata": run_meta,
-            "trace": _append_trace(state, "load_evidence", "warning", "Bundle loading failed; zero evidence collected", start),
+            "trace": _append_trace(state, "load_evidence", "warning", "Bundle loading failed; zero evidence collected", start, deps=active_deps),
         }
 
     src_errors = collected.get("source_errors", {})
@@ -259,7 +277,7 @@ def load_evidence_node(state: InvestigationState) -> dict[str, Any]:
         "warnings": warnings,
         "limitations": limitations,
         "run_metadata": run_meta,
-        "trace": _append_trace(state, "load_evidence", outcome, detail, start),
+        "trace": _append_trace(state, "load_evidence", outcome, detail, start, deps=active_deps),
     }
 
 
@@ -397,12 +415,17 @@ def build_timeline_node(state: InvestigationState) -> dict[str, Any]:
     }
 
 
-def investigate_node(state: InvestigationState) -> dict[str, Any]:
+def investigate_node(
+    state: InvestigationState,
+    *,
+    deps: InvestigationDependencies | None = None,
+) -> dict[str, Any]:
     """
     Prepare compact, redacted investigation context, select failure-class playbook
     (with generic fallback), trace multi-hop blast radius, match past incidents,
     and record any bounded loop-back iteration.
     """
+    active_deps = deps or _DEFAULT_DEPS
     start = perf_counter()
     summary = state.get("source_summary", {})
     records = state.get("evidence_records", [])
@@ -412,7 +435,7 @@ def investigate_node(state: InvestigationState) -> dict[str, Any]:
     if domain in (None, "unknown"):
         domain = (state.get("diagnosis") or {}).get("failure_domain")
 
-    playbook = _PLAYBOOK_REGISTRY.get(domain)
+    playbook = active_deps.playbook_registry.get(domain)
     dep_graph = build_dependency_graph(records, root_component=component)
     blast_radius = trace_blast_radius(dep_graph, component)
     past_matches = match_similar_past_incidents(incident, records)
@@ -476,11 +499,15 @@ def investigate_node(state: InvestigationState) -> dict[str, Any]:
         "loop_count": loop_count,
         "loop_history": loop_history,
         "run_metadata": run_meta,
-        "trace": _append_trace(state, "investigate", "ok", detail, start),
+        "trace": _append_trace(state, "investigate", "ok", detail, start, deps=active_deps),
     }
 
 
-def diagnose_root_cause_node(state: InvestigationState) -> dict[str, Any]:
+def diagnose_root_cause_node(
+    state: InvestigationState,
+    *,
+    deps: InvestigationDependencies | None = None,
+) -> dict[str, Any]:
     """
     Produce deterministic, evidence-grounded root-cause diagnosis.
 
@@ -488,6 +515,7 @@ def diagnose_root_cause_node(state: InvestigationState) -> dict[str, Any]:
     synthesizer on redacted evidence only, validating every cited evidence ID
     and falling back gracefully to the deterministic diagnosis on any failure.
     """
+    active_deps = deps or _DEFAULT_DEPS
     start = perf_counter()
     diagnosis = diagnose_incident(
         state.get("normalized_signal", {}),
@@ -509,7 +537,7 @@ def diagnose_root_cause_node(state: InvestigationState) -> dict[str, Any]:
         timeline=state.get("timeline"),
         deterministic_diagnosis=diag_dict,
         config=llm_cfg,
-        tool_policy=ToolPolicy(),
+        tool_policy=active_deps.tool_policy_factory(),
     )
     warnings.extend(llm_warnings)
     run_meta["execution_mode"] = "deterministic" if usage.deterministic_mode else "llm"
@@ -541,6 +569,7 @@ def diagnose_root_cause_node(state: InvestigationState) -> dict[str, Any]:
             "warning" if usage.fallback_used else "ok",
             detail,
             start,
+            deps=active_deps,
         ),
     }
 
@@ -579,15 +608,20 @@ def validate_diagnosis_node(state: InvestigationState) -> dict[str, Any]:
     }
 
 
-def recommend_remediation_node(state: InvestigationState) -> dict[str, Any]:
+def recommend_remediation_node(
+    state: InvestigationState,
+    *,
+    deps: InvestigationDependencies | None = None,
+) -> dict[str, Any]:
     """Generate non-executing, human-approval-gated remediation recommendations."""
+    active_deps = deps or _DEFAULT_DEPS
     start = perf_counter()
     diagnosis = Diagnosis.model_validate(state["diagnosis"])
     recs = generate_recommendations(
         state.get("normalized_signal", {}),
         diagnosis,
         state.get("evidence_records", []),
-        tool_policy=ToolPolicy(),
+        tool_policy=active_deps.tool_policy_factory(),
         blast_radius=state.get("blast_radius"),
     )
     rec_dicts = [rec.model_dump(mode="json") for rec in recs]
@@ -599,6 +633,7 @@ def recommend_remediation_node(state: InvestigationState) -> dict[str, Any]:
             "ok",
             f"Generated {len(rec_dicts)} non-executing recommendation(s)",
             start,
+            deps=active_deps,
         ),
     }
 
@@ -735,3 +770,50 @@ def finalize_report_node(state: InvestigationState) -> dict[str, Any]:
         "limitations": limitations,
         "trace": trace,
     }
+
+
+def _wrap_node_with_observer(node_fn: Any, deps: InvestigationDependencies) -> Any:
+    """Wrap a node so `InvestigationEventBus` receives exactly one event per stage."""
+    bus = deps.event_bus
+    if bus is None:
+        return node_fn
+
+    def _observed(state: InvestigationState) -> dict[str, Any]:
+        out = node_fn(state)
+        trace = out.get("trace") or []
+        if trace:
+            last = trace[-1]
+            meta = out.get("run_metadata") or state.get("run_metadata") or {}
+            bus.emit(
+                {
+                    "investigation_id": meta.get("investigation_id"),
+                    "stage": last.get("stage"),
+                    "outcome": last.get("outcome"),
+                    "detail": last.get("detail"),
+                    "duration_ms": last.get("duration_ms"),
+                }
+            )
+        return out
+
+    return _observed
+
+
+def make_investigation_nodes(deps: InvestigationDependencies | None = None) -> dict[str, Any]:
+    """Return node callables bound to an injected `InvestigationDependencies` container."""
+    active = deps or _DEFAULT_DEPS
+    raw_nodes: dict[str, Any] = {
+        "normalize_signal": partial(normalize_signal_node, deps=active),
+        "validate_signal": partial(validate_signal_node, deps=active),
+        "load_evidence": partial(load_evidence_node, deps=active),
+        "redact_evidence": redact_evidence_node,
+        "classify_signal": classify_signal_node,
+        "build_timeline": build_timeline_node,
+        "investigate": partial(investigate_node, deps=active),
+        "diagnose_root_cause": partial(diagnose_root_cause_node, deps=active),
+        "validate_diagnosis": validate_diagnosis_node,
+        "recommend_remediation": partial(recommend_remediation_node, deps=active),
+        "build_approval_package": build_approval_package_node,
+        "finalize_report": finalize_report_node,
+        "safe_error_report": safe_error_report_node,
+    }
+    return {name: _wrap_node_with_observer(fn, active) for name, fn in raw_nodes.items()}

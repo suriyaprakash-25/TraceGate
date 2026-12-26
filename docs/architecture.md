@@ -6,17 +6,18 @@ This document follows the 12-step High-Level Design process and **honestly separ
 
 ## Step 1 — Requirements
 
-- **Functional:** Signal intake & validation, 4-label classification, read-only multi-source evidence collection (6 source types), secret/PII redaction, chronological timeline, evidence-grounded RCA with honest uncertainty, guarded non-executing recommendations, JSON + 13-section Markdown approval packages, Streamlit UI, optional bounded LLM synthesis.
+- **Functional:** Signal intake & validation, 4-label classification (with alert grouping & auto-justified severity), read-only multi-source evidence collection (**8 source types** including `code` and `past_incidents`), secret/PII redaction, chronological timeline, evidence-grounded RCA (`CodeSnippetEvaluator`, `PastIncidentEvaluator`, honest uncertainty), guarded non-executing recommendations (`ProposedChangeFixRule` with target file, diff preview, validation & rollback), JSON + 13-section Markdown approval packages + standalone `reasoning_trace.json`, modular 5-tab Streamlit UI, optional bounded LLM synthesis, and decoupled `InvestigationAPIService`.
 - **Non-Functional:**
-  - *Performance:* `< 50 ms` deterministic P95 on standard bundles (`~15–20 ms` measured); linear scaling with bounded memory.
-  - *Security:* Zero write/shell/deploy tools, immutable read-only allowlist, pre-LLM redaction, untrusted-data framing, path traversal/symlink/zip-slip/size guards.
-  - *Reliability:* Deterministic offline fallback, per-source fault isolation, bounded retries, circuit breaker, thread-safe stateless runs.
-  - *Usability:* One-command Streamlit launch, paginated evidence explorer, downloadable JSON/Markdown.
+  - *Performance:* `< 50 ms` deterministic P95 on standard bundles (`p50 = 20.68 ms`, `p95 = 26.47 ms` measured end-to-end across 42 runs; `3.21 / 5.11 ms` in-graph trace); linear scaling with bounded memory (`0.52 MB` peak).
+  - *Security:* Zero write/shell/deploy tools, immutable 9-tool read-only allowlist, pre-LLM redaction, untrusted-data framing, path traversal/symlink/zip-slip/size guards, RBAC-protected approval service.
+  - *Reliability:* Deterministic offline fallback, per-source fault isolation, bounded retries, circuit breaker, live Observer error isolation, stateless DI-friendly runs.
+  - *Usability:* One-command Streamlit launch, 5 plain-English tabs (`app/ui/tabs/`), Proposed Change Preview, paginated clues, downloadable JSON/Markdown/ZIP.
 
 ## Step 2 — Estimate Scale
 
-**Measured local prototype baseline (Apple Silicon, Python 3.11.18, deterministic mode):**
-- Standard practice bundle (3–12 records): `5.5–20.6 ms` mean, `339 KiB` peak memory, `~77.6 inv/s` single-threaded, `~255 inv/s` (4 threads).
+**Measured local prototype baseline (Apple Silicon, Python 3.11.18, deterministic mode, 14 bundles × 3 runs):**
+- End-to-end (incl. disk I/O + LangGraph): `p50 = 20.68 ms`, `p95 = 26.47 ms`, `p99 = 27.21 ms`, `max = 27.38 ms`, `0.52 MB` peak memory, `50.5 inv/s` single-threaded.
+- In-graph node trace sum: `3.21 ms` avg / `5.11 ms` max (vs. 15-minute / `900,000 ms` PDF budget).
 - Large bundle (1,600 records): `~255 ms`, `4.65 MiB` peak memory.
 
 **Hypothetical production scale target (for capacity planning):**
@@ -26,8 +27,8 @@ This document follows the 12-step High-Level Design process and **honestly separ
 
 ## Step 3 — Major Components
 
-- **Implemented:** `app/ui/` (Streamlit), `app/main.py` (Facade), `app/graph/` (12-stage LangGraph orchestrator), `app/adapters/` (`BundleAdapter`), `app/tools/` (6 readers + `ReaderRegistry`), `app/engines/` (evidence, timeline, classification, confidence, Strategy-based diagnosis & recommendations), `app/security/` (`redaction`, `untrusted_content`, `ToolPolicy`), `app/llm/` (`LLMClientFactory`, `GeminiClient`, versioned prompts), `app/reporting/` (JSON + Markdown exporters), `app/core/interfaces.py` (`Protocol` contracts), `app/utils/` (`time_utils`, `constants`, `BoundedTTLCache`, `paginate`, `CircuitBreaker`, `InvestigationEventBus`, `AsyncInvestigationDispatcher`).
-- **Production target additions:** FastAPI stateless API tier, background worker pool, Postgres + object storage, Redis cache, OIDC/SSO gateway.
+- **Implemented:** `app/ui/` (slim Streamlit shell + modular `app/ui/tabs/` + static `assets/landing/` HTML/CSS/JS extracted from `landing_page.py`), `app/main.py` (Facade), `app/core/dependencies.py` (`InvestigationDependencies` DI container), `app/core/storage.py` (Store/Queue/RBAC Protocols + in-memory adapters), `app/api/` (`InvestigationAPIService` + optional `fastapi_app.py`), `app/graph/` (12-stage LangGraph orchestrator + live `InvestigationEventBus` Observer decorator), `app/adapters/` (`BundleAdapter`), `app/tools/` (**8 read-only readers**: `logs`, `metrics`, `execution_history`, `configuration`, `changes`, `dependencies`, `code`, `past_incidents` + `ReaderRegistry`), `app/engines/` (evidence, timeline, classification, alert grouping, confidence, Strategy-based diagnosis with `CodeSnippetEvaluator` + `PastIncidentEvaluator` & recommendations with `ProposedChangeFixRule`), `app/security/` (`redaction`, `untrusted_content`, `ToolPolicy`), `app/llm/` (`LLMClientFactory`, `GeminiClient`, versioned prompts), `app/reporting/` (JSON + Markdown + trace exporters + `decision_gate`), `app/core/interfaces.py` (`Protocol` contracts), `app/utils/` (`time_utils`, `constants`, `BoundedTTLCache`, `paginate`, `CircuitBreaker`, `InvestigationEventBus`, `AsyncInvestigationDispatcher`).
+- **Production deployment blueprint (`deploy/prod/`, `requirements-prod.txt`):** FastAPI stateless worker API (`/healthz`, `/readyz`, `202 Accepted` async `/v1/investigations`, RBAC `/v1/approvals/{id}/decision`), PostgreSQL 16 ACID schema (`postgres_schema.sql`), Redis 7 cache, Nginx L7 reverse proxy (`nginx.conf`), and `docker-compose.prod.yml`. *(Reference blueprint — Streamlit Community Cloud runs the self-contained prototype without external daemons.)*
 
 ## Step 4 — Data Flow
 
@@ -67,7 +68,7 @@ Signal / Bundle -> Normalize -> Validate -> Load (RO Adapter + Cache)
 
 ## Step 8 — Add Messaging & Async Processing
 
-- **Implemented:** `app/utils/async_runner.py` (`AsyncInvestigationDispatcher` using bounded `ThreadPoolExecutor`) for non-blocking concurrent batch investigations and `InvestigationEventBus` (Observer pattern) for decoupled telemetry/audit listeners.
+- **Implemented:** `app/utils/async_runner.py` (`AsyncInvestigationDispatcher` using bounded `ThreadPoolExecutor`), `InvestigationEventBus` (live Observer pattern wired into `make_investigation_nodes()` decorator emitting one secret-free event per graph stage), and `InvestigationAPIService` (`202 Accepted` async intake publishing to `QueuePublisher`).
 - **Production target:** Alert ingestion publishes to a durable queue (**Pub/Sub / SQS / Kafka**) so webhook intake returns `202 Accepted` in `< 50 ms` while worker consumers run bounded LLM investigations off the synchronous request path, with a Dead-Letter Queue (DLQ) for poison bundles.
 
 ## Step 9 — Handle Failures

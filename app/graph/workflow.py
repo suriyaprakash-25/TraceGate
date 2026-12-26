@@ -1,20 +1,7 @@
 from langgraph.graph import END, START, StateGraph
 
-from app.graph.investigation_nodes import (
-    build_approval_package_node,
-    build_timeline_node,
-    classify_signal_node,
-    diagnose_root_cause_node,
-    finalize_report_node,
-    investigate_node,
-    load_evidence_node,
-    normalize_signal_node,
-    recommend_remediation_node,
-    redact_evidence_node,
-    safe_error_report_node,
-    validate_diagnosis_node,
-    validate_signal_node,
-)
+from app.core.dependencies import InvestigationDependencies
+from app.graph.investigation_nodes import make_investigation_nodes
 from app.graph.nodes import (
     classify_incident,
     create_assessment,
@@ -98,23 +85,13 @@ incident_graph = build_workflow()
 # Phase 9 full 12-stage orchestrated investigation workflow
 # ---------------------------------------------------------------------------
 
-def build_investigation_workflow():
-    """Build and compile the full read-only TraceGate investigation graph."""
+def build_investigation_workflow(dependencies: InvestigationDependencies | None = None):
+    """Build and compile the full read-only TraceGate investigation graph with DI support."""
+    nodes = make_investigation_nodes(dependencies)
     builder = StateGraph(InvestigationState)
 
-    builder.add_node("normalize_signal", normalize_signal_node)
-    builder.add_node("validate_signal", validate_signal_node)
-    builder.add_node("load_evidence", load_evidence_node)
-    builder.add_node("redact_evidence", redact_evidence_node)
-    builder.add_node("classify_signal", classify_signal_node)
-    builder.add_node("build_timeline", build_timeline_node)
-    builder.add_node("investigate", investigate_node)
-    builder.add_node("diagnose_root_cause", diagnose_root_cause_node)
-    builder.add_node("validate_diagnosis", validate_diagnosis_node)
-    builder.add_node("recommend_remediation", recommend_remediation_node)
-    builder.add_node("build_approval_package", build_approval_package_node)
-    builder.add_node("finalize_report", finalize_report_node)
-    builder.add_node("safe_error_report", safe_error_report_node)
+    for node_name, node_fn in nodes.items():
+        builder.add_node(node_name, node_fn)
 
     builder.add_edge(START, "normalize_signal")
     builder.add_conditional_edges(

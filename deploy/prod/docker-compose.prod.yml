@@ -1,0 +1,58 @@
+# Production target deployment blueprint (L7 Nginx -> FastAPI Worker + Streamlit UI + Postgres + Redis).
+# Note: Local CLI / Streamlit Community Cloud does NOT require this compose stack.
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+      - ui
+
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    command: >
+      sh -c "pip install --no-cache-dir -r requirements-prod.txt &&
+             uvicorn app.api.fastapi_app:create_app --factory --host 0.0.0.0 --port 8000"
+    environment:
+      - DATABASE_URL=postgresql://tracegate:${POSTGRES_PASSWORD}@postgres:5432/tracegate
+      - REDIS_URL=redis://redis:6379/0
+      - SELFHEAL_DETERMINISTIC_MODE=true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      - postgres
+      - redis
+
+  ui:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    environment:
+      - TRACEGATE_API_URL=http://api:8000
+    depends_on:
+      - api
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tracegate
+      POSTGRES_USER: tracegate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-secret-manager}
+    volumes:
+      - ./postgres_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - pg_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+
+volumes:
+  pg_data:

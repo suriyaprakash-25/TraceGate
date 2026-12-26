@@ -4,7 +4,8 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from app.graph.workflow import investigation_graph
+from app.core.dependencies import InvestigationDependencies
+from app.graph.workflow import build_investigation_workflow, investigation_graph
 from app.models.report import ApprovalPackage
 from app.reporting import (
     build_reasoning_trace,
@@ -31,6 +32,7 @@ def run_investigation(
     max_loops: int = 1,
     seed: int = 0,
     export_dir: str | Path | None = None,
+    dependencies: InvestigationDependencies | None = None,
 ) -> dict[str, Any]:
     """
     Execute the full read-only LangGraph investigation workflow.
@@ -58,7 +60,8 @@ def run_investigation(
     if policy_override is not None:
         initial_state["policy_override"] = policy_override
 
-    result = investigation_graph.invoke(initial_state)
+    graph = build_investigation_workflow(dependencies) if dependencies is not None else investigation_graph
+    result = graph.invoke(initial_state)
     reasoning_trace = build_reasoning_trace(result)
     result["reasoning_trace"] = reasoning_trace
 
