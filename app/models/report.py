@@ -43,6 +43,10 @@ class ApprovalPackage(BaseModel):
     contradicting_evidence: list[dict[str, Any]] = Field(default_factory=list)
     missing_evidence: list[str] = Field(default_factory=list)
     recommendations: list[dict[str, Any]] = Field(default_factory=list)
+    blast_radius: dict[str, Any] | None = None
+    past_incident_matches: list[dict[str, Any]] = Field(default_factory=list)
+    playbook_used: str = "generic_fallback"
+    loop_history: list[dict[str, Any]] = Field(default_factory=list)
     approval: ApprovalInfo = Field(default_factory=ApprovalInfo)
     safety: SafetyInfo = Field(default_factory=SafetyInfo)
     limitations: list[str] = Field(default_factory=list)

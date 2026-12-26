@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-71872C26CB",
+  "investigation_id": "INV-FAEBFBF608",
   "incident_id": "INC-009",
-  "generated_at": "2026-12-24T04:21:09.281570Z",
+  "generated_at": "2026-12-26T01:12:05.982186Z",
   "incident_summary": {
     "incident_id": "INC-009",
     "component": "shipment_ingest_worker",
@@ -109,7 +109,7 @@
     "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
     "affected_component": "shipment_ingest_worker",
     "environment": "staging",
-    "downstream_impact": "not_assessed"
+    "downstream_impact": "1 downstream component(s): tracking_events_table"
   },
   "timeline": [
     {
@@ -519,13 +519,59 @@
       "target_file": null,
       "proposed_patch": null,
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "tracking_events_table"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
     },
     {
       "recommendation_id": "REC-002",
+      "category": "restore_config",
+      "title": "Review proposed configuration / version proposal for config:shipment_ingest_worker (not applied)",
+      "description": "Evidence-grounded change/configuration review proposal targeting `config:shipment_ingest_worker`. Confirm against the last known-good baseline before approving any manual change.",
+      "target_component": "shipment_ingest_worker",
+      "rationale": "Target `config:shipment_ingest_worker` is directly derived from retrieved read-only evidence (EV-0008, EV-0009, EV-0010, EV-0011, EV-0002). Proposal only \u2014 TraceGate never edits files or executes changes.",
+      "supporting_evidence_ids": [
+        "EV-0008",
+        "EV-0009",
+        "EV-0010",
+        "EV-0011",
+        "EV-0002",
+        "EV-0003",
+        "EV-0007",
+        "EV-0006"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Address the evidenced defect with minimal blast radius after human review and validation.",
+      "risk": "medium",
+      "risk_notes": "Change proposal carries medium operational risk pending manual diff review. Traced downstream impact (1): tracking_events_table. Mandatory human approval required.",
+      "preconditions": [
+        "Verify the cited evidence and exact target `config:shipment_ingest_worker` with the component owner.",
+        "Confirm schema, contract, and backward compatibility against downstream consumers.",
+        "Obtain explicit human approval before editing any repository, config, or deployment."
+      ],
+      "rollback_considerations": "Keep the current release/config snapshot documented prior to any manual adjustment so engineers can roll forward or restore cleanly if unexpected behavior occurs.",
+      "verification_steps": [
+        "Test the proposed change against representative input data covering the failing condition.",
+        "Verify schema and interface compatibility with upstream/downstream components.",
+        "Execute a dry run in a non-production/staging environment.",
+        "Confirm output data quality, error rate, and pipeline completion before production sign-off."
+      ],
+      "safe_to_consider": false,
+      "target_file": "config:shipment_ingest_worker",
+      "proposed_patch": "--- a/config:shipment_ingest_worker\n+++ b/config:shipment_ingest_worker\n@@ snapshot review (EV-0008) @@\n  gcp_region: us-central1  # (EV-0008) verify against known-good baseline\n  max_parallel_uploads: 16  # (EV-0009) verify against known-good baseline\n  retry_limit: 3  # (EV-0010) verify against known-good baseline\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [
+        "tracking_events_table"
+      ],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-003",
       "category": "check_dependency",
       "title": "Inspect degraded upstream/downstream dependency health",
       "description": "Review error responses, latency, rate-limit status, and service health for the degraded dependency before changing this component.",
@@ -549,13 +595,15 @@
       "target_file": null,
       "proposed_patch": null,
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "tracking_events_table"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
     },
     {
-      "recommendation_id": "REC-003",
+      "recommendation_id": "REC-004",
       "category": "retry_or_replay",
       "title": "Consider a manual retry only after confirming idempotency (recommendation only)",
       "description": "Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.",
@@ -586,12 +634,31 @@
       "target_file": null,
       "proposed_patch": null,
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "tracking_events_table"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
     }
   ],
+  "blast_radius": {
+    "component": "shipment_ingest_worker",
+    "upstream_components": [
+      "cloud_storage_api"
+    ],
+    "downstream_components": [
+      "tracking_events_table"
+    ],
+    "unhealthy_upstream": [
+      "cloud_storage_api"
+    ],
+    "blast_radius_count": 1,
+    "edge_count": 2
+  },
+  "past_incident_matches": [],
+  "playbook_used": "generic_fallback",
+  "loop_history": [],
   "approval": {
     "required": true,
     "status": "pending",
@@ -626,7 +693,7 @@
       "flagged_item_count": 0,
       "flagged_items": []
     },
-    "investigation_id": "INV-71872C26CB",
+    "investigation_id": "INV-FAEBFBF608",
     "seed": 0,
     "tool_calls": 7,
     "playbook_used": "generic_fallback",
@@ -651,19 +718,19 @@
         "stage": "normalize_signal",
         "outcome": "ok",
         "detail": "Normalized incident 'INC-009'",
-        "duration_ms": 0.903
+        "duration_ms": 0.897
       },
       {
         "stage": "validate_signal",
         "outcome": "ok",
         "detail": "Signal structure validated",
-        "duration_ms": 0.001
+        "duration_ms": 0.002
       },
       {
         "stage": "load_evidence",
         "outcome": "ok",
         "detail": "Collected 12 evidence record(s)",
-        "duration_ms": 0.466
+        "duration_ms": 0.416
       },
       {
         "stage": "redact_evidence",
@@ -675,37 +742,37 @@
         "stage": "classify_signal",
         "outcome": "ok",
         "detail": "Classified as 'confirmed_incident'",
-        "duration_ms": 0.028
+        "duration_ms": 0.029
       },
       {
         "stage": "build_timeline",
         "outcome": "ok",
         "detail": "Ordered 12 event(s) (0 untimestamped)",
-        "duration_ms": 0.131
+        "duration_ms": 0.133
       },
       {
         "stage": "investigate",
         "outcome": "ok",
         "detail": "Prepared context: 12 record(s), playbook='generic_fallback', blast_radius=1",
-        "duration_ms": 0.01
+        "duration_ms": 0.011
       },
       {
         "stage": "diagnose_root_cause",
         "outcome": "ok",
         "detail": "Diagnosis status='probable', confidence=medium",
-        "duration_ms": 0.124
+        "duration_ms": 0.139
       },
       {
         "stage": "validate_diagnosis",
         "outcome": "ok",
         "detail": "All diagnosis evidence references verified",
-        "duration_ms": 0.023
+        "duration_ms": 0.025
       },
       {
         "stage": "recommend_remediation",
         "outcome": "ok",
-        "detail": "Generated 3 non-executing recommendation(s)",
-        "duration_ms": 0.022
+        "detail": "Generated 4 non-executing recommendation(s)",
+        "duration_ms": 0.058
       }
     ]
   }

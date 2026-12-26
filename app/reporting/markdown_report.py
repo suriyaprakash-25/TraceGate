@@ -56,9 +56,28 @@ def render_approval_package_markdown(package: ApprovalPackage) -> str:
             "",
             f"- **Severity:** `{impact.severity}`",
             f"- **Basis:** {impact.basis}",
-            f"- **Downstream Impact:** `{impact.downstream_impact}`",
+            f"- **Downstream Impact:** {impact.downstream_impact}",
             f"- **Caveat:** {impact.caveat}",
             "",
+        ]
+    )
+
+    if isinstance(package.blast_radius, dict) and package.blast_radius.get("edge_count", 0) > 0:
+        up = ", ".join(f"`{c}`" for c in package.blast_radius.get("upstream_components", [])) or "none"
+        down = ", ".join(f"`{c}`" for c in package.blast_radius.get("downstream_components", [])) or "none"
+        lines.extend(
+            [
+                "### Blast-Radius Graph Summary",
+                "",
+                f"- **Upstream Dependencies:** {up}",
+                f"- **Downstream Impacted:** {down}",
+                f"- **Unhealthy Upstream:** {', '.join(f'`{c}`' for c in package.blast_radius.get('unhealthy_upstream', [])) or 'none'}",
+                "",
+            ]
+        )
+
+    lines.extend(
+        [
             "## 4. Timeline",
             "",
         ]
@@ -81,11 +100,23 @@ def render_approval_package_markdown(package: ApprovalPackage) -> str:
             "",
             f"- **Diagnosis Status:** `{rc.get('status')}`",
             f"- **Failure Domain:** `{rc.get('failure_domain')}`",
+            f"- **Playbook Used:** `{package.playbook_used}` | **Investigation Loops:** `{len(package.loop_history)}`",
             f"- **Earliest Failure Evidence:** `{rc.get('earliest_failure_evidence_id')}`",
             f"- **Root-Cause Hypothesis:** {rc.get('root_cause_hypothesis') or 'Not yet established (insufficient or conflicting evidence).'}",
             "",
         ]
     )
+
+    if package.past_incident_matches:
+        lines.append("### Similar Past Incidents (Advisory Context Only)")
+        lines.append("")
+        for pm in package.past_incident_matches[:5]:
+            lines.append(
+                f"- **`{pm.get('incident_id') or pm.get('evidence_id')}`** "
+                f"(evidence: `{pm.get('evidence_id')}`, score: `{pm.get('overlap_score', 'n/a')}`): "
+                f"{pm.get('summary') or pm.get('observation') or 'Historical overlap'}"
+            )
+        lines.append("")
 
     if rc.get("causal_chain"):
         lines.append("### Causal Chain")
@@ -158,6 +189,9 @@ def render_approval_package_markdown(package: ApprovalPackage) -> str:
                     f"- **Category:** `{rec.get('category')}` | **Risk:** `{rec.get('risk')}` | "
                     f"**Safe to consider:** `{rec.get('safe_to_consider')}`",
                     f"- **Target Component:** `{rec.get('target_component')}`",
+                    f"- **Target File / Config:** `{rec.get('target_file') or 'none identified in evidence'}` | "
+                    f"**Patch Status:** `{rec.get('patch_status', 'proposed_not_applied')}`",
+                    f"- **Impacted Components:** {', '.join(f'`{c}`' for c in rec.get('impacted_components', [])) or 'none traced'}",
                     f"- **Execution Status:** `{rec.get('execution_status')}` | **Applied:** `{rec.get('applied')}` | "
                     f"**Human Approval Required:** `{rec.get('human_approval_required')}`",
                     f"- **Description:** {rec.get('description')}",
@@ -171,6 +205,15 @@ def render_approval_package_markdown(package: ApprovalPackage) -> str:
                     "",
                 ]
             )
+            if rec.get("proposed_patch"):
+                lines.extend(
+                    [
+                        "```diff",
+                        str(rec["proposed_patch"]),
+                        "```",
+                        "",
+                    ]
+                )
     else:
         lines.append("_No recommendations generated._\n")
 

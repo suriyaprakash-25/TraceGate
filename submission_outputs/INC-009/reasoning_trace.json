@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-71872C26CB",
+  "investigation_id": "INV-FAEBFBF608",
   "incident_id": "INC-009",
-  "generated_at": "2026-12-24T04:21:09.283839Z",
+  "generated_at": "2026-12-26T01:12:05.985954Z",
   "final_status": "completed",
   "execution_mode": "deterministic",
   "model_provider": "none",
@@ -147,24 +147,39 @@
   ],
   "loop_count": 0,
   "loop_history": [],
+  "blast_radius_summary": {
+    "component": "shipment_ingest_worker",
+    "upstream_components": [
+      "cloud_storage_api"
+    ],
+    "downstream_components": [
+      "tracking_events_table"
+    ],
+    "unhealthy_upstream": [
+      "cloud_storage_api"
+    ],
+    "blast_radius_count": 1,
+    "edge_count": 2
+  },
+  "past_incident_matches": [],
   "stage_trace": [
     {
       "stage": "normalize_signal",
       "outcome": "ok",
       "detail": "Normalized incident 'INC-009'",
-      "duration_ms": 0.903
+      "duration_ms": 0.897
     },
     {
       "stage": "validate_signal",
       "outcome": "ok",
       "detail": "Signal structure validated",
-      "duration_ms": 0.001
+      "duration_ms": 0.002
     },
     {
       "stage": "load_evidence",
       "outcome": "ok",
       "detail": "Collected 12 evidence record(s)",
-      "duration_ms": 0.466
+      "duration_ms": 0.416
     },
     {
       "stage": "redact_evidence",
@@ -176,43 +191,43 @@
       "stage": "classify_signal",
       "outcome": "ok",
       "detail": "Classified as 'confirmed_incident'",
-      "duration_ms": 0.028
+      "duration_ms": 0.029
     },
     {
       "stage": "build_timeline",
       "outcome": "ok",
       "detail": "Ordered 12 event(s) (0 untimestamped)",
-      "duration_ms": 0.131
+      "duration_ms": 0.133
     },
     {
       "stage": "investigate",
       "outcome": "ok",
       "detail": "Prepared context: 12 record(s), playbook='generic_fallback', blast_radius=1",
-      "duration_ms": 0.01
+      "duration_ms": 0.011
     },
     {
       "stage": "diagnose_root_cause",
       "outcome": "ok",
       "detail": "Diagnosis status='probable', confidence=medium",
-      "duration_ms": 0.124
+      "duration_ms": 0.139
     },
     {
       "stage": "validate_diagnosis",
       "outcome": "ok",
       "detail": "All diagnosis evidence references verified",
-      "duration_ms": 0.023
+      "duration_ms": 0.025
     },
     {
       "stage": "recommend_remediation",
       "outcome": "ok",
-      "detail": "Generated 3 non-executing recommendation(s)",
-      "duration_ms": 0.022
+      "detail": "Generated 4 non-executing recommendation(s)",
+      "duration_ms": 0.058
     },
     {
       "stage": "build_approval_package",
       "outcome": "ok",
       "detail": "Approval package built (0 validation error(s))",
-      "duration_ms": 2.131
+      "duration_ms": 2.512
     },
     {
       "stage": "finalize_report",

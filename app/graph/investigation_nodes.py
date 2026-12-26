@@ -495,6 +495,7 @@ def diagnose_root_cause_node(state: InvestigationState) -> dict[str, Any]:
         timeline=state.get("timeline"),
         classification=state.get("classification"),
         source_summary=state.get("source_summary"),
+        past_incident_matches=state.get("past_incident_matches"),
     )
     diag_dict = diagnosis.model_dump(mode="json")
     warnings = list(state.get("warnings", []))
@@ -587,6 +588,7 @@ def recommend_remediation_node(state: InvestigationState) -> dict[str, Any]:
         diagnosis,
         state.get("evidence_records", []),
         tool_policy=ToolPolicy(),
+        blast_radius=state.get("blast_radius"),
     )
     rec_dicts = [rec.model_dump(mode="json") for rec in recs]
     return {
@@ -619,6 +621,10 @@ def build_approval_package_node(state: InvestigationState) -> dict[str, Any]:
         investigation_id=run_meta.get("investigation_id"),
         run_metadata=run_meta,
         security_summary=state.get("security_summary"),
+        blast_radius=state.get("blast_radius"),
+        past_incident_matches=state.get("past_incident_matches"),
+        playbook_used=str(state.get("playbook_used") or "generic_fallback"),
+        loop_history=state.get("loop_history"),
     )
     validation_errors = validate_approval_package(package, set(state.get("evidence_ids", [])))
     warnings = list(state.get("warnings", []))

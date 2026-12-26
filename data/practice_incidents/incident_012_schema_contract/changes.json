@@ -1,0 +1,13 @@
+{
+  "changes": [
+    {
+      "change_id": "CHG-412",
+      "change_type": "schema_migration",
+      "component": "parcel_events_loader",
+      "previous_version": "v3.1",
+      "version": "v3.2",
+      "timestamp": "2026-12-21T07:55:00Z",
+      "summary": "Upstream carrier feed serialized weight_kg as quoted string in contract v3.2"
+    }
+  ]
+}

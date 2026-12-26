@@ -1,0 +1,13 @@
+{
+  "files": [
+    {
+      "repository": "data-contracts",
+      "path": "schemas/parcel_events_v3.json",
+      "component": "parcel_events_loader",
+      "commit": "c9f12a3b4d5e6789",
+      "timestamp": "2026-12-21T07:55:00Z",
+      "note": "Strict FLOAT64 enforcement on weight_kg rejected quoted string payloads from v3.2 producer",
+      "snippet": "{\"name\": \"weight_kg\", \"type\": \"FLOAT64\", \"mode\": \"REQUIRED\"}"
+    }
+  ]
+}

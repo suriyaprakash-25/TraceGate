@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-24E6CAE04D",
+  "investigation_id": "INV-96B4AAAB78",
   "incident_id": "INC-008",
-  "generated_at": "2026-12-24T04:21:09.274820Z",
+  "generated_at": "2026-12-26T01:12:05.973689Z",
   "incident_summary": {
     "incident_id": "INC-008",
     "component": "billing_revenue_transform",
@@ -281,6 +281,42 @@
         ],
         "evidence_relationship": "temporal_correlation",
         "rationale": "Change evidence (EV-0008) precedes the first observed failure (EV-0002), making it a plausible candidate pending verification."
+      },
+      {
+        "hypothesis_id": "HYP-005",
+        "title": "Source-code evidence linked to failure window (data-transforms/sql/revenue_agg.sql)",
+        "description": "Read-only repository inspection retrieved data-transforms/sql/revenue_agg.sql with timestamp preceding or aligning with the earliest observed failure.",
+        "failure_domain": "application_code",
+        "status": "probable",
+        "supporting_evidence_ids": [
+          "EV-0009",
+          "EV-0002",
+          "EV-0003",
+          "EV-0007",
+          "EV-0005"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Staging reproduction or diff review confirming the exact defective line"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Source-code evidence (EV-0009) referencing data-transforms/sql/revenue_agg.sql precedes or aligns with the failure (EV-0002)."
+      },
+      {
+        "hypothesis_id": "HYP-006",
+        "title": "Recurring pattern observed in historical incidents (advisory)",
+        "description": "1 historical incident record(s) share structured metadata overlap with this signal. Verify current telemetry independently before applying any prior resolution.",
+        "failure_domain": "unknown",
+        "status": "unresolved",
+        "supporting_evidence_ids": [
+          "EV-0010"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Independent confirmation that current failure shares the historical root cause"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Historical match is context only and does not prove this incident shares the same cause."
       }
     ],
     "causal_chain": [
@@ -295,6 +331,15 @@
       },
       {
         "step_number": 2,
+        "description": "Source file 'sql/revenue_agg.sql' in repository 'data-transforms' (commit a1b2c3d4e5f6): Changed SAFE_CAST(unit_price AS NUMERIC) to strict CAST(unit_price AS NUMERIC)",
+        "evidence_ids": [
+          "EV-0009"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-20T12:05:00Z"
+      },
+      {
+        "step_number": 3,
         "description": "SQL transformation failed: CAST error converting column unit_price string 'N/A' to NUMERIC",
         "evidence_ids": [
           "EV-0002"
@@ -303,7 +348,7 @@
         "timestamp": "2026-12-20T12:17:58Z"
       },
       {
-        "step_number": 3,
+        "step_number": 4,
         "description": "Job terminated with exit code 1 before writing output partition",
         "evidence_ids": [
           "EV-0003"
@@ -312,7 +357,7 @@
         "timestamp": "2026-12-20T12:18:00Z"
       },
       {
-        "step_number": 4,
+        "step_number": 5,
         "description": "Metric 'transform_failure_count' recorded value 1",
         "evidence_ids": [
           "EV-0005"
@@ -321,7 +366,7 @@
         "timestamp": "2026-12-20T12:18:00Z"
       },
       {
-        "step_number": 5,
+        "step_number": 6,
         "description": "Execution run 'RUN-801' for component 'billing_revenue_transform' ended with status FAILED",
         "evidence_ids": [
           "EV-0007"
@@ -331,7 +376,9 @@
       }
     ],
     "correlation_notes": [
-      "A recorded change occurred before or at the first observed failure; this is a temporal association, not confirmed proof of causation."
+      "A recorded change occurred before or at the first observed failure; this is a temporal association, not confirmed proof of causation.",
+      "Retrieved source file(s) (data-transforms/sql/revenue_agg.sql) precede or align with failure onset; verify code/SQL diff before confirming causation.",
+      "Historical context: 1 similar past incident record(s) retrieved (EV-0010). Similarity is advisory context only and does not prove causation."
     ],
     "evidence_to_confirm_or_disprove": [
       "Review the change diff, deployment logs, and pre-change baseline to confirm or disprove causation."
@@ -493,6 +540,46 @@
     },
     {
       "recommendation_id": "REC-002",
+      "category": "correct_data_or_schema",
+      "title": "Review minimal proposed change for data-transforms/sql/revenue_agg.sql (not applied)",
+      "description": "Evidence-grounded proposal targeting `data-transforms/sql/revenue_agg.sql` based on read-only repository inspection. Validate and refine the minimal fix manually in a non-production branch before requesting deployment approval.",
+      "target_component": "billing_revenue_transform",
+      "rationale": "Target `data-transforms/sql/revenue_agg.sql` is directly derived from retrieved read-only evidence (EV-0009, EV-0008, EV-0002, EV-0003, EV-0007). Proposal only \u2014 TraceGate never edits files or executes changes.",
+      "supporting_evidence_ids": [
+        "EV-0009",
+        "EV-0008",
+        "EV-0002",
+        "EV-0003",
+        "EV-0007",
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Address the evidenced defect with minimal blast radius after human review and validation.",
+      "risk": "medium",
+      "risk_notes": "Change proposal carries medium operational risk pending manual diff review. Mandatory human approval required.",
+      "preconditions": [
+        "Verify the cited evidence and exact target `data-transforms/sql/revenue_agg.sql` with the component owner.",
+        "Confirm schema, contract, and backward compatibility against downstream consumers.",
+        "Obtain explicit human approval before editing any repository, config, or deployment."
+      ],
+      "rollback_considerations": "Preserve the previous commit/version of `data-transforms/sql/revenue_agg.sql` before any approved change. If validation or post-change checks fail, revert to the prior artifact subject to engineer approval.",
+      "verification_steps": [
+        "Test the proposed change against representative input data covering the failing condition.",
+        "Verify schema and interface compatibility with upstream/downstream components.",
+        "Execute a dry run in a non-production/staging environment.",
+        "Confirm output data quality, error rate, and pipeline completion before production sign-off."
+      ],
+      "safe_to_consider": false,
+      "target_file": "data-transforms/sql/revenue_agg.sql",
+      "proposed_patch": "--- a/data-transforms/sql/revenue_agg.sql\n+++ b/data-transforms/sql/revenue_agg.sql\n@@ commit:a1b2c3d4e5f6 (EV-0009) @@\n- SELECT invoice_id, CAST(unit_price AS NUMERIC) AS amount FROM raw_invoices WHERE status = 'SETTLED';\n+ # REVIEW (infrastructure_or_config): validate & propose minimal safe fix\n+ # Evidence note: Source file 'sql/revenue_agg.sql' in repository 'data-transforms' (commit a1b2c3d4e5f6): Changed SAFE_CAST(unit_price AS NUMERIC) to strict CAST(unit_price AS N\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-003",
       "category": "rollback_change",
       "title": "Consider rolling back the evidenced recent change (recommendation only)",
       "description": "If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. TraceGate will NOT execute this rollback.",
@@ -516,8 +603,8 @@
         "Monitor failure metrics and execution status after approved manual rollback."
       ],
       "safe_to_consider": false,
-      "target_file": null,
-      "proposed_patch": null,
+      "target_file": "billing_revenue_transform (CHG-311)",
+      "proposed_patch": "--- a/billing_revenue_transform\n+++ b/billing_revenue_transform\n@@ change:CHG-311 (EV-0008) @@\n- version: 1.9.1\n+ version: 1.9.0  # candidate rollback (manual review required)\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
       "patch_status": "proposed_not_applied",
       "impacted_components": [],
       "human_approval_required": true,
@@ -525,7 +612,7 @@
       "applied": false
     },
     {
-      "recommendation_id": "REC-003",
+      "recommendation_id": "REC-004",
       "category": "retry_or_replay",
       "title": "Consider a manual retry only after confirming idempotency (recommendation only)",
       "description": "Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.",
@@ -562,6 +649,25 @@
       "applied": false
     }
   ],
+  "blast_radius": {
+    "component": "billing_revenue_transform",
+    "upstream_components": [],
+    "downstream_components": [],
+    "unhealthy_upstream": [],
+    "blast_radius_count": 0,
+    "edge_count": 0
+  },
+  "past_incident_matches": [
+    {
+      "evidence_id": "EV-0010",
+      "historical_incident_id": "HIST-042",
+      "failure_domain": "sql_or_transformation",
+      "similarity_score": 0.238,
+      "note": "Historical similarity is context only \u2014 not proof of the current cause."
+    }
+  ],
+  "playbook_used": "generic_fallback",
+  "loop_history": [],
   "approval": {
     "required": true,
     "status": "pending",
@@ -596,7 +702,7 @@
       "flagged_item_count": 0,
       "flagged_items": []
     },
-    "investigation_id": "INV-24E6CAE04D",
+    "investigation_id": "INV-96B4AAAB78",
     "seed": 0,
     "tool_calls": 8,
     "playbook_used": "generic_fallback",
@@ -621,7 +727,7 @@
         "stage": "normalize_signal",
         "outcome": "ok",
         "detail": "Normalized incident 'INC-008'",
-        "duration_ms": 1.036
+        "duration_ms": 0.987
       },
       {
         "stage": "validate_signal",
@@ -633,49 +739,49 @@
         "stage": "load_evidence",
         "outcome": "ok",
         "detail": "Collected 10 evidence record(s)",
-        "duration_ms": 0.485
+        "duration_ms": 0.607
       },
       {
         "stage": "redact_evidence",
         "outcome": "ok",
         "detail": "Redacted 10 record(s); redactions=0, injection_flags=0",
-        "duration_ms": 0.374
+        "duration_ms": 0.434
       },
       {
         "stage": "classify_signal",
         "outcome": "ok",
         "detail": "Classified as 'confirmed_incident'",
-        "duration_ms": 0.032
+        "duration_ms": 0.033
       },
       {
         "stage": "build_timeline",
         "outcome": "ok",
         "detail": "Ordered 10 event(s) (0 untimestamped)",
-        "duration_ms": 0.155
+        "duration_ms": 0.167
       },
       {
         "stage": "investigate",
         "outcome": "ok",
         "detail": "Prepared context: 10 record(s), playbook='generic_fallback', blast_radius=0",
-        "duration_ms": 0.016
+        "duration_ms": 0.019
       },
       {
         "stage": "diagnose_root_cause",
         "outcome": "ok",
         "detail": "Diagnosis status='probable', confidence=medium",
-        "duration_ms": 0.128
+        "duration_ms": 0.184
       },
       {
         "stage": "validate_diagnosis",
         "outcome": "ok",
         "detail": "All diagnosis evidence references verified",
-        "duration_ms": 0.022
+        "duration_ms": 0.031
       },
       {
         "stage": "recommend_remediation",
         "outcome": "ok",
-        "detail": "Generated 3 non-executing recommendation(s)",
-        "duration_ms": 0.022
+        "detail": "Generated 4 non-executing recommendation(s)",
+        "duration_ms": 0.088
       }
     ]
   }

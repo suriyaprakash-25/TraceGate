@@ -1,0 +1,21 @@
+{
+  "incident_id": "INC-014",
+  "synthetic_data": true,
+  "signal": {
+    "name": "consumer_rebalance_storm",
+    "source": "streaming_observer",
+    "timestamp": "2026-12-23T03:10:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "hub_scan_stream_group",
+    "environment": "staging",
+    "failure_domain": "kafka_consumer_rebalance_storm",
+    "business_impact": "elevated_scan_processing_lag"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json"
+  }
+}

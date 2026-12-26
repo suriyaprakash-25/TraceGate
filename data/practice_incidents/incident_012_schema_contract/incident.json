@@ -1,0 +1,26 @@
+{
+  "incident_id": "INC-012",
+  "synthetic_data": true,
+  "signal": {
+    "name": "schema_contract_violation",
+    "source": "data_contract_monitor",
+    "timestamp": "2026-12-21T08:15:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "parcel_events_loader",
+    "environment": "production",
+    "failure_domain": "schema_or_data_contract",
+    "sla_breach": true,
+    "business_impact": "delayed_shipment_tracking_feed"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json",
+    "changes": "changes.json",
+    "dependencies": "dependencies.json",
+    "code": "code.json",
+    "past_incidents": "past_incidents.json"
+  }
+}

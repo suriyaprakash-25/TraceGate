@@ -24,6 +24,9 @@ SCENARIOS = [
     ("I. GCP service degradation / quota", "incident_009_gcp_degradation"),
     ("J. IAM permission denied (with redaction)", "incident_010_iam_permission"),
     ("K. Data quality null-rate anomaly", "incident_011_data_quality"),
+    ("L. Schema / data-contract drift", "incident_012_schema_contract"),
+    ("M. Application code defect", "incident_013_app_code_defect"),
+    ("N. Unseen novel failure class (generic fallback)", "incident_014_unseen_novel_class"),
 ]
 
 _FORBIDDEN_LEAKS = (

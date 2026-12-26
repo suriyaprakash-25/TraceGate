@@ -1,0 +1,7 @@
+{
+  "dependencies": [
+    {"name": "carrier_events_topic", "component": "parcel_events_loader", "direction": "upstream", "status": "DEGRADED", "timestamp": "2026-12-21T08:05:00Z"},
+    {"name": "parcel_analytics_mart", "component": "parcel_events_loader", "direction": "downstream", "status": "DEGRADED", "timestamp": "2026-12-21T08:16:00Z"},
+    {"name": "customer_eta_dashboard", "component": "parcel_analytics_mart", "direction": "downstream", "status": "DEGRADED", "timestamp": "2026-12-21T08:17:00Z"}
+  ]
+}

@@ -74,6 +74,10 @@ def build_approval_package(
     generated_at: str | None = None,
     run_metadata: dict[str, Any] | None = None,
     security_summary: dict[str, Any] | None = None,
+    blast_radius: dict[str, Any] | None = None,
+    past_incident_matches: list[dict[str, Any]] | None = None,
+    playbook_used: str = "generic_fallback",
+    loop_history: list[dict[str, Any]] | None = None,
 ) -> ApprovalPackage:
     """Assemble a redacted, validated, read-only `ApprovalPackage`."""
     context = incident.get("context") if isinstance(incident.get("context"), dict) else {}
@@ -120,6 +124,16 @@ def build_approval_package(
     else:
         impact_basis = f"Severity '{severity}' was supplied in incident metadata."
 
+    safe_blast_radius: dict[str, Any] | None = None
+    downstream_summary = "not_assessed"
+    if isinstance(blast_radius, dict) and blast_radius:
+        safe_blast_radius, _ = redact_data(blast_radius)
+        ds = [str(c) for c in (safe_blast_radius.get("downstream_components") or []) if isinstance(c, str) and c.strip()]
+        if ds:
+            downstream_summary = f"{len(ds)} downstream component(s): {', '.join(ds[:6])}" + (f" (+{len(ds) - 6} more)" if len(ds) > 6 else "")
+        elif int(safe_blast_radius.get("edge_count", 0)) > 0:
+            downstream_summary = "0 downstream components impacted (graph inspected)"
+
     impact = ImpactAssessment(
         severity=severity,
         basis=impact_basis,
@@ -129,7 +143,7 @@ def build_approval_package(
         ),
         affected_component=str(context.get("component") or "unknown"),
         environment=str(context.get("environment") or "unknown"),
-        downstream_impact="not_assessed",
+        downstream_impact=downstream_summary,
     )
 
     redacted_signal, _ = redact_data(signal)
@@ -192,6 +206,9 @@ def build_approval_package(
         safe_extra, _ = redact_data(run_metadata)
         metadata.update(safe_extra)
 
+    safe_past_matches, _ = redact_data(list(past_incident_matches or []))
+    safe_loop_history, _ = redact_data(list(loop_history or []))
+
     return ApprovalPackage(
         schema_version="1.0",
         investigation_id=inv_id,
@@ -207,6 +224,10 @@ def build_approval_package(
         contradicting_evidence=contradicting_evidence,
         missing_evidence=list(safe_diagnosis["missing_evidence"]),
         recommendations=safe_recs,
+        blast_radius=safe_blast_radius,
+        past_incident_matches=safe_past_matches,
+        playbook_used=str(playbook_used or "generic_fallback"),
+        loop_history=safe_loop_history,
         approval=ApprovalInfo(),
         safety=SafetyInfo(),
         limitations=limitations,

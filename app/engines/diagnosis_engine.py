@@ -82,12 +82,18 @@ class DiagnosisContext:
     unhealthy_dep_ids: list[str] = field(default_factory=list)
     healthy_dep_ids: list[str] = field(default_factory=list)
     config_ids: list[str] = field(default_factory=list)
+    source_code_ids: list[str] = field(default_factory=list)
+    past_incident_ids: list[str] = field(default_factory=list)
+    past_incident_matches: list[dict[str, Any]] = field(default_factory=list)
     changes_before: list[str] = field(default_factory=list)
     changes_after: list[str] = field(default_factory=list)
     changes_unknown_time: list[str] = field(default_factory=list)
     deps_before: list[str] = field(default_factory=list)
     deps_after: list[str] = field(default_factory=list)
     deps_unknown_time: list[str] = field(default_factory=list)
+    source_code_before: list[str] = field(default_factory=list)
+    source_code_after: list[str] = field(default_factory=list)
+    source_code_unknown_time: list[str] = field(default_factory=list)
     missing_sources: list[str] = field(default_factory=list)
     has_detailed_cause_metadata: bool = False
 
@@ -275,11 +281,126 @@ class ConfigSnapshotEvaluator:
         return [], [], []
 
 
+class CodeSnippetEvaluator:
+    """Evaluate read-only repository/source-code evidence generically (no hardcoding)."""
+
+    def evaluate(self, ctx: DiagnosisContext) -> tuple[list[Hypothesis], list[str], list[str]]:
+        if not ctx.source_code_ids:
+            return [], [], []
+
+        def _label_for(eid: str) -> str:
+            meta = (ctx.record_by_id.get(eid) or {}).get("metadata") or {}
+            repo = str(meta.get("repository") or "").strip()
+            path = str(meta.get("file_path") or "").strip()
+            return f"{repo}/{path}" if repo and path else (path or eid)
+
+        if ctx.source_code_before:
+            labels = ", ".join(dict.fromkeys(_label_for(e) for e in ctx.source_code_before))
+            note = (
+                f"Retrieved source file(s) ({labels}) precede or align with failure onset; "
+                "verify code/SQL diff before confirming causation."
+            )
+            hyp = Hypothesis(
+                hypothesis_id="HYP-005",
+                title=f"Source-code evidence linked to failure window ({labels})",
+                description=(
+                    f"Read-only repository inspection retrieved {labels} with timestamp "
+                    "preceding or aligning with the earliest observed failure."
+                ),
+                failure_domain="sql_or_transformation" if ctx.supplied_domain == "sql_or_transformation" else (
+                    "application_code" if ctx.supplied_domain == "unknown" else ctx.supplied_domain
+                ),
+                status="probable" if ctx.all_failure_symptom_ids else "unresolved",
+                supporting_evidence_ids=_unique_preserve(ctx.source_code_before + ctx.all_failure_symptom_ids),
+                contradicting_evidence_ids=ctx.source_code_after,
+                missing_evidence=["Staging reproduction or diff review confirming the exact defective line"],
+                evidence_relationship="temporal_correlation",
+                rationale=(
+                    f"Source-code evidence ({', '.join(ctx.source_code_before)}) referencing {labels} "
+                    f"precedes or aligns with the failure ({ctx.earliest_failure_id or 'unknown'})."
+                ),
+            )
+            return [hyp], [note], []
+
+        if ctx.source_code_after:
+            labels = ", ".join(dict.fromkeys(_label_for(e) for e in ctx.source_code_after))
+            note = f"Retrieved source file(s) ({labels}) are timestamped AFTER failure onset."
+            hyp = Hypothesis(
+                hypothesis_id="HYP-005",
+                title=f"Source-code update initiated failure ({labels})",
+                description="Evaluate whether retrieved source-code metadata explains failure onset.",
+                failure_domain="application_code" if ctx.supplied_domain == "unknown" else ctx.supplied_domain,
+                status="rejected",
+                supporting_evidence_ids=[],
+                contradicting_evidence_ids=ctx.source_code_after,
+                missing_evidence=[],
+                evidence_relationship="unsupported",
+                rationale=(
+                    f"Rejected because source-code timestamp ({', '.join(ctx.source_code_after)}) "
+                    f"follows the first observed failure ({ctx.earliest_failure_id or 'unknown'})."
+                ),
+            )
+            return [hyp], [note], list(ctx.source_code_after)
+
+        labels = ", ".join(dict.fromkeys(_label_for(e) for e in ctx.source_code_unknown_time))
+        note = f"Retrieved source file(s) ({labels}) lack comparable UTC timestamps for precedence."
+        hyp = Hypothesis(
+            hypothesis_id="HYP-005",
+            title=f"Source-code context retrieved ({labels})",
+            description="Source file metadata was retrieved read-only without a comparable UTC commit timestamp.",
+            failure_domain="application_code" if ctx.supplied_domain == "unknown" else ctx.supplied_domain,
+            status="unresolved",
+            supporting_evidence_ids=_unique_preserve(ctx.source_code_unknown_time),
+            contradicting_evidence_ids=[],
+            missing_evidence=["Comparable commit/deploy timestamp linking source file to failure onset"],
+            evidence_relationship="direct_observation",
+            rationale=f"Source-code evidence ({', '.join(ctx.source_code_unknown_time)}) provides review context only.",
+        )
+        return [hyp], [note], []
+
+
+class PastIncidentEvaluator:
+    """Advisory historical-pattern context; never treated as sole proof of causation."""
+
+    def evaluate(self, ctx: DiagnosisContext) -> tuple[list[Hypothesis], list[str], list[str]]:
+        if not ctx.past_incident_matches and not ctx.past_incident_ids:
+            return [], [], []
+        match_ids = [
+            str(m.get("evidence_id"))
+            for m in ctx.past_incident_matches
+            if isinstance(m, dict) and isinstance(m.get("evidence_id"), str)
+        ]
+        cited_ids = _unique_preserve(match_ids or ctx.past_incident_ids)
+        count = len(ctx.past_incident_matches) if ctx.past_incident_matches else len(cited_ids)
+        note = (
+            f"Historical context: {count} similar past incident record(s) retrieved "
+            f"({', '.join(cited_ids)}). Similarity is advisory context only and does not prove causation."
+        )
+        hyp = Hypothesis(
+            hypothesis_id="HYP-006",
+            title="Recurring pattern observed in historical incidents (advisory)",
+            description=(
+                f"{count} historical incident record(s) share structured metadata overlap with this signal. "
+                "Verify current telemetry independently before applying any prior resolution."
+            ),
+            failure_domain=ctx.supplied_domain,
+            status="unresolved",
+            supporting_evidence_ids=cited_ids,
+            contradicting_evidence_ids=[],
+            missing_evidence=["Independent confirmation that current failure shares the historical root cause"],
+            evidence_relationship="temporal_correlation",
+            rationale="Historical match is context only and does not prove this incident shares the same cause.",
+        )
+        return [hyp], [note], []
+
+
 DEFAULT_HYPOTHESIS_EVALUATORS: tuple[HypothesisEvaluator, ...] = (
     SymptomHypothesisEvaluator(),
     ChangeCorrelationEvaluator(),
     DependencyHypothesisEvaluator(),
     ConfigSnapshotEvaluator(),
+    CodeSnippetEvaluator(),
+    PastIncidentEvaluator(),
 )
 
 
@@ -422,6 +543,7 @@ def _build_context(
     evidence_records: list[dict[str, Any]],
     timeline: dict[str, Any],
     missing_sources: list[str],
+    past_incident_matches: list[dict[str, Any]] | None = None,
 ) -> DiagnosisContext:
     record_by_id = {
         rec["evidence_id"]: rec
@@ -442,6 +564,7 @@ def _build_context(
         earliest_failure_id=earliest_id,
         earliest_failure_utc=earliest_utc,
         record_by_id=record_by_id,
+        past_incident_matches=list(past_incident_matches or []),
         missing_sources=list(missing_sources),
     )
     for eid, rec in record_by_id.items():
@@ -452,6 +575,9 @@ def _build_context(
     )
     ctx.deps_before, ctx.deps_after, ctx.deps_unknown_time = _partition_by_failure_time(
         ctx.unhealthy_dep_ids, record_by_id, earliest_utc
+    )
+    ctx.source_code_before, ctx.source_code_after, ctx.source_code_unknown_time = _partition_by_failure_time(
+        ctx.source_code_ids, record_by_id, earliest_utc
     )
     return ctx
 
@@ -486,12 +612,19 @@ def _classify_record_into_context(eid: str, rec: dict[str, Any], ctx: DiagnosisC
             ctx.healthy_dep_ids.append(eid)
     elif src_type == "configuration":
         ctx.config_ids.append(eid)
+    elif src_type == "source_code":
+        file_path = meta.get("file_path")
+        if isinstance(file_path, str) and file_path.strip():
+            ctx.source_code_ids.append(eid)
+    elif src_type == "past_incident":
+        ctx.past_incident_ids.append(eid)
 
 
 def _build_direct_chain(timeline: dict[str, Any], ctx: DiagnosisContext) -> list[CausalChainStep]:
-    relevant_ids = set(ctx.failure_metric_ids + ctx.unhealthy_dep_ids)
+    relevant_ids = set(ctx.failure_metric_ids + ctx.unhealthy_dep_ids + ctx.source_code_before)
     relevant_types = {"failure", "failed_run", "change_event", "dependency_degraded"}
     chain: list[CausalChainStep] = []
+    seen_eids: set[str] = set()
     for event in timeline.get("events", []):
         eids = list(event.get("evidence_ids", []))
         if event.get("event_type") in relevant_types or (eids and eids[0] in relevant_ids):
@@ -504,6 +637,23 @@ def _build_direct_chain(timeline: dict[str, Any], ctx: DiagnosisContext) -> list
                     timestamp=event.get("timestamp"),
                 )
             )
+            seen_eids.update(eids)
+    # Ensure preceding source-code evidence is visibly linked if timeline used a generic event type.
+    for eid in ctx.source_code_before:
+        if eid not in seen_eids and eid in ctx.record_by_id:
+            rec = ctx.record_by_id[eid]
+            chain.insert(
+                0,
+                CausalChainStep(
+                    step_number=1,
+                    description=redact_text(str(rec.get("observation", "Source-code file retrieved"))),
+                    evidence_ids=[eid],
+                    relation_type="direct_observation",
+                    timestamp=rec.get("timestamp"),
+                ),
+            )
+    for idx, step in enumerate(chain, start=1):
+        step.step_number = idx
     return chain
 
 
@@ -614,6 +764,20 @@ def _select_outcome(
             confirm,
         )
 
+    if ctx.source_code_before and not ctx.changes_before and not ctx.deps_before:
+        domain = "application_code" if ctx.supplied_domain == "unknown" else ctx.supplied_domain
+        confirm.append("Inspect the retrieved source file snippet and verify the suspected defect in a non-production test.")
+        return (
+            "probable",
+            "HYP-005",
+            "Retrieved repository source-code evidence precedes or aligns with the failure window (pending diff verification).",
+            domain,
+            "correlational",
+            _unique_preserve(ctx.source_code_before + symptoms),
+            contradicting_ids,
+            confirm,
+        )
+
     missing_evidence.append("detailed_error_or_stack_trace")
     causal_chain.append(
         CausalChainStep(
@@ -639,12 +803,13 @@ def diagnose_incident(
     timeline: dict[str, Any] | None = None,
     classification: dict[str, Any] | None = None,
     source_summary: dict[str, dict[str, Any]] | None = None,
+    past_incident_matches: list[dict[str, Any]] | None = None,
     evaluators: tuple[HypothesisEvaluator, ...] = DEFAULT_HYPOTHESIS_EVALUATORS,
 ) -> Diagnosis:
     """Produce a deterministic, evidence-grounded `Diagnosis` via pluggable evaluators."""
     tl = timeline if isinstance(timeline, dict) else build_timeline(evidence_records)
     missing_sources, has_partial_sources = _extract_missing_sources(source_summary, evidence_records)
-    ctx = _build_context(incident, evidence_records, tl, missing_sources)
+    ctx = _build_context(incident, evidence_records, tl, missing_sources, past_incident_matches=past_incident_matches)
     valid_ids = set(ctx.record_by_id.keys())
 
     hypotheses: list[Hypothesis] = []

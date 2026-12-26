@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-9960546EE7",
+  "investigation_id": "INV-2FDFC162D7",
   "incident_id": "UNSEEN-907",
-  "generated_at": "2026-12-24T04:21:09.268423Z",
+  "generated_at": "2026-12-26T01:12:05.966426Z",
   "incident_summary": {
     "incident_id": "UNSEEN-907",
     "component": "shipment_pricing_svc",
@@ -108,7 +108,7 @@
     "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
     "affected_component": "shipment_pricing_svc",
     "environment": "staging",
-    "downstream_impact": "not_assessed"
+    "downstream_impact": "0 downstream components impacted (graph inspected)"
   },
   "timeline": [
     {
@@ -480,6 +480,21 @@
       "applied": false
     }
   ],
+  "blast_radius": {
+    "component": "shipment_pricing_svc",
+    "upstream_components": [
+      "currency_api"
+    ],
+    "downstream_components": [],
+    "unhealthy_upstream": [
+      "currency_api"
+    ],
+    "blast_radius_count": 0,
+    "edge_count": 1
+  },
+  "past_incident_matches": [],
+  "playbook_used": "generic_fallback",
+  "loop_history": [],
   "approval": {
     "required": true,
     "status": "pending",
@@ -514,7 +529,7 @@
       "flagged_item_count": 0,
       "flagged_items": []
     },
-    "investigation_id": "INV-9960546EE7",
+    "investigation_id": "INV-2FDFC162D7",
     "seed": 0,
     "tool_calls": 6,
     "playbook_used": "generic_fallback",
@@ -539,7 +554,7 @@
         "stage": "normalize_signal",
         "outcome": "ok",
         "detail": "Normalized incident 'UNSEEN-907'",
-        "duration_ms": 0.775
+        "duration_ms": 0.772
       },
       {
         "stage": "validate_signal",
@@ -551,13 +566,13 @@
         "stage": "load_evidence",
         "outcome": "ok",
         "detail": "Collected 6 evidence record(s)",
-        "duration_ms": 0.367
+        "duration_ms": 0.335
       },
       {
         "stage": "redact_evidence",
         "outcome": "ok",
         "detail": "Redacted 6 record(s); redactions=0, injection_flags=0",
-        "duration_ms": 0.181
+        "duration_ms": 0.173
       },
       {
         "stage": "classify_signal",
@@ -569,7 +584,7 @@
         "stage": "build_timeline",
         "outcome": "ok",
         "detail": "Ordered 6 event(s) (0 untimestamped)",
-        "duration_ms": 0.078
+        "duration_ms": 0.085
       },
       {
         "stage": "investigate",
@@ -581,19 +596,19 @@
         "stage": "diagnose_root_cause",
         "outcome": "ok",
         "detail": "Diagnosis status='probable', confidence=medium",
-        "duration_ms": 0.116
+        "duration_ms": 0.121
       },
       {
         "stage": "validate_diagnosis",
         "outcome": "ok",
         "detail": "All diagnosis evidence references verified",
-        "duration_ms": 0.022
+        "duration_ms": 0.021
       },
       {
         "stage": "recommend_remediation",
         "outcome": "ok",
         "detail": "Generated 3 non-executing recommendation(s)",
-        "duration_ms": 0.022
+        "duration_ms": 0.025
       }
     ]
   }

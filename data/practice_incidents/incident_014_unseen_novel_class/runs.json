@@ -1,0 +1,5 @@
+{
+  "runs": [
+    {"run_id": "RUN-1409", "component": "hub_scan_stream_group", "status": "FAILED", "timestamp": "2026-12-23T03:10:12Z", "duration_seconds": 210}
+  ]
+}

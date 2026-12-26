@@ -2,8 +2,8 @@
 
 > **READ-ONLY GUARANTEE:** Read-only — recommendations only. Actions executed: **0**. Human approval: **PENDING**.
 
-- **Investigation ID:** `INV-71872C26CB`
-- **Generated At:** `2026-12-24T04:21:09.281570Z`
+- **Investigation ID:** `INV-FAEBFBF608`
+- **Generated At:** `2026-12-26T01:12:05.982186Z`
 - **Schema Version:** `1.0`
 
 ## 1. Incident Summary
@@ -35,8 +35,14 @@
 
 - **Severity:** `medium`
 - **Basis:** Derived from: downstream spread=1 component(s) (+1) (score=1).
-- **Downstream Impact:** `not_assessed`
+- **Downstream Impact:** 1 downstream component(s): tracking_events_table
 - **Caveat:** Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.
+
+### Blast-Radius Graph Summary
+
+- **Upstream Dependencies:** `cloud_storage_api`
+- **Downstream Impacted:** `tracking_events_table`
+- **Unhealthy Upstream:** `cloud_storage_api`
 
 ## 4. Timeline
 
@@ -59,6 +65,7 @@
 
 - **Diagnosis Status:** `probable`
 - **Failure Domain:** `api_or_dependency`
+- **Playbook Used:** `generic_fallback` | **Investigation Loops:** `0`
 - **Earliest Failure Evidence:** `EV-0002`
 - **Root-Cause Hypothesis:** Upstream or downstream dependency degradation preceded the observed failure (pending causal verification).
 
@@ -105,6 +112,8 @@ _None identified._
 
 - **Category:** `inspect_verify` | **Risk:** `low` | **Safe to consider:** `True`
 - **Target Component:** `shipment_ingest_worker`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `tracking_events_table`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Perform read-only verification of the leading candidate cause, inspecting diffs, detailed error output, and impacted downstream components.
 - **Rationale:** Upstream or downstream dependency degradation preceded the observed failure (pending causal verification).
@@ -115,10 +124,38 @@ _None identified._
 - **Rollback Considerations:** Not applicable — no changes are performed.
 - **Verification Steps:** Confirm the observed failure matches the suspected mechanism.; Record findings and confirm blast radius before seeking remediation approval.
 
-### REC-002: Inspect degraded upstream/downstream dependency health
+### REC-002: Review proposed configuration / version proposal for config:shipment_ingest_worker (not applied)
+
+- **Category:** `restore_config` | **Risk:** `medium` | **Safe to consider:** `False`
+- **Target Component:** `shipment_ingest_worker`
+- **Target File / Config:** `config:shipment_ingest_worker` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `tracking_events_table`
+- **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
+- **Description:** Evidence-grounded change/configuration review proposal targeting `config:shipment_ingest_worker`. Confirm against the last known-good baseline before approving any manual change.
+- **Rationale:** Target `config:shipment_ingest_worker` is directly derived from retrieved read-only evidence (EV-0008, EV-0009, EV-0010, EV-0011, EV-0002). Proposal only — TraceGate never edits files or executes changes.
+- **Evidence References:** `EV-0008`, `EV-0009`, `EV-0010`, `EV-0011`, `EV-0002`, `EV-0003`, `EV-0007`, `EV-0006`
+- **Expected Outcome:** Address the evidenced defect with minimal blast radius after human review and validation.
+- **Risk Notes:** Change proposal carries medium operational risk pending manual diff review. Traced downstream impact (1): tracking_events_table. Mandatory human approval required.
+- **Preconditions:** Verify the cited evidence and exact target `config:shipment_ingest_worker` with the component owner.; Confirm schema, contract, and backward compatibility against downstream consumers.; Obtain explicit human approval before editing any repository, config, or deployment.
+- **Rollback Considerations:** Keep the current release/config snapshot documented prior to any manual adjustment so engineers can roll forward or restore cleanly if unexpected behavior occurs.
+- **Verification Steps:** Test the proposed change against representative input data covering the failing condition.; Verify schema and interface compatibility with upstream/downstream components.; Execute a dry run in a non-production/staging environment.; Confirm output data quality, error rate, and pipeline completion before production sign-off.
+
+```diff
+--- a/config:shipment_ingest_worker
++++ b/config:shipment_ingest_worker
+@@ snapshot review (EV-0008) @@
+  gcp_region: us-central1  # (EV-0008) verify against known-good baseline
+  max_parallel_uploads: 16  # (EV-0009) verify against known-good baseline
+  retry_limit: 3  # (EV-0010) verify against known-good baseline
+# STATUS: PROPOSED ONLY — NOT APPLIED (human approval required)
+```
+
+### REC-003: Inspect degraded upstream/downstream dependency health
 
 - **Category:** `check_dependency` | **Risk:** `low` | **Safe to consider:** `True`
 - **Target Component:** `shipment_ingest_worker`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `tracking_events_table`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Review error responses, latency, rate-limit status, and service health for the degraded dependency before changing this component.
 - **Rationale:** Dependency health evidence precedes or aligns with the observed failure.
@@ -129,10 +166,12 @@ _None identified._
 - **Rollback Considerations:** Not applicable — read-only check.
 - **Verification Steps:** Confirm dependency returns to healthy status before planning any manual rerun.
 
-### REC-003: Consider a manual retry only after confirming idempotency (recommendation only)
+### REC-004: Consider a manual retry only after confirming idempotency (recommendation only)
 
 - **Category:** `retry_or_replay` | **Risk:** `medium` | **Safe to consider:** `False`
 - **Target Component:** `shipment_ingest_worker`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `tracking_events_table`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.
 - **Rationale:** Retrying before fixing the cause or confirming idempotency can duplicate records or corrupt downstream data.

@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-9960546EE7",
+  "investigation_id": "INV-2FDFC162D7",
   "incident_id": "UNSEEN-907",
-  "generated_at": "2026-12-24T04:21:09.270218Z",
+  "generated_at": "2026-12-26T01:12:05.969289Z",
   "final_status": "completed",
   "execution_mode": "deterministic",
   "model_provider": "none",
@@ -102,12 +102,25 @@
   ],
   "loop_count": 0,
   "loop_history": [],
+  "blast_radius_summary": {
+    "component": "shipment_pricing_svc",
+    "upstream_components": [
+      "currency_api"
+    ],
+    "downstream_components": [],
+    "unhealthy_upstream": [
+      "currency_api"
+    ],
+    "blast_radius_count": 0,
+    "edge_count": 1
+  },
+  "past_incident_matches": [],
   "stage_trace": [
     {
       "stage": "normalize_signal",
       "outcome": "ok",
       "detail": "Normalized incident 'UNSEEN-907'",
-      "duration_ms": 0.775
+      "duration_ms": 0.772
     },
     {
       "stage": "validate_signal",
@@ -119,13 +132,13 @@
       "stage": "load_evidence",
       "outcome": "ok",
       "detail": "Collected 6 evidence record(s)",
-      "duration_ms": 0.367
+      "duration_ms": 0.335
     },
     {
       "stage": "redact_evidence",
       "outcome": "ok",
       "detail": "Redacted 6 record(s); redactions=0, injection_flags=0",
-      "duration_ms": 0.181
+      "duration_ms": 0.173
     },
     {
       "stage": "classify_signal",
@@ -137,7 +150,7 @@
       "stage": "build_timeline",
       "outcome": "ok",
       "detail": "Ordered 6 event(s) (0 untimestamped)",
-      "duration_ms": 0.078
+      "duration_ms": 0.085
     },
     {
       "stage": "investigate",
@@ -149,25 +162,25 @@
       "stage": "diagnose_root_cause",
       "outcome": "ok",
       "detail": "Diagnosis status='probable', confidence=medium",
-      "duration_ms": 0.116
+      "duration_ms": 0.121
     },
     {
       "stage": "validate_diagnosis",
       "outcome": "ok",
       "detail": "All diagnosis evidence references verified",
-      "duration_ms": 0.022
+      "duration_ms": 0.021
     },
     {
       "stage": "recommend_remediation",
       "outcome": "ok",
       "detail": "Generated 3 non-executing recommendation(s)",
-      "duration_ms": 0.022
+      "duration_ms": 0.025
     },
     {
       "stage": "build_approval_package",
       "outcome": "ok",
       "detail": "Approval package built (0 validation error(s))",
-      "duration_ms": 1.661
+      "duration_ms": 1.655
     },
     {
       "stage": "finalize_report",

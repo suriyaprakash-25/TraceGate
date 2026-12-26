@@ -1,0 +1,12 @@
+{
+  "incidents": [
+    {
+      "incident_id": "HIST-071",
+      "component": "parcel_events_loader",
+      "failure_domain": "schema_or_data_contract",
+      "timestamp": "2026-10-18T11:20:00Z",
+      "summary": "Upstream carrier schema bump changed numeric field encoding to string before consumer migration",
+      "resolution_note": "Added compatibility coercion and contract version negotiation after owner approval"
+    }
+  ]
+}

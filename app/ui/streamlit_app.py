@@ -32,6 +32,7 @@ from app.ui.components import (
     render_incident_brief,
     render_kv_card,
     render_masthead,
+    render_proposed_change_preview,
     render_recommendation_card,
     render_sidebar_brand,
     render_simple_story_strip,
@@ -573,13 +574,54 @@ with t_cause:
             with st.expander(f"All ideas checked ({len(diag['hypotheses'])})"):
                 st.json(diag["hypotheses"])
 
-    st.markdown("<div style='height:0.6rem'></div>", unsafe_allow_html=True)
+    playbook_used = str(result.get("playbook_used") or "generic_fallback")
+    loop_count = int(result.get("loop_count", 0))
+    loop_history = result.get("loop_history") or []
+    past_matches = result.get("past_incident_matches") or []
+    st.markdown(
+        '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;margin:0.45rem 0 0.25rem 0;">'
+        f'  <span class="tg-pill">Playbook: {esc(humanize_label(playbook_used))}</span>'
+        f'  <span class="tg-pill">Investigation loops: {loop_count}</span>'
+        f'  <span class="tg-pill">Past matches: {len(past_matches)}</span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+    if past_matches:
+        with st.expander(f"Similar past incidents ({len(past_matches)} — advisory context only)"):
+            st.dataframe(
+                [
+                    {
+                        "Evidence ID": m.get("evidence_id"),
+                        "Past Incident": m.get("incident_id") or "—",
+                        "Overlap Score": m.get("overlap_score"),
+                        "Summary": m.get("summary") or m.get("observation"),
+                    }
+                    for m in past_matches
+                ],
+                width="stretch",
+                hide_index=True,
+            )
+    if loop_history:
+        with st.expander(f"Bounded investigation loop log ({len(loop_history)})"):
+            st.json(loop_history)
+
+    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
     recs = result.get("recommendations") or []
     st.markdown("**Suggested next steps (nothing is applied automatically)**")
     if not recs:
         st.info("No fixes are suggested for this case.")
     else:
-        for rec in recs:
+        featured = [r for r in recs if r.get("target_file") or r.get("proposed_patch")]
+        others = [r for r in recs if not (r.get("target_file") or r.get("proposed_patch"))]
+        for rec in featured[:1]:
+            st.markdown(
+                render_proposed_change_preview(rec, approval_status=current_approval_status),
+                unsafe_allow_html=True,
+            )
+            if rec.get("proposed_patch"):
+                st.code(rec["proposed_patch"], language="diff")
+        secondary = featured[1:] + others
+        for rec in secondary:
             st.markdown(
                 render_recommendation_card(rec, approval_status=current_approval_status),
                 unsafe_allow_html=True,

@@ -1,0 +1,3 @@
+{"timestamp": "2026-12-23T03:07:00Z", "level": "WARN", "component": "hub_scan_stream_group", "message": "Group coordinator triggered rebalance generation 44"}
+{"timestamp": "2026-12-23T03:09:40Z", "level": "ERROR", "component": "hub_scan_stream_group", "message": "Repeated poll timeout caused continuous rebalance loop; processing paused"}
+{"timestamp": "2026-12-23T03:10:00Z", "level": "ERROR", "component": "hub_scan_stream_group", "message": "Stream checkpoint commit failed during rebalance window"}

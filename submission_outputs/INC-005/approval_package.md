@@ -2,7 +2,7 @@
 
 > **READ-ONLY GUARANTEE:** Read-only — recommendations only. Actions executed: **0**. Diagnosis & remediation: **SKIPPED (stopped early — human review required)**.
 
-- **Investigation ID:** `INV-5BDED12E65`
+- **Investigation ID:** `INV-B25B0DAEC1`
 - **Status / Classification:** `needs_human_review` (`is_incident: null`)
 - **Playbook Selected:** `generic_fallback` (investigation loops: `0`)
 - **Confidence Score:** `N/A` *(stopped at classification due to conflicting evidence; TraceGate refuses to guess)*
@@ -53,6 +53,6 @@
 ## 6. Run Metadata & Stage Trace
 
 - **Execution Mode:** `deterministic` · **Model:** `none (deterministic rules)` · **Seed:** `0` · **Tool Calls:** `5`
-- **Stage Trace:** `normalize_signal` (`ok`, 0.659 ms) → `validate_signal` (`ok`, 0.002 ms) → `load_evidence` (`ok`, 0.269 ms) → `redact_evidence` (`ok`, 0.09 ms) → `classify_signal` (`stopped`, 0.025 ms) → `finalize_report` (`ok`, 0.0 ms) — **Total: 1.045 ms**
+- **Stage Trace:** `normalize_signal` (`ok`, 0.653 ms) → `validate_signal` (`ok`, 0.002 ms) → `load_evidence` (`ok`, 0.276 ms) → `redact_evidence` (`ok`, 0.087 ms) → `classify_signal` (`stopped`, 0.026 ms) → `finalize_report` (`ok`, 0.0 ms) — **Total: 1.044 ms**
 - **Safety Guarantee:** `mode: "read_only"` · `actions_executed: []`
 - **Machine-Readable Companion:** [`approval_package.json`](approval_package.json) · [`reasoning_trace.json`](reasoning_trace.json)

@@ -938,3 +938,80 @@ def render_falsification_box(diagnosis: dict[str, Any] | None) -> str:
         f'  {missing_html}'
         '</div>'
     )
+
+
+def render_proposed_change_preview(
+    rec: dict[str, Any],
+    *,
+    approval_status: str = "pending",
+) -> str:
+    """
+    Render the flagship Level 2 'Proposed Change Preview' card.
+
+    Pure XSS-safe HTML matching TraceGate's 60:30:10 tokens across Light & Dark modes.
+    Always emphasizes NOT APPLIED and zero autonomous execution.
+    """
+    risk = str(rec.get("risk") or "medium").lower()
+    risk_cls = "tg-pill-danger" if risk == "high" else ("tg-pill-warn" if risk == "medium" else "tg-pill-ok")
+    target = str(rec.get("target_file") or "").strip() or "No repository/config file identified in evidence"
+    impacted = [str(c) for c in (rec.get("impacted_components") or []) if str(c).strip()]
+    impact_html = (
+        " ".join(f'<span class="tg-mono-id">{esc(c)}</span>' for c in impacted[:6])
+        if impacted
+        else '<span class="tg-card-muted">None traced</span>'
+    )
+
+    preconds = [str(p).strip() for p in (rec.get("preconditions") or []) if str(p).strip()]
+    precond_html = "".join(f"<li>{esc(p)}</li>" for p in preconds[:4]) or "<li>Verify cited evidence with component owner.</li>"
+
+    steps = [str(s).strip() for s in (rec.get("verification_steps") or []) if str(s).strip()]
+    steps_html = "".join(f"<li>{esc(s)}</li>" for s in steps[:4]) or "<li>Run non-production validation check.</li>"
+
+    rollback = str(rec.get("rollback_considerations") or "Preserve previous artifact before manual change.")
+    status_label = approval_status.replace("_", " ").capitalize()
+    status_cls = (
+        "tg-pill-ok" if "approved" in approval_status
+        else ("tg-pill-danger" if approval_status == "rejected" else "tg-pill-warn")
+    )
+
+    return (
+        '<div class="tg-card" style="border-left:4px solid var(--tg-accent);margin-bottom:0.45rem;">'
+        '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.55rem;">'
+        '    <div class="tg-verdict-eyebrow" style="margin:0;color:var(--tg-accent-text);">TRACEGATE &middot; PROPOSED REMEDIATION PREVIEW</div>'
+        '    <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">'
+        '      <span class="tg-pill tg-pill-not-exec">NOT APPLIED</span>'
+        f'      <span class="tg-pill {risk_cls}">Risk: {esc(risk.capitalize())}</span>'
+        f'      <span class="tg-pill {status_cls}">Gate: {esc(status_label)}</span>'
+        '    </div>'
+        '  </div>'
+        '  <div style="background:var(--tg-surface-subtle);border:1px solid var(--tg-border);border-radius:8px;padding:0.55rem 0.7rem;margin-bottom:0.55rem;">'
+        '    <div class="tg-kv-label" style="margin-bottom:0.15rem;">TARGET (FROM RETRIEVED EVIDENCE)</div>'
+        f'    <div style="font-family:var(--tg-mono);font-size:0.86rem;font-weight:600;color:var(--tg-text);">{esc(target)}</div>'
+        '  </div>'
+        f'  <div class="tg-card-title" style="margin-bottom:0.2rem;">{esc(rec.get("title") or "Proposed change")}</div>'
+        f'  <div class="tg-card-muted" style="color:var(--tg-text);margin-bottom:0.5rem;">{esc(rec.get("description") or "")}</div>'
+        '  <div style="margin-bottom:0.55rem;">'
+        '    <span class="tg-kv-label">Impacted components: </span>'
+        f'    {impact_html}'
+        '  </div>'
+        '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.55rem;">'
+        '    <div style="background:var(--tg-surface-subtle);border:1px solid var(--tg-border);border-radius:8px;padding:0.55rem 0.65rem;">'
+        '      <div class="tg-kv-label" style="color:var(--tg-warn);margin-bottom:0.2rem;">RISK &amp; PRECONDITIONS</div>'
+        f'      <div class="tg-card-muted" style="font-size:0.78rem;margin-bottom:0.25rem;">{esc(rec.get("risk_notes") or "")}</div>'
+        f'      <ul class="tg-action-list" style="margin:0.15rem 0 0 1rem;font-size:0.78rem;">{precond_html}</ul>'
+        '    </div>'
+        '    <div style="background:var(--tg-surface-subtle);border:1px solid var(--tg-border);border-radius:8px;padding:0.55rem 0.65rem;">'
+        '      <div class="tg-kv-label" style="color:var(--tg-ok);margin-bottom:0.2rem;">VALIDATION PLAN</div>'
+        f'      <ol class="tg-action-list" style="margin:0.15rem 0 0 1.1rem;font-size:0.78rem;">{steps_html}</ol>'
+        '    </div>'
+        '    <div style="background:var(--tg-surface-subtle);border:1px solid var(--tg-border);border-radius:8px;padding:0.55rem 0.65rem;">'
+        '      <div class="tg-kv-label" style="color:var(--tg-text);margin-bottom:0.2rem;">ROLLBACK CONSIDERATIONS</div>'
+        f'      <div class="tg-card-muted" style="font-size:0.78rem;">{esc(rollback)}</div>'
+        '    </div>'
+        '  </div>'
+        '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.4rem;margin-top:0.55rem;padding-top:0.45rem;border-top:1px solid var(--tg-border);">'
+        '    <span class="tg-card-muted" style="font-size:0.77rem;"><strong>Human decision required</strong> &middot; 0 changes executed &middot; Review in <em>Approve</em> tab</span>'
+        f'    <span class="tg-mono-id">patch_status: {esc(rec.get("patch_status") or "proposed_not_applied")}</span>'
+        '  </div>'
+        '</div>'
+    )
