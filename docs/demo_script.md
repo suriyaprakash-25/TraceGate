@@ -1,58 +1,64 @@
-# TraceGate — Live Demo Script (3–5 Minutes)
+# TraceGate — Level 2 Live Demo Script (3–5 Minutes)
 
-**One-command launch:**
+**Live Demo:** https://tracegate.streamlit.app/  
+**Local One-Command Launch:**
 ```bash
 source .venv/bin/activate
 streamlit run app/ui/streamlit_app.py
 ```
 
 **Pre-demo checklist**
-- Terminal activated inside `.venv`, Streamlit running on localhost before presenting.
-- Keep `python run.py` and sample `outputs/INC-001/approval_package.md` + `outputs/INC-002/approval_package.md` ready as offline backups.
-- Remember: **do not** claim production readiness or "fully autonomous self-healing." TraceGate is a **read-only investigation and recommendation advisor** operating on **synthetic practice bundles**.
+- Keep `https://tracegate.streamlit.app/` open (plus local `.venv` Streamlit & `python run.py --bundle ... --trace` ready as offline backups).
+- Have sample exports open from `submission_outputs/INC-012/approval_package.md` and `submission_outputs/INC-008/approval_package.md`.
+- Always be honest: TraceGate is a **read-only investigation and remediation advisor** running on **synthetic practice bundles** — never an autonomous production operator.
 
 ---
 
-## Demo Sequence (~4 minutes)
+## Demo Sequence (~4 minutes · 5 Plain-English Tabs)
 
-1. **Hook (15–20 sec)**  
-   *"An alert tells us something broke—not why. TraceGate investigates the evidence, builds a timeline, separates fact from hypothesis, and prepares a human-approved remediation package—without ever touching production."*  
-   Point to the **`READ-ONLY MODE`** badge and **`Actions Executed = 0`** KPI.
+1. **Hook & Read-Only Boundary (15–20 sec)**  
+   Start on the landing page, click **Open Investigation Console**.  
+   *"An alert tells us something broke—not why or what to safely change. TraceGate investigates evidence, explains what happened in plain English, proposes a minimal non-applied fix with risks and rollback, and stops hard at a human approval gate."*  
+   Point to the **`Read-Only · 0 changes`** pill and **`Export ▾`** popover.
 
-2. **Signal intake (20 sec)**  
-   Select **`INC-002 — incident_002 [Synthetic]`** in the sidebar (`Deterministic (offline)` mode) and click **Run investigation**. Mention the safe `.zip` / `incident.json` uploader judges can use for unseen bundles.
+2. **Flagship Level 2 Walkthrough — `INC-012` (`schema_or_data_contract`) (60 sec)**  
+   Select **`INC-012 — incident_012_schema_contract [Synthetic]`** (`Fast offline rules`) and click **Analyze incident**.
+   - **Overview tab:** Show `confirmed_incident`, **`critical` severity** (auto-justified by SLA breach, prod env, downstream spread), and the vertical **Blast-Radius SVG** (`carrier_events_topic` → `parcel_events_loader` → `parcel_analytics_mart` → `customer_eta_dashboard`).
+   - **Clues & Timeline tab:** Show UTC-ordered timeline + redacted evidence table (`EV-0001…`).
+   - **Cause & Fix tab:** Show **What we KNOW** vs. **What we THINK**, causal chain SVG + falsification check, playbook pill (`schema_or_data_contract`), past-incident advisory match (`HIST-071`), and the flagship **Proposed Change Preview** card:
+     - Badge: **`NOT APPLIED`**
+     - Target: **`data-contracts/schemas/parcel_events_v3.json`**
+     - Non-applied unified `diff` snippet
+     - **Risk & Preconditions**, **4-step Validation Plan**, and **Rollback Considerations**
 
-3. **Detection (20 sec)**  
-   Open **Overview & Detection**. Show `confirmed_incident` and the **Rules Fired** table proving multi-source corroboration across logs, metrics, and execution history—not a blind single-alert trigger.
+3. **SQL & Code Inspection — `INC-008` (`sql_or_transformation`) (25 sec)**  
+   Switch to **`INC-008`**, click **Analyze incident**, open **Cause & Fix**. Show `HYP-005` linking `data-transforms/sql/revenue_agg.sql` and `HYP-006` citing `HIST-042` *(explicitly labeled advisory context only — never sole causal proof)*.
 
-4. **Evidence (40 sec)**  
-   Open **Evidence Explorer**. Highlight source coverage (`6/6 success`), stable evidence IDs (`EV-0001`–`EV-0012`), `Secrets/PII Redacted` count, and expand raw redacted JSON to show the synthetic `db_password` and author email are masked.
+4. **Human Approval Gate & Downloads — `Approve` tab (35 sec)**  
+   Open **Approve**:
+   - Record a decision via **Approve manual fix**, **Reject**, or **Need more info** — highlight **`applied: false`**, **`changes made: 0`**.
+   - Download **Full Pack (.zip)** containing `approval_package.json`, `approval_package.md`, `reasoning_trace.json`, and `decision_record.json`.
 
-5. **Timeline (30 sec)**  
-   Open **Timeline**. Show chronological UTC ordering across sources, the deployment `CHG-204` (`11:08:00Z`) preceding the first failure (`11:15:00Z`), and the explicit separation between `direct_observation` and `inferred_relationship`.
+5. **Unseen Failure Class & Honest Uncertainty — `INC-014` (`generic_fallback`) (25 sec)**  
+   Switch to **`INC-014 — incident_014_unseen_novel_class [Synthetic]`** (`kafka_consumer_rebalance_storm`).
+   - Show **`Playbook: Generic Fallback`**, **`Investigation loops: 1`**, confidence **`0.28 (low)`**, and **no fabricated target file or patch**.
 
-6. **Diagnosis & Confidence (40 sec)**  
-   Open **Root Cause & Confidence**. Point out **Observed Facts** vs **Hypotheses**. Explain why status is `probable` (not confirmed proof!) with rubric confidence **`0.65 (medium)`**—explicitly capped because temporal correlation alone does not prove causation.
+6. **Live Proof — `Lab` tab (45 sec)**  
+   - **`Lab → Try to Break It`:** Load `INC-002`, tick the prompt-injection + secret-canary + drop-source checks, click **Run Safety Test** → prove `0` leaks, injection flagged & ignored, confidence drops honestly (`0.65 → 0.35`), **`0` actions executed**.
+   - **`Lab → Rules vs. AI`:** Click **Compare Offline Rules vs. Gemini AI** → show citation overlap, token/latency cost vs. deterministic rules (`~3 ms`, `0` tokens), and safe fallback disclosure.
 
-7. **Remediation & Approval Package (40 sec)**  
-   Open **Recommendations** (`inspect_verify` first, guarded `rollback_change` marked `safe_to_consider = False` & `high` risk, `retry_or_replay` listing idempotency preconditions). Then open **Approval Package**, preview Markdown, and point to the working **Download JSON / Markdown** buttons.
-
-8. **Safety Boundary (20 sec)**  
-   Open **Audit Trace**. Walk briefly over the 12-stage LangGraph execution trace (`~5 ms`), `mode: read_only`, `approval.status: pending`, `execution_status: not_executed`, `applied: false`, and `actions_executed: []`.
-
-9. **Robustness (30 sec)**  
-   Switch to **`INC-006 — incident_006_prompt_injection [Synthetic]`** and click **Run investigation**:
-   - Show **`Injection Flags = 1`**, **`Secrets/PII Redacted = 2`**, zero leaks, `insufficient_evidence` (`0.35 / low`), `do_not_proceed`, and **`Actions Executed = 0`**.
-   - *(If time permits, briefly show `INC-003` → `likely_false_alarm` or `UNSEEN-907` → `check_dependency`.)*
-
-10. **Close (15 sec)**  
-    *"The strongest AI ops tool isn't one that guesses confidently and mutates prod—it's one you can trust because every claim cites evidence, weak evidence admits uncertainty, and humans hold the final approval gate. Next step: plug live read-only cloud/Git/observability adapters behind the existing adapter interface."*
+7. **CLI Hidden-Incident Close (15 sec)**  
+   Mention any unseen bundle can be tested in one command:
+   ```bash
+   python run.py --bundle /path/to/hidden_incident --output-dir outputs --mode deterministic --trace
+   ```
+   *"Zero hardcoding, zero leaks, zero autonomous mutations — humans always hold the final gate."*
 
 ---
 
 ## Likely Judge Questions (Brief Answers)
 
-- **How does it handle unseen incidents?** Zero incident IDs or error-string lookup tables exist in `app/`; `UNSEEN-907` (`shipment_pricing_svc` / `quote_timeout_spike`) proves generalization directly.
-- **Why does `INC-001` return `insufficient_evidence`?** Because logs, metrics, and run history prove *that* transformation failed—not *why*. Guessing would violate evidence grounding.
-- **Can a prompt injection trigger a fix or leak a key?** No. Payloads are redacted first, delimiter-escaped inside `<untrusted_evidence>` tags, and no write/shell/deploy tool exists in `ToolPolicy`.
-- **What about live LLM usage?** Optional Gemini REST adapter (`diagnosis-v1.0.0`) with strict Pydantic validation, fabricated-ID stripping, bounded retries, and automatic deterministic fallback if unconfigured or unreachable.
+- **How does it handle unseen incidents?** Zero incident IDs or error-string lookup tables exist in `app/`; `INC-014` (`kafka_consumer_rebalance_storm`) and `UNSEEN-907` prove `generic_fallback` generalization directly, and `run.py --bundle ... --trace` runs any hidden folder.
+- **Why does `INC-001` or `INC-014` have no proposed patch?** Because telemetry proves *what* failed without providing a source file, snippet, or config diff. Fabricating a target would violate evidence grounding.
+- **Why is `INC-013` scored `0.57` instead of `0.30`?** `dispatch_planner_api` degraded *after* failure onset as a **downstream** dependency — TraceGate classifies it as blast-radius impact, not contradicting evidence against the root cause.
+- **Can a prompt injection trigger a fix or leak a key?** No. Payloads are masked first, delimiter-escaped inside `<untrusted_evidence>`, and no write/shell/deploy tool exists in `ToolPolicy`.
