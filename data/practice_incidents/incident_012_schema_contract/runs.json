@@ -1,0 +1,5 @@
+{
+  "runs": [
+    {"run_id": "RUN-1201", "component": "parcel_events_loader", "status": "FAILED", "timestamp": "2026-12-21T08:15:05Z", "duration_seconds": 185}
+  ]
+}

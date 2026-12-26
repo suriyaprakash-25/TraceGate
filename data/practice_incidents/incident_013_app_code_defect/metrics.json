@@ -1,0 +1,6 @@
+{
+  "metrics": [
+    {"metric_name": "unhandled_exception_count", "value": 9, "timestamp": "2026-12-22T06:39:50Z", "component": "routing_cost_scorer"},
+    {"metric_name": "pipeline_failure_count", "value": 1, "timestamp": "2026-12-22T06:40:00Z", "component": "routing_cost_scorer"}
+  ]
+}

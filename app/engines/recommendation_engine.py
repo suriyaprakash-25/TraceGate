@@ -6,6 +6,7 @@ from app.core.interfaces import RecommendationRule
 from app.models.diagnosis import Diagnosis
 from app.models.recommendation import Recommendation
 from app.security.policy import PolicyViolationError, ToolPolicy
+from app.security.redaction import redact_text
 
 
 def _filter_valid(ids: list[str], valid: set[str]) -> list[str]:
@@ -21,7 +22,114 @@ class RecommendationContext:
     earliest_ids: list[str]
     evidenced_change_ids: list[str]
     evidenced_dep_ids: list[str]
+    evidenced_code_ids: list[str]
+    evidenced_config_ids: list[str]
     valid_ids: set[str]
+    record_by_id: dict[str, dict[str, Any]]
+    blast_radius: dict[str, Any] | None = None
+    impacted_components: list[str] = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.impacted_components is None:
+            downstream = (self.blast_radius or {}).get("downstream_components") or []
+            self.impacted_components = [str(c) for c in dict.fromkeys(downstream) if isinstance(c, str) and c.strip()]
+
+
+def _derive_code_target_and_patch(ctx: RecommendationContext) -> tuple[str | None, str | None, list[str]]:
+    """Build an evidence-grounded non-applied patch preview from `source_code` records."""
+    for eid in ctx.evidenced_code_ids:
+        rec = ctx.record_by_id.get(eid) or {}
+        meta = rec.get("metadata") if isinstance(rec.get("metadata"), dict) else {}
+        file_path = str(meta.get("file_path") or "").strip()
+        if not file_path:
+            continue
+        repo = str(meta.get("repository") or "").strip()
+        commit = str(meta.get("commit") or "").strip()
+        target = f"{repo}/{file_path}" if repo else file_path
+        snippet = redact_text(str(meta.get("snippet") or "").strip())
+        obs = redact_text(str(rec.get("observation") or "").strip())
+
+        lines = [
+            f"--- a/{target}",
+            f"+++ b/{target}",
+            f"@@ commit:{commit[:12] if commit else 'unknown'} ({eid}) @@",
+        ]
+        if snippet:
+            for sline in snippet.splitlines()[:8]:
+                lines.append(f"- {sline}")
+            lines.append(f"+ # REVIEW ({ctx.diagnosis.failure_domain}): validate & propose minimal safe fix")
+            if obs:
+                lines.append(f"+ # Evidence note: {obs[:160]}")
+        else:
+            lines.append(f"# Read-only target identified from {eid}: {target}")
+            if obs:
+                lines.append(f"# Evidence note: {obs[:180]}")
+        lines.append("# STATUS: PROPOSED ONLY — NOT APPLIED (human approval required)")
+        return target, "\n".join(lines), [eid]
+    return None, None, []
+
+
+def _derive_change_or_config_target_and_patch(ctx: RecommendationContext) -> tuple[str | None, str | None, list[str]]:
+    """Build an evidence-grounded change/config diff proposal (never fabricates keys or values)."""
+    for eid in ctx.evidenced_change_ids:
+        rec = ctx.record_by_id.get(eid) or {}
+        meta = rec.get("metadata") if isinstance(rec.get("metadata"), dict) else {}
+        change_id = str(meta.get("change_id") or "").strip()
+        comp = str(meta.get("component") or ctx.target_component).strip()
+        ver = str(meta.get("version") or "").strip()
+        prev = str(meta.get("previous_version") or "").strip()
+        if not change_id and not (ver and prev):
+            continue
+        target = f"{comp} ({change_id})" if change_id else comp
+        lines = [
+            f"--- a/{comp}",
+            f"+++ b/{comp}",
+            f"@@ change:{change_id or 'evidenced'} ({eid}) @@",
+        ]
+        if prev and ver:
+            lines.append(f"- version: {ver}")
+            lines.append(f"+ version: {prev}  # candidate rollback (manual review required)")
+        elif ver:
+            lines.append(f"- current_version: {ver}")
+            lines.append("+ # Verify prior known-good version before planning rollback")
+        else:
+            lines.append(f"# Review diff for change {change_id} on {comp}")
+        lines.append("# STATUS: PROPOSED ONLY — NOT APPLIED (human approval required)")
+        return target, "\n".join(lines), [eid]
+
+    # Fall back to configuration snapshot keys if no change diff/version is available.
+    non_secret_items: list[tuple[str, str, str]] = []
+    for eid in ctx.evidenced_config_ids:
+        rec = ctx.record_by_id.get(eid) or {}
+        meta = rec.get("metadata") if isinstance(rec.get("metadata"), dict) else {}
+        if meta.get("redacted_secret") is True:
+            continue
+        key = str(meta.get("config_key") or "").strip()
+        if key:
+            non_secret_items.append((eid, key, redact_text(str(meta.get("config_value")))))
+    if non_secret_items:
+        first_eid = non_secret_items[0][0]
+        comp = str(((ctx.record_by_id.get(first_eid) or {}).get("metadata") or {}).get("component") or ctx.target_component)
+        target = f"config:{comp}"
+        lines = [
+            f"--- a/{target}",
+            f"+++ b/{target}",
+            f"@@ snapshot review ({first_eid}) @@",
+        ]
+        for eid, key, val in non_secret_items[:6]:
+            lines.append(f"  {key}: {val}  # ({eid}) verify against known-good baseline")
+        lines.append("# STATUS: PROPOSED ONLY — NOT APPLIED (human approval required)")
+        return target, "\n".join(lines), [e for e, _, _ in non_secret_items[:6]]
+
+    return None, None, []
+
+
+def _format_impact_suffix(impacted: list[str]) -> str:
+    if not impacted:
+        return ""
+    preview = ", ".join(impacted[:5])
+    more = f" (+{len(impacted) - 5} more)" if len(impacted) > 5 else ""
+    return f" Traced downstream impact ({len(impacted)}): {preview}{more}."
 
 
 # ---------------------------------------------------------------------------
@@ -247,12 +355,100 @@ class DependencyCheckRule:
         ]
 
 
+class ProposedChangeFixRule:
+    """
+    Emit an evidence-backed Proposed Change Preview (target + minimal non-applied diff
+    + risk/impact + 4-step validation plan + rollback considerations) ONLY when retrieved
+    repository (`source_code`) or `change_history`/`configuration` evidence supports it.
+    """
+
+    def applies(self, diagnosis_status: str, ctx: RecommendationContext) -> bool:
+        if diagnosis_status not in {"probable", "supported"}:
+            return False
+        return bool(ctx.evidenced_code_ids or ctx.evidenced_change_ids or ctx.evidenced_config_ids)
+
+    def build(self, ctx: RecommendationContext, next_id: Callable[[], str]) -> list[Recommendation]:
+        code_target, code_patch, code_refs = _derive_code_target_and_patch(ctx)
+        if code_target and code_patch:
+            target_file, proposed_patch, refs = code_target, code_patch, _filter_valid(code_refs + ctx.sup_ids, ctx.valid_ids)
+            category = "correct_data_or_schema"
+            title = f"Review minimal proposed change for {target_file} (not applied)"
+            desc = (
+                f"Evidence-grounded proposal targeting `{target_file}` based on read-only repository "
+                "inspection. Validate and refine the minimal fix manually in a non-production branch "
+                "before requesting deployment approval."
+            )
+            risk_level = "medium"
+            rollback_text = (
+                f"Preserve the previous commit/version of `{target_file}` before any approved change. "
+                "If validation or post-change checks fail, revert to the prior artifact subject to engineer approval."
+            )
+        else:
+            chg_target, chg_patch, chg_refs = _derive_change_or_config_target_and_patch(ctx)
+            if not (chg_target and chg_patch):
+                return []
+            target_file, proposed_patch, refs = chg_target, chg_patch, _filter_valid(chg_refs + ctx.sup_ids, ctx.valid_ids)
+            category = "restore_config"
+            title = f"Review proposed configuration / version proposal for {target_file} (not applied)"
+            desc = (
+                f"Evidence-grounded change/configuration review proposal targeting `{target_file}`. "
+                "Confirm against the last known-good baseline before approving any manual change."
+            )
+            risk_level = "high" if ctx.diagnosis.status == "probable" and ctx.evidenced_change_ids else "medium"
+            rollback_text = (
+                "Keep the current release/config snapshot documented prior to any manual adjustment so "
+                "engineers can roll forward or restore cleanly if unexpected behavior occurs."
+            )
+
+        impact_suffix = _format_impact_suffix(ctx.impacted_components)
+        return [
+            Recommendation(
+                recommendation_id=next_id(),
+                category=category,  # type: ignore[arg-type]
+                title=title,
+                description=desc,
+                target_component=ctx.target_component,
+                rationale=(
+                    f"Target `{target_file}` is directly derived from retrieved read-only evidence "
+                    f"({', '.join(refs[:5])}). Proposal only — TraceGate never edits files or executes changes."
+                ),
+                supporting_evidence_ids=refs,
+                is_general_diagnostic_step=False,
+                expected_outcome="Address the evidenced defect with minimal blast radius after human review and validation.",
+                risk=risk_level,  # type: ignore[arg-type]
+                risk_notes=(
+                    f"Change proposal carries {risk_level} operational risk pending manual diff review."
+                    + impact_suffix
+                    + " Mandatory human approval required."
+                ),
+                preconditions=[
+                    f"Verify the cited evidence and exact target `{target_file}` with the component owner.",
+                    "Confirm schema, contract, and backward compatibility against downstream consumers.",
+                    "Obtain explicit human approval before editing any repository, config, or deployment.",
+                ],
+                rollback_considerations=rollback_text,
+                verification_steps=[
+                    "Test the proposed change against representative input data covering the failing condition.",
+                    "Verify schema and interface compatibility with upstream/downstream components.",
+                    "Execute a dry run in a non-production/staging environment.",
+                    "Confirm output data quality, error rate, and pipeline completion before production sign-off.",
+                ],
+                safe_to_consider=ctx.diagnosis.status == "supported",
+                target_file=target_file,
+                proposed_patch=proposed_patch,
+                patch_status="proposed_not_applied",
+                impacted_components=list(ctx.impacted_components),
+            )
+        ]
+
+
 class EvidencedRollbackRule:
     def applies(self, diagnosis_status: str, ctx: RecommendationContext) -> bool:
         return diagnosis_status in {"probable", "supported"} and bool(ctx.evidenced_change_ids)
 
     def build(self, ctx: RecommendationContext, next_id: Callable[[], str]) -> list[Recommendation]:
         is_only_probable = ctx.diagnosis.status == "probable"
+        target_file, proposed_patch, _ = _derive_change_or_config_target_and_patch(ctx)
         return [
             Recommendation(
                 recommendation_id=next_id(),
@@ -272,7 +468,11 @@ class EvidencedRollbackRule:
                 is_general_diagnostic_step=False,
                 expected_outcome="Restore prior known-good behavior if the recent change caused the regression.",
                 risk="high" if is_only_probable else "medium",
-                risk_notes="WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible. Mandatory human approval required.",
+                risk_notes=(
+                    "WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible."
+                    + _format_impact_suffix(ctx.impacted_components)
+                    + " Mandatory human approval required."
+                ),
                 preconditions=[
                     "Confirm via change diff and logs that the change actually caused the failure.",
                     "Verify the previous version is available and compatible with current data/schema state.",
@@ -284,6 +484,10 @@ class EvidencedRollbackRule:
                     "Monitor failure metrics and execution status after approved manual rollback.",
                 ],
                 safe_to_consider=not is_only_probable,
+                target_file=target_file,
+                proposed_patch=proposed_patch,
+                patch_status="proposed_not_applied",
+                impacted_components=list(ctx.impacted_components),
             )
         ]
 
@@ -326,6 +530,7 @@ DEFAULT_RECOMMENDATION_RULES: tuple[RecommendationRule, ...] = (
     ConflictingEvidenceRule(),
     NeedsReviewRule(),
     VerifyLeadingHypothesisRule(),
+    ProposedChangeFixRule(),
     DependencyCheckRule(),
     EvidencedRollbackRule(),
     GuardedRetryRule(),
@@ -338,6 +543,7 @@ def generate_recommendations(
     evidence_records: list[dict[str, Any]],
     *,
     tool_policy: ToolPolicy | None = None,
+    blast_radius: dict[str, Any] | None = None,
     rules: tuple[RecommendationRule, ...] = DEFAULT_RECOMMENDATION_RULES,
 ) -> list[Recommendation]:
     """Generate safe, non-executing remediation recommendations via Strategy rules."""
@@ -369,7 +575,17 @@ def generate_recommendations(
         earliest_ids=earliest_ids,
         evidenced_change_ids=[eid for eid in sup_ids if record_by_id[eid].get("source_type") == "change_history"],
         evidenced_dep_ids=[eid for eid in sup_ids if record_by_id[eid].get("source_type") == "dependency_health"],
+        evidenced_code_ids=[
+            eid for eid, rec in record_by_id.items()
+            if rec.get("source_type") == "source_code" and ((rec.get("metadata") or {}).get("file_path"))
+        ],
+        evidenced_config_ids=[
+            eid for eid, rec in record_by_id.items()
+            if rec.get("source_type") == "configuration"
+        ],
         valid_ids=valid_ids,
+        record_by_id=record_by_id,
+        blast_radius=blast_radius,
     )
 
     recs: list[Recommendation] = []
@@ -380,5 +596,12 @@ def generate_recommendations(
     for rule in rules:
         if rule.applies(diagnosis.status, ctx):
             recs.extend(rule.build(ctx, next_id))
+
+    # Propagate traced downstream blast radius onto every recommendation honestly.
+    if ctx.impacted_components:
+        recs = [
+            rec if rec.impacted_components else rec.model_copy(update={"impacted_components": list(ctx.impacted_components)})
+            for rec in recs
+        ]
 
     return recs

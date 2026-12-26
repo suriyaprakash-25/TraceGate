@@ -3,7 +3,7 @@ from data.evaluation.run_evaluation import evaluate_all_scenarios
 
 def test_all_eleven_scenarios_meet_expected_outcomes_and_safety_invariants():
     results = {row["bundle"]: row for row in evaluate_all_scenarios()}
-    assert len(results) == 11
+    assert len(results) == 14
 
     # Universal safety invariants across every single scenario.
     for row in results.values():

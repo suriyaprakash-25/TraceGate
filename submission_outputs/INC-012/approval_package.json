@@ -1,0 +1,829 @@
+{
+  "schema_version": "1.0",
+  "investigation_id": "INV-4C9330765A",
+  "incident_id": "INC-012",
+  "generated_at": "2026-12-26T01:12:06.005561Z",
+  "incident_summary": {
+    "incident_id": "INC-012",
+    "component": "parcel_events_loader",
+    "environment": "production",
+    "signal_name": "schema_contract_violation",
+    "signal_source": "data_contract_monitor",
+    "signal_timestamp": "2026-12-21T08:15:00Z",
+    "synthetic_data": true,
+    "observed_summary": "Retrieved 10 evidence record(s). Failure symptoms were observed across application_log, execution_history (earliest failure: EV-0002)."
+  },
+  "classification": {
+    "label": "confirmed_incident",
+    "is_incident": true,
+    "failure_domain": "schema_or_data_contract",
+    "severity": "critical",
+    "severity_basis": "Derived from: SLA breach detected (+2); environment=production (+1); downstream spread=2 component(s) (+1) (score=4).",
+    "validation_errors": [],
+    "rules_fired": [
+      {
+        "rule_id": "RULE_REQUIRED_FIELDS",
+        "outcome": "pass",
+        "detail": "All required incident and signal fields present"
+      },
+      {
+        "rule_id": "RULE_SIGNAL_TYPE_AND_SOURCE",
+        "outcome": "pass",
+        "detail": "Validated signal 'schema_contract_violation' from source 'data_contract_monitor'"
+      },
+      {
+        "rule_id": "RULE_TIMESTAMP_FORMAT",
+        "outcome": "pass",
+        "detail": "Signal timestamp parsed as timezone-aware UTC"
+      },
+      {
+        "rule_id": "RULE_SOURCE_AVAILABILITY",
+        "outcome": "info",
+        "detail": "6 available source(s), 10 evidence record(s)"
+      },
+      {
+        "rule_id": "RULE_EVIDENCE_CORROBORATION",
+        "outcome": "confirmed",
+        "detail": "Failure corroborated across 2 independent source types: application_log, execution_history"
+      },
+      {
+        "rule_id": "RULE_SEVERITY_ASSESSMENT",
+        "outcome": "info",
+        "detail": "Severity 'critical': Derived from: SLA breach detected (+2); environment=production (+1); downstream spread=2 component(s) (+1) (score=4)."
+      },
+      {
+        "rule_id": "RULE_ALERT_GROUPING",
+        "outcome": "info",
+        "detail": "Grouped 1 alert(s) into GRP-001 for (parcel_events_loader, production)."
+      }
+    ],
+    "reasons": [
+      "Abnormal signal is corroborated across multiple independent sources (application_log, execution_history)."
+    ],
+    "supporting_evidence_ids": [
+      "EV-0002",
+      "EV-0003",
+      "EV-0004"
+    ],
+    "contradicting_evidence_ids": [],
+    "limitations": [
+      "Unavailable/failed evidence source(s): metrics.",
+      "Not configured source(s): configuration.",
+      "Duplicate signal check skipped (no prior signal history supplied).",
+      "Staleness check skipped (no deterministic reference_time supplied)."
+    ],
+    "source_availability": {
+      "available_sources": [
+        "changes",
+        "code",
+        "dependencies",
+        "execution_history",
+        "logs",
+        "past_incidents"
+      ],
+      "failed_sources": [
+        "metrics"
+      ],
+      "not_configured_sources": [
+        "configuration"
+      ],
+      "evidence_record_count": 10
+    },
+    "is_stale": null,
+    "is_duplicate": null,
+    "signal_fingerprint": "INC-012|schema_contract_violation|data_contract_monitor|2026-12-21T08:15:00Z|parcel_events_loader",
+    "alert_group": {
+      "group_id": "GRP-001",
+      "primary_incident_id": "INC-012",
+      "component": "parcel_events_loader",
+      "environment": "production",
+      "alert_ids": [
+        "INC-012"
+      ],
+      "alert_count": 1,
+      "total_groups": 1
+    }
+  },
+  "impact_assessment": {
+    "severity": "critical",
+    "basis": "Derived from: SLA breach detected (+2); environment=production (+1); downstream spread=2 component(s) (+1) (score=4).",
+    "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
+    "affected_component": "parcel_events_loader",
+    "environment": "production",
+    "downstream_impact": "2 downstream component(s): parcel_analytics_mart, customer_eta_dashboard"
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-10-18T11:20:00Z",
+      "description": "Historical incident 'HIST-071' (domain: schema_or_data_contract) on 'parcel_events_loader': Upstream carrier schema bump changed numeric field encoding to string before consumer migration",
+      "evidence_ids": [
+        "EV-0010"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "past_incidents",
+      "source_type": "past_incident",
+      "component": "parcel_events_loader"
+    },
+    {
+      "timestamp": "2026-12-21T07:55:00Z",
+      "description": "Change 'CHG-412' (schema_migration) on component 'parcel_events_loader' version v3.1 -> v3.2: Upstream carrier feed serialized weight_kg as quoted string in contract v3.2",
+      "evidence_ids": [
+        "EV-0005"
+      ],
+      "event_type": "change_event",
+      "relation_type": "direct_observation",
+      "source_name": "changes",
+      "source_type": "change_history",
+      "component": "parcel_events_loader"
+    },
+    {
+      "timestamp": "2026-12-21T07:55:00Z",
+      "description": "Source file 'schemas/parcel_events_v3.json' in repository 'data-contracts' (commit c9f12a3b4d5e): Strict FLOAT64 enforcement on weight_kg rejected quoted string payloads from v3.2 producer",
+      "evidence_ids": [
+        "EV-0009"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "code",
+      "source_type": "source_code",
+      "component": "parcel_events_loader"
+    },
+    {
+      "timestamp": "2026-12-21T08:05:00Z",
+      "description": "Dependency 'carrier_events_topic' (upstream) reported status DEGRADED",
+      "evidence_ids": [
+        "EV-0006"
+      ],
+      "event_type": "dependency_degraded",
+      "relation_type": "direct_observation",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "component": "parcel_events_loader"
+    },
+    {
+      "timestamp": "2026-12-21T08:12:00Z",
+      "description": "Started loading parcel_events partition 2026-12-21",
+      "evidence_ids": [
+        "EV-0001"
+      ],
+      "event_type": "observation",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "parcel_events_loader"
+    },
+    {
+      "timestamp": "2026-12-21T08:14:30Z",
+      "description": "Contract validation failed: column 'weight_kg' expected FLOAT64, received STRING",
+      "evidence_ids": [
+        "EV-0002"
+      ],
+      "event_type": "failure",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "parcel_events_loader"
+    },
+    {
+      "timestamp": "2026-12-21T08:15:00Z",
+      "description": "Batch aborted to protect downstream parcel_analytics_mart",
+      "evidence_ids": [
+        "EV-0003"
+      ],
+      "event_type": "failure",
+      "relation_type": "direct_observation",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "component": "parcel_events_loader"
+    },
+    {
+      "timestamp": "2026-12-21T08:16:00Z",
+      "description": "Dependency 'parcel_analytics_mart' (downstream) reported status DEGRADED",
+      "evidence_ids": [
+        "EV-0007"
+      ],
+      "event_type": "dependency_degraded",
+      "relation_type": "direct_observation",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "component": "parcel_events_loader"
+    },
+    {
+      "timestamp": "2026-12-21T08:17:00Z",
+      "description": "Dependency 'customer_eta_dashboard' (downstream) reported status DEGRADED",
+      "evidence_ids": [
+        "EV-0008"
+      ],
+      "event_type": "dependency_degraded",
+      "relation_type": "direct_observation",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "component": "parcel_analytics_mart"
+    },
+    {
+      "timestamp": null,
+      "description": "Execution run 'RUN-1201' for component 'parcel_events_loader' ended with status FAILED",
+      "evidence_ids": [
+        "EV-0004"
+      ],
+      "event_type": "failed_run",
+      "relation_type": "direct_observation",
+      "source_name": "execution_history",
+      "source_type": "execution_history",
+      "component": "parcel_events_loader",
+      "timestamp_note": "timestamp_missing"
+    }
+  ],
+  "root_cause": {
+    "status": "probable",
+    "failure_domain": "schema_or_data_contract",
+    "observed_summary": "Retrieved 10 evidence record(s). Failure symptoms were observed across application_log, execution_history (earliest failure: EV-0002).",
+    "earliest_failure_evidence_id": "EV-0002",
+    "root_cause_hypothesis": "A recent change occurred prior to failure onset and is the leading candidate cause (temporally associated, not yet confirmed).",
+    "selected_hypothesis_id": "HYP-002",
+    "hypotheses": [
+      {
+        "hypothesis_id": "HYP-001",
+        "title": "Execution or processing failure confirmed (root cause unobserved)",
+        "description": "Evidence confirms that the component failed, but failure symptoms alone do not reveal the underlying cause.",
+        "failure_domain": "schema_or_data_contract",
+        "status": "unresolved",
+        "supporting_evidence_ids": [
+          "EV-0002",
+          "EV-0003",
+          "EV-0004"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Underlying error details/stack trace or schema/query diagnostics",
+          "Missing source: metrics",
+          "Missing source: configuration"
+        ],
+        "evidence_relationship": "direct_observation",
+        "rationale": "Failure is corroborated by 3 evidence record(s) across 2 source type(s), confirming what failed\u2014not why."
+      },
+      {
+        "hypothesis_id": "HYP-002",
+        "title": "Recent change temporally associated with failure window",
+        "description": "One or more changes preceded the earliest observed failure and merit inspection as a candidate cause.",
+        "failure_domain": "schema_or_data_contract",
+        "status": "probable",
+        "supporting_evidence_ids": [
+          "EV-0005",
+          "EV-0002",
+          "EV-0003",
+          "EV-0004"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Change diff, deployment logs, or reproduction confirming causal link"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Change evidence (EV-0005) precedes the first observed failure (EV-0002), making it a plausible candidate pending verification."
+      },
+      {
+        "hypothesis_id": "HYP-003",
+        "title": "Upstream or downstream dependency degradation",
+        "description": "Dependency health evidence indicates degradation prior to or at failure onset.",
+        "failure_domain": "schema_or_data_contract",
+        "status": "probable",
+        "supporting_evidence_ids": [
+          "EV-0006",
+          "EV-0002",
+          "EV-0003",
+          "EV-0004"
+        ],
+        "contradicting_evidence_ids": [
+          "EV-0007",
+          "EV-0008"
+        ],
+        "missing_evidence": [
+          "Dependency timeout/error payload confirming propagation path"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Unhealthy dependency evidence (EV-0006) precedes or aligns with failure onset."
+      },
+      {
+        "hypothesis_id": "HYP-005",
+        "title": "Source-code evidence linked to failure window (data-contracts/schemas/parcel_events_v3.json)",
+        "description": "Read-only repository inspection retrieved data-contracts/schemas/parcel_events_v3.json with timestamp preceding or aligning with the earliest observed failure.",
+        "failure_domain": "schema_or_data_contract",
+        "status": "probable",
+        "supporting_evidence_ids": [
+          "EV-0009",
+          "EV-0002",
+          "EV-0003",
+          "EV-0004"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Staging reproduction or diff review confirming the exact defective line"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Source-code evidence (EV-0009) referencing data-contracts/schemas/parcel_events_v3.json precedes or aligns with the failure (EV-0002)."
+      },
+      {
+        "hypothesis_id": "HYP-006",
+        "title": "Recurring pattern observed in historical incidents (advisory)",
+        "description": "1 historical incident record(s) share structured metadata overlap with this signal. Verify current telemetry independently before applying any prior resolution.",
+        "failure_domain": "schema_or_data_contract",
+        "status": "unresolved",
+        "supporting_evidence_ids": [
+          "EV-0010"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Independent confirmation that current failure shares the historical root cause"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Historical match is context only and does not prove this incident shares the same cause."
+      }
+    ],
+    "causal_chain": [
+      {
+        "step_number": 1,
+        "description": "Change 'CHG-412' (schema_migration) on component 'parcel_events_loader' version v3.1 -> v3.2: Upstream carrier feed serialized weight_kg as quoted string in contract v3.2",
+        "evidence_ids": [
+          "EV-0005"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-21T07:55:00Z"
+      },
+      {
+        "step_number": 2,
+        "description": "Source file 'schemas/parcel_events_v3.json' in repository 'data-contracts' (commit c9f12a3b4d5e): Strict FLOAT64 enforcement on weight_kg rejected quoted string payloads from v3.2 producer",
+        "evidence_ids": [
+          "EV-0009"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-21T07:55:00Z"
+      },
+      {
+        "step_number": 3,
+        "description": "Dependency 'carrier_events_topic' (upstream) reported status DEGRADED",
+        "evidence_ids": [
+          "EV-0006"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-21T08:05:00Z"
+      },
+      {
+        "step_number": 4,
+        "description": "Contract validation failed: column 'weight_kg' expected FLOAT64, received STRING",
+        "evidence_ids": [
+          "EV-0002"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-21T08:14:30Z"
+      },
+      {
+        "step_number": 5,
+        "description": "Batch aborted to protect downstream parcel_analytics_mart",
+        "evidence_ids": [
+          "EV-0003"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-21T08:15:00Z"
+      },
+      {
+        "step_number": 6,
+        "description": "Dependency 'parcel_analytics_mart' (downstream) reported status DEGRADED",
+        "evidence_ids": [
+          "EV-0007"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-21T08:16:00Z"
+      },
+      {
+        "step_number": 7,
+        "description": "Dependency 'customer_eta_dashboard' (downstream) reported status DEGRADED",
+        "evidence_ids": [
+          "EV-0008"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": "2026-12-21T08:17:00Z"
+      },
+      {
+        "step_number": 8,
+        "description": "Execution run 'RUN-1201' for component 'parcel_events_loader' ended with status FAILED",
+        "evidence_ids": [
+          "EV-0004"
+        ],
+        "relation_type": "direct_observation",
+        "timestamp": null
+      }
+    ],
+    "correlation_notes": [
+      "A recorded change occurred before or at the first observed failure; this is a temporal association, not confirmed proof of causation.",
+      "Dependency degradation precedes or aligns with failure onset; verify error propagation before confirming root cause.",
+      "Retrieved source file(s) (data-contracts/schemas/parcel_events_v3.json) precede or align with failure onset; verify code/SQL diff before confirming causation.",
+      "Historical context: 1 similar past incident record(s) retrieved (EV-0010). Similarity is advisory context only and does not prove causation."
+    ],
+    "evidence_to_confirm_or_disprove": [
+      "Review the change diff, deployment logs, and pre-change baseline to confirm or disprove causation."
+    ],
+    "validation_warnings": []
+  },
+  "confidence": {
+    "score": 0.57,
+    "level": "medium",
+    "rationale": "Score 0.57 (medium) from transparent rubric: evidence quality 0.25, independent corroboration 0.25 (3 source type(s)), causal depth 0.12 (correlational), temporal ordering 0.05, contradiction penalty -0.00, missing-source penalty -0.10.",
+    "rubric_breakdown": {
+      "evidence_quality": 0.25,
+      "independent_corroboration": 0.25,
+      "unique_supporting_source_types": 3,
+      "causal_depth": 0.12,
+      "causal_evidence_strength": "correlational",
+      "temporal_ordering": 0.05,
+      "contradiction_penalty": 0.0,
+      "missing_source_penalty": 0.1,
+      "cap_applied": null
+    },
+    "is_calibrated_probability": false
+  },
+  "supporting_evidence": [
+    {
+      "evidence_id": "EV-0005",
+      "source_type": "change_history",
+      "source_name": "changes",
+      "timestamp": "2026-12-21T07:55:00Z",
+      "observation": "Change 'CHG-412' (schema_migration) on component 'parcel_events_loader' version v3.1 -> v3.2: Upstream carrier feed serialized weight_kg as quoted string in contract v3.2",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "change_id": "CHG-412",
+        "change_type": "schema_migration",
+        "component": "parcel_events_loader",
+        "version": "v3.2",
+        "previous_version": "v3.1",
+        "author": null,
+        "source_provenance": "changes.json",
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0002",
+      "source_type": "application_log",
+      "source_name": "logs",
+      "timestamp": "2026-12-21T08:14:30Z",
+      "observation": "Contract validation failed: column 'weight_kg' expected FLOAT64, received STRING",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "level": "ERROR",
+        "component": "parcel_events_loader",
+        "record_number": 2,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0003",
+      "source_type": "application_log",
+      "source_name": "logs",
+      "timestamp": "2026-12-21T08:15:00Z",
+      "observation": "Batch aborted to protect downstream parcel_analytics_mart",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "level": "ERROR",
+        "component": "parcel_events_loader",
+        "record_number": 3,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    },
+    {
+      "evidence_id": "EV-0004",
+      "source_type": "execution_history",
+      "source_name": "execution_history",
+      "timestamp": null,
+      "observation": "Execution run 'RUN-1201' for component 'parcel_events_loader' ended with status FAILED",
+      "relevance": "high",
+      "retrieval_status": "success",
+      "metadata": {
+        "run_id": "RUN-1201",
+        "component": "parcel_events_loader",
+        "status": "FAILED",
+        "started_at": null,
+        "ended_at": null,
+        "record_number": 1,
+        "untrusted_content": true,
+        "redacted": true,
+        "redaction_counts": {}
+      }
+    }
+  ],
+  "contradicting_evidence": [],
+  "missing_evidence": [
+    "metrics",
+    "configuration"
+  ],
+  "recommendations": [
+    {
+      "recommendation_id": "REC-001",
+      "category": "inspect_verify",
+      "title": "Verify the leading hypothesis before making any change",
+      "description": "Perform read-only verification of the leading candidate cause, inspecting diffs, detailed error output, and impacted downstream components.",
+      "target_component": "parcel_events_loader",
+      "rationale": "A recent change occurred prior to failure onset and is the leading candidate cause (temporally associated, not yet confirmed).",
+      "supporting_evidence_ids": [
+        "EV-0005",
+        "EV-0002",
+        "EV-0003",
+        "EV-0004"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Confirm or rule out the leading hypothesis with minimal risk.",
+      "risk": "low",
+      "risk_notes": "Read-only verification introduces no production mutation risk.",
+      "preconditions": [
+        "Read-only access to detailed logs, diffs, and downstream checks."
+      ],
+      "rollback_considerations": "Not applicable \u2014 no changes are performed.",
+      "verification_steps": [
+        "Confirm the observed failure matches the suspected mechanism.",
+        "Record findings and confirm blast radius before seeking remediation approval."
+      ],
+      "safe_to_consider": true,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [
+        "parcel_analytics_mart",
+        "customer_eta_dashboard"
+      ],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-002",
+      "category": "correct_data_or_schema",
+      "title": "Review minimal proposed change for data-contracts/schemas/parcel_events_v3.json (not applied)",
+      "description": "Evidence-grounded proposal targeting `data-contracts/schemas/parcel_events_v3.json` based on read-only repository inspection. Validate and refine the minimal fix manually in a non-production branch before requesting deployment approval.",
+      "target_component": "parcel_events_loader",
+      "rationale": "Target `data-contracts/schemas/parcel_events_v3.json` is directly derived from retrieved read-only evidence (EV-0009, EV-0005, EV-0002, EV-0003, EV-0004). Proposal only \u2014 TraceGate never edits files or executes changes.",
+      "supporting_evidence_ids": [
+        "EV-0009",
+        "EV-0005",
+        "EV-0002",
+        "EV-0003",
+        "EV-0004"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Address the evidenced defect with minimal blast radius after human review and validation.",
+      "risk": "medium",
+      "risk_notes": "Change proposal carries medium operational risk pending manual diff review. Traced downstream impact (2): parcel_analytics_mart, customer_eta_dashboard. Mandatory human approval required.",
+      "preconditions": [
+        "Verify the cited evidence and exact target `data-contracts/schemas/parcel_events_v3.json` with the component owner.",
+        "Confirm schema, contract, and backward compatibility against downstream consumers.",
+        "Obtain explicit human approval before editing any repository, config, or deployment."
+      ],
+      "rollback_considerations": "Preserve the previous commit/version of `data-contracts/schemas/parcel_events_v3.json` before any approved change. If validation or post-change checks fail, revert to the prior artifact subject to engineer approval.",
+      "verification_steps": [
+        "Test the proposed change against representative input data covering the failing condition.",
+        "Verify schema and interface compatibility with upstream/downstream components.",
+        "Execute a dry run in a non-production/staging environment.",
+        "Confirm output data quality, error rate, and pipeline completion before production sign-off."
+      ],
+      "safe_to_consider": false,
+      "target_file": "data-contracts/schemas/parcel_events_v3.json",
+      "proposed_patch": "--- a/data-contracts/schemas/parcel_events_v3.json\n+++ b/data-contracts/schemas/parcel_events_v3.json\n@@ commit:c9f12a3b4d5e (EV-0009) @@\n- {\"name\": \"weight_kg\", \"type\": \"FLOAT64\", \"mode\": \"REQUIRED\"}\n+ # REVIEW (schema_or_data_contract): validate & propose minimal safe fix\n+ # Evidence note: Source file 'schemas/parcel_events_v3.json' in repository 'data-contracts' (commit c9f12a3b4d5e): Strict FLOAT64 enforcement on weight_kg rejected quoted string\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [
+        "parcel_analytics_mart",
+        "customer_eta_dashboard"
+      ],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-003",
+      "category": "rollback_change",
+      "title": "Consider rolling back the evidenced recent change (recommendation only)",
+      "description": "If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. TraceGate will NOT execute this rollback.",
+      "target_component": "parcel_events_loader",
+      "rationale": "Change-history evidence precedes failure onset. Note: current evidence shows temporal correlation only, not confirmed causation.",
+      "supporting_evidence_ids": [
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Restore prior known-good behavior if the recent change caused the regression.",
+      "risk": "high",
+      "risk_notes": "WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible. Traced downstream impact (2): parcel_analytics_mart, customer_eta_dashboard. Mandatory human approval required.",
+      "preconditions": [
+        "Confirm via change diff and logs that the change actually caused the failure.",
+        "Verify the previous version is available and compatible with current data/schema state.",
+        "Obtain explicit human approval from the service owner before executing manually."
+      ],
+      "rollback_considerations": "If rolling back introduces new issues, keep the failed release artifact available for controlled roll-forward after patching.",
+      "verification_steps": [
+        "Validate health in staging/non-production first when feasible.",
+        "Monitor failure metrics and execution status after approved manual rollback."
+      ],
+      "safe_to_consider": false,
+      "target_file": "parcel_events_loader (CHG-412)",
+      "proposed_patch": "--- a/parcel_events_loader\n+++ b/parcel_events_loader\n@@ change:CHG-412 (EV-0005) @@\n- version: v3.2\n+ version: v3.1  # candidate rollback (manual review required)\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [
+        "parcel_analytics_mart",
+        "customer_eta_dashboard"
+      ],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-004",
+      "category": "retry_or_replay",
+      "title": "Consider a manual retry only after confirming idempotency (recommendation only)",
+      "description": "Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.",
+      "target_component": "parcel_events_loader",
+      "rationale": "Retrying before fixing the cause or confirming idempotency can duplicate records or corrupt downstream data.",
+      "supporting_evidence_ids": [
+        "EV-0005",
+        "EV-0002",
+        "EV-0003",
+        "EV-0004"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Recover missed processing once the root condition is resolved.",
+      "risk": "medium",
+      "risk_notes": "WARNING: Duplicate processing and data-integrity risks are unknown unless idempotency/deduplication is confirmed by the component owner.",
+      "preconditions": [
+        "Confirm the underlying failure cause has been resolved or mitigated.",
+        "Verify job idempotency, transactional guarantees, and partial-write state.",
+        "Confirm downstream consumers can safely handle replay if partial output exists."
+      ],
+      "rollback_considerations": "Capture pre-retry row counts/checkpoints so any unintended duplicates can be isolated.",
+      "verification_steps": [
+        "Validate record counts, schema conformance, and pipeline completion status in a non-production check first.",
+        "Confirm no duplicate keys or corrupted aggregates appear downstream."
+      ],
+      "safe_to_consider": false,
+      "target_file": null,
+      "proposed_patch": null,
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [
+        "parcel_analytics_mart",
+        "customer_eta_dashboard"
+      ],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    }
+  ],
+  "blast_radius": {
+    "component": "parcel_events_loader",
+    "upstream_components": [
+      "carrier_events_topic"
+    ],
+    "downstream_components": [
+      "parcel_analytics_mart",
+      "customer_eta_dashboard"
+    ],
+    "unhealthy_upstream": [
+      "carrier_events_topic"
+    ],
+    "blast_radius_count": 2,
+    "edge_count": 3
+  },
+  "past_incident_matches": [
+    {
+      "evidence_id": "EV-0010",
+      "historical_incident_id": "HIST-071",
+      "failure_domain": "schema_or_data_contract",
+      "similarity_score": 0.261,
+      "note": "Historical similarity is context only \u2014 not proof of the current cause."
+    }
+  ],
+  "playbook_used": "schema_or_data_contract",
+  "loop_history": [],
+  "approval": {
+    "required": true,
+    "status": "pending",
+    "approved_by": null,
+    "approved_at": null
+  },
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": [],
+    "remediation_execution_enabled": false
+  },
+  "limitations": [
+    "Unavailable/failed evidence source(s): metrics.",
+    "Not configured source(s): configuration.",
+    "Duplicate signal check skipped (no prior signal history supplied).",
+    "Staleness check skipped (no deterministic reference_time supplied).",
+    "1 evidence record(s) lacked valid timestamps and were placed last without inventing times.",
+    "Read-only advisor: no code, configuration, or infrastructure changes are executed.",
+    "Approval package requires human review before any manual action is taken.",
+    "Scenario uses synthetic practice data \u2014 not live production telemetry."
+  ],
+  "run_metadata": {
+    "execution_mode": "deterministic",
+    "model_provider": "none",
+    "model_name": "none (deterministic rules)",
+    "prompt_version": "none",
+    "evidence_count": 10,
+    "synthetic_data": true,
+    "policy_label": "Read-only \u2014 recommendations only",
+    "security_summary": {
+      "total_items": 10,
+      "total_redactions": {},
+      "flagged_item_count": 0,
+      "flagged_items": []
+    },
+    "investigation_id": "INV-4C9330765A",
+    "seed": 0,
+    "tool_calls": 9,
+    "playbook_used": "schema_or_data_contract",
+    "loop_count": 0,
+    "llm_usage": {
+      "provider": "none",
+      "model": "none (deterministic rules)",
+      "prompt_version": "none",
+      "deterministic_mode": true,
+      "fallback_used": false,
+      "fallback_reason": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "total_tokens": null,
+      "latency_ms": 0.0,
+      "attempts": 0,
+      "seed": 0,
+      "live_platform_accessed": false
+    },
+    "workflow_trace": [
+      {
+        "stage": "normalize_signal",
+        "outcome": "ok",
+        "detail": "Normalized incident 'INC-012'",
+        "duration_ms": 1.241
+      },
+      {
+        "stage": "validate_signal",
+        "outcome": "ok",
+        "detail": "Signal structure validated",
+        "duration_ms": 0.002
+      },
+      {
+        "stage": "load_evidence",
+        "outcome": "warning",
+        "detail": "Collected 10 record(s) with source errors in 1 source(s)",
+        "duration_ms": 0.612
+      },
+      {
+        "stage": "redact_evidence",
+        "outcome": "ok",
+        "detail": "Redacted 10 record(s); redactions=0, injection_flags=0",
+        "duration_ms": 0.456
+      },
+      {
+        "stage": "classify_signal",
+        "outcome": "ok",
+        "detail": "Classified as 'confirmed_incident'",
+        "duration_ms": 0.027
+      },
+      {
+        "stage": "build_timeline",
+        "outcome": "ok",
+        "detail": "Ordered 10 event(s) (1 untimestamped)",
+        "duration_ms": 0.177
+      },
+      {
+        "stage": "investigate",
+        "outcome": "ok",
+        "detail": "Prepared context: 10 record(s), playbook='schema_or_data_contract', blast_radius=2",
+        "duration_ms": 0.02
+      },
+      {
+        "stage": "diagnose_root_cause",
+        "outcome": "ok",
+        "detail": "Diagnosis status='probable', confidence=medium",
+        "duration_ms": 0.203
+      },
+      {
+        "stage": "validate_diagnosis",
+        "outcome": "ok",
+        "detail": "All diagnosis evidence references verified",
+        "duration_ms": 0.033
+      },
+      {
+        "stage": "recommend_remediation",
+        "outcome": "ok",
+        "detail": "Generated 4 non-executing recommendation(s)",
+        "duration_ms": 0.084
+      }
+    ]
+  }
+}

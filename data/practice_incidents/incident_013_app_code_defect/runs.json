@@ -1,0 +1,5 @@
+{
+  "runs": [
+    {"run_id": "RUN-1304", "component": "routing_cost_scorer", "status": "FAILED", "timestamp": "2026-12-22T06:40:05Z", "duration_seconds": 125}
+  ]
+}

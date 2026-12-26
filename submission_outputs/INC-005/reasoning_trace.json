@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-5BDED12E65",
+  "investigation_id": "INV-B25B0DAEC1",
   "incident_id": "INC-005",
-  "generated_at": "2026-12-24T04:21:09.259063Z",
+  "generated_at": "2026-12-26T01:12:05.957012Z",
   "final_status": "needs_human_review",
   "execution_mode": "deterministic",
   "model_provider": "none",
@@ -51,12 +51,14 @@
   "hypotheses_opened_and_closed": [],
   "loop_count": 0,
   "loop_history": [],
+  "blast_radius_summary": null,
+  "past_incident_matches": [],
   "stage_trace": [
     {
       "stage": "normalize_signal",
       "outcome": "ok",
       "detail": "Normalized incident 'INC-005'",
-      "duration_ms": 0.659
+      "duration_ms": 0.653
     },
     {
       "stage": "validate_signal",
@@ -68,19 +70,19 @@
       "stage": "load_evidence",
       "outcome": "ok",
       "detail": "Collected 3 evidence record(s)",
-      "duration_ms": 0.269
+      "duration_ms": 0.276
     },
     {
       "stage": "redact_evidence",
       "outcome": "ok",
       "detail": "Redacted 3 record(s); redactions=0, injection_flags=0",
-      "duration_ms": 0.09
+      "duration_ms": 0.087
     },
     {
       "stage": "classify_signal",
       "outcome": "stopped",
       "detail": "Classified as 'needs_human_review'",
-      "duration_ms": 0.025
+      "duration_ms": 0.026
     },
     {
       "stage": "finalize_report",

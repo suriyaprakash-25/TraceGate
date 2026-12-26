@@ -1,0 +1,292 @@
+{
+  "schema_version": "1.0",
+  "investigation_id": "INV-4C9330765A",
+  "incident_id": "INC-012",
+  "generated_at": "2026-12-26T01:12:06.010370Z",
+  "final_status": "completed",
+  "execution_mode": "deterministic",
+  "model_provider": "none",
+  "model_name": "none (deterministic rules)",
+  "prompt_version": "none",
+  "seed": 0,
+  "playbook_used": "schema_or_data_contract",
+  "tools_called_count": 9,
+  "tools_called": [
+    {
+      "tool": "read_logs",
+      "status": "success",
+      "records_collected": 3
+    },
+    {
+      "tool": "read_metrics",
+      "status": "failed",
+      "records_collected": 0
+    },
+    {
+      "tool": "read_execution_history",
+      "status": "success",
+      "records_collected": 1
+    },
+    {
+      "tool": "read_changes",
+      "status": "success",
+      "records_collected": 1
+    },
+    {
+      "tool": "read_dependencies",
+      "status": "success",
+      "records_collected": 3
+    },
+    {
+      "tool": "read_code",
+      "status": "success",
+      "records_collected": 1
+    },
+    {
+      "tool": "read_past_incidents",
+      "status": "success",
+      "records_collected": 1
+    }
+  ],
+  "evidence_returned": [
+    {
+      "evidence_id": "EV-0001",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0002",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0003",
+      "source_name": "logs",
+      "source_type": "application_log",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0004",
+      "source_name": "execution_history",
+      "source_type": "execution_history",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0005",
+      "source_name": "changes",
+      "source_type": "change_history",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0006",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0007",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0008",
+      "source_name": "dependencies",
+      "source_type": "dependency_health",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0009",
+      "source_name": "code",
+      "source_type": "source_code",
+      "retrieval_status": "success"
+    },
+    {
+      "evidence_id": "EV-0010",
+      "source_name": "past_incidents",
+      "source_type": "past_incident",
+      "retrieval_status": "success"
+    }
+  ],
+  "hypotheses_opened_and_closed": [
+    {
+      "hypothesis_id": "HYP-001",
+      "title": "Execution or processing failure confirmed (root cause unobserved)",
+      "status": "unresolved",
+      "lifecycle": "open_unresolved",
+      "supporting_evidence_ids": [
+        "EV-0002",
+        "EV-0003",
+        "EV-0004"
+      ],
+      "contradicting_evidence_ids": [],
+      "rationale": "Failure is corroborated by 3 evidence record(s) across 2 source type(s), confirming what failed\u2014not why."
+    },
+    {
+      "hypothesis_id": "HYP-002",
+      "title": "Recent change temporally associated with failure window",
+      "status": "probable",
+      "lifecycle": "closed_probable",
+      "supporting_evidence_ids": [
+        "EV-0005",
+        "EV-0002",
+        "EV-0003",
+        "EV-0004"
+      ],
+      "contradicting_evidence_ids": [],
+      "rationale": "Change evidence (EV-0005) precedes the first observed failure (EV-0002), making it a plausible candidate pending verification."
+    },
+    {
+      "hypothesis_id": "HYP-003",
+      "title": "Upstream or downstream dependency degradation",
+      "status": "probable",
+      "lifecycle": "closed_probable",
+      "supporting_evidence_ids": [
+        "EV-0006",
+        "EV-0002",
+        "EV-0003",
+        "EV-0004"
+      ],
+      "contradicting_evidence_ids": [
+        "EV-0007",
+        "EV-0008"
+      ],
+      "rationale": "Unhealthy dependency evidence (EV-0006) precedes or aligns with failure onset."
+    },
+    {
+      "hypothesis_id": "HYP-005",
+      "title": "Source-code evidence linked to failure window (data-contracts/schemas/parcel_events_v3.json)",
+      "status": "probable",
+      "lifecycle": "closed_probable",
+      "supporting_evidence_ids": [
+        "EV-0009",
+        "EV-0002",
+        "EV-0003",
+        "EV-0004"
+      ],
+      "contradicting_evidence_ids": [],
+      "rationale": "Source-code evidence (EV-0009) referencing data-contracts/schemas/parcel_events_v3.json precedes or aligns with the failure (EV-0002)."
+    },
+    {
+      "hypothesis_id": "HYP-006",
+      "title": "Recurring pattern observed in historical incidents (advisory)",
+      "status": "unresolved",
+      "lifecycle": "open_unresolved",
+      "supporting_evidence_ids": [
+        "EV-0010"
+      ],
+      "contradicting_evidence_ids": [],
+      "rationale": "Historical match is context only and does not prove this incident shares the same cause."
+    }
+  ],
+  "loop_count": 0,
+  "loop_history": [],
+  "blast_radius_summary": {
+    "component": "parcel_events_loader",
+    "upstream_components": [
+      "carrier_events_topic"
+    ],
+    "downstream_components": [
+      "parcel_analytics_mart",
+      "customer_eta_dashboard"
+    ],
+    "unhealthy_upstream": [
+      "carrier_events_topic"
+    ],
+    "blast_radius_count": 2,
+    "edge_count": 3
+  },
+  "past_incident_matches": [
+    {
+      "evidence_id": "EV-0010",
+      "historical_incident_id": "HIST-071",
+      "failure_domain": "schema_or_data_contract",
+      "similarity_score": 0.261,
+      "note": "Historical similarity is context only \u2014 not proof of the current cause."
+    }
+  ],
+  "stage_trace": [
+    {
+      "stage": "normalize_signal",
+      "outcome": "ok",
+      "detail": "Normalized incident 'INC-012'",
+      "duration_ms": 1.241
+    },
+    {
+      "stage": "validate_signal",
+      "outcome": "ok",
+      "detail": "Signal structure validated",
+      "duration_ms": 0.002
+    },
+    {
+      "stage": "load_evidence",
+      "outcome": "warning",
+      "detail": "Collected 10 record(s) with source errors in 1 source(s)",
+      "duration_ms": 0.612
+    },
+    {
+      "stage": "redact_evidence",
+      "outcome": "ok",
+      "detail": "Redacted 10 record(s); redactions=0, injection_flags=0",
+      "duration_ms": 0.456
+    },
+    {
+      "stage": "classify_signal",
+      "outcome": "ok",
+      "detail": "Classified as 'confirmed_incident'",
+      "duration_ms": 0.027
+    },
+    {
+      "stage": "build_timeline",
+      "outcome": "ok",
+      "detail": "Ordered 10 event(s) (1 untimestamped)",
+      "duration_ms": 0.177
+    },
+    {
+      "stage": "investigate",
+      "outcome": "ok",
+      "detail": "Prepared context: 10 record(s), playbook='schema_or_data_contract', blast_radius=2",
+      "duration_ms": 0.02
+    },
+    {
+      "stage": "diagnose_root_cause",
+      "outcome": "ok",
+      "detail": "Diagnosis status='probable', confidence=medium",
+      "duration_ms": 0.203
+    },
+    {
+      "stage": "validate_diagnosis",
+      "outcome": "ok",
+      "detail": "All diagnosis evidence references verified",
+      "duration_ms": 0.033
+    },
+    {
+      "stage": "recommend_remediation",
+      "outcome": "ok",
+      "detail": "Generated 4 non-executing recommendation(s)",
+      "duration_ms": 0.084
+    },
+    {
+      "stage": "build_approval_package",
+      "outcome": "ok",
+      "detail": "Approval package built (0 validation error(s))",
+      "duration_ms": 3.137
+    },
+    {
+      "stage": "finalize_report",
+      "outcome": "ok",
+      "detail": "Investigation finalized with status 'completed'.",
+      "duration_ms": 0.001
+    }
+  ],
+  "warnings": [
+    "Source error(s) encountered in: metrics"
+  ],
+  "safety": {
+    "mode": "read_only",
+    "label": "Read-only \u2014 recommendations only",
+    "actions_executed": []
+  }
+}

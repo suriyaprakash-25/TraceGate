@@ -78,6 +78,8 @@ def build_reasoning_trace(result: dict[str, Any]) -> dict[str, Any]:
         "hypotheses_opened_and_closed": hypotheses_log,
         "loop_count": result.get("loop_count", 0),
         "loop_history": result.get("loop_history", []),
+        "blast_radius_summary": result.get("blast_radius"),
+        "past_incident_matches": result.get("past_incident_matches", []),
         "stage_trace": result.get("trace", []),
         "warnings": result.get("warnings", []),
         "safety": safety,

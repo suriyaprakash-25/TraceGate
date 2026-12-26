@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-662B10958E",
+  "investigation_id": "INV-503A1CDE16",
   "incident_id": "INC-011",
-  "generated_at": "2026-12-24T04:21:09.296466Z",
+  "generated_at": "2026-12-26T01:12:06.000710Z",
   "final_status": "completed",
   "execution_mode": "deterministic",
   "model_provider": "none",
@@ -115,16 +115,50 @@
         "EV-0007"
       ],
       "rationale": "Unhealthy dependency evidence (EV-0006) precedes or aligns with failure onset."
+    },
+    {
+      "hypothesis_id": "HYP-006",
+      "title": "Recurring pattern observed in historical incidents (advisory)",
+      "status": "unresolved",
+      "lifecycle": "open_unresolved",
+      "supporting_evidence_ids": [
+        "EV-0008"
+      ],
+      "contradicting_evidence_ids": [],
+      "rationale": "Historical match is context only and does not prove this incident shares the same cause."
     }
   ],
   "loop_count": 0,
   "loop_history": [],
+  "blast_radius_summary": {
+    "component": "parcel_sla_aggregator",
+    "upstream_components": [
+      "carrier_scan_feed"
+    ],
+    "downstream_components": [
+      "sla_reporting_mart"
+    ],
+    "unhealthy_upstream": [
+      "carrier_scan_feed"
+    ],
+    "blast_radius_count": 1,
+    "edge_count": 2
+  },
+  "past_incident_matches": [
+    {
+      "evidence_id": "EV-0008",
+      "historical_incident_id": "HIST-078",
+      "failure_domain": "data_quality",
+      "similarity_score": 0.261,
+      "note": "Historical similarity is context only \u2014 not proof of the current cause."
+    }
+  ],
   "stage_trace": [
     {
       "stage": "normalize_signal",
       "outcome": "ok",
       "detail": "Normalized incident 'INC-011'",
-      "duration_ms": 0.91
+      "duration_ms": 0.86
     },
     {
       "stage": "validate_signal",
@@ -136,61 +170,61 @@
       "stage": "load_evidence",
       "outcome": "ok",
       "detail": "Collected 8 evidence record(s)",
-      "duration_ms": 0.455
+      "duration_ms": 0.421
     },
     {
       "stage": "redact_evidence",
       "outcome": "ok",
       "detail": "Redacted 8 record(s); redactions=0, injection_flags=0",
-      "duration_ms": 0.28
+      "duration_ms": 0.297
     },
     {
       "stage": "classify_signal",
       "outcome": "ok",
       "detail": "Classified as 'confirmed_incident'",
-      "duration_ms": 0.026
+      "duration_ms": 0.029
     },
     {
       "stage": "build_timeline",
       "outcome": "ok",
       "detail": "Ordered 8 event(s) (0 untimestamped)",
-      "duration_ms": 0.12
+      "duration_ms": 0.125
     },
     {
       "stage": "investigate",
       "outcome": "ok",
       "detail": "Prepared context: 8 record(s), playbook='generic_fallback', blast_radius=1",
-      "duration_ms": 0.017
+      "duration_ms": 0.019
     },
     {
       "stage": "diagnose_root_cause",
       "outcome": "ok",
       "detail": "Diagnosis status='probable', confidence=medium",
-      "duration_ms": 0.091
+      "duration_ms": 0.111
     },
     {
       "stage": "validate_diagnosis",
       "outcome": "ok",
       "detail": "All diagnosis evidence references verified",
-      "duration_ms": 0.02
+      "duration_ms": 0.023
     },
     {
       "stage": "recommend_remediation",
       "outcome": "ok",
       "detail": "Generated 3 non-executing recommendation(s)",
-      "duration_ms": 0.02
+      "duration_ms": 0.03
     },
     {
       "stage": "build_approval_package",
       "outcome": "ok",
       "detail": "Approval package built (0 validation error(s))",
-      "duration_ms": 1.759
+      "duration_ms": 2.043
     },
     {
       "stage": "finalize_report",
       "outcome": "ok",
       "detail": "Investigation finalized with status 'completed'.",
-      "duration_ms": 0.0
+      "duration_ms": 0.001
     }
   ],
   "warnings": [],

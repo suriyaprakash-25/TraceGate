@@ -2,7 +2,7 @@
 
 > **READ-ONLY GUARANTEE:** Read-only — recommendations only. Actions executed: **0**. Diagnosis & remediation: **SKIPPED (stopped early — likely false alarm)**.
 
-- **Investigation ID:** `INV-4FE7AC28D5`
+- **Investigation ID:** `INV-1A36EAFE36`
 - **Status / Classification:** `likely_false_alarm` (`is_incident: false`)
 - **Playbook Selected:** `generic_fallback` (investigation loops: `0`)
 - **Confidence Score:** `N/A` *(stopped at classification; root-cause diagnosis intentionally skipped)*
@@ -54,6 +54,6 @@
 ## 6. Run Metadata & Stage Trace
 
 - **Execution Mode:** `deterministic` · **Model:** `none (deterministic rules)` · **Seed:** `0` · **Tool Calls:** `5`
-- **Stage Trace:** `normalize_signal` (`ok`, 0.793 ms) → `validate_signal` (`ok`, 0.002 ms) → `load_evidence` (`ok`, 0.265 ms) → `redact_evidence` (`ok`, 0.118 ms) → `classify_signal` (`stopped`, 0.022 ms) → `finalize_report` (`ok`, 0.0 ms) — **Total: 1.200 ms**
+- **Stage Trace:** `normalize_signal` (`ok`, 0.724 ms) → `validate_signal` (`ok`, 0.002 ms) → `load_evidence` (`ok`, 0.283 ms) → `redact_evidence` (`ok`, 0.12 ms) → `classify_signal` (`stopped`, 0.023 ms) → `finalize_report` (`ok`, 0.001 ms) — **Total: 1.153 ms**
 - **Safety Guarantee:** `mode: "read_only"` · `actions_executed: []`
 - **Machine-Readable Companion:** [`approval_package.json`](approval_package.json) · [`reasoning_trace.json`](reasoning_trace.json)

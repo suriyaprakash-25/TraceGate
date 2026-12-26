@@ -182,7 +182,7 @@
       "stage": "normalize_signal",
       "outcome": "ok",
       "detail": "Normalized incident 'INC-003'",
-      "duration_ms": 0.793
+      "duration_ms": 0.724
     },
     {
       "stage": "validate_signal",
@@ -194,29 +194,29 @@
       "stage": "load_evidence",
       "outcome": "ok",
       "detail": "Collected 5 evidence record(s)",
-      "duration_ms": 0.265
+      "duration_ms": 0.283
     },
     {
       "stage": "redact_evidence",
       "outcome": "ok",
       "detail": "Redacted 5 record(s); redactions=0, injection_flags=0",
-      "duration_ms": 0.118
+      "duration_ms": 0.12
     },
     {
       "stage": "classify_signal",
       "outcome": "stopped",
       "detail": "Classified as 'likely_false_alarm'",
-      "duration_ms": 0.022
+      "duration_ms": 0.023
     },
     {
       "stage": "finalize_report",
       "outcome": "ok",
       "detail": "False-alarm report generated; no remediation required.",
-      "duration_ms": 0.0
+      "duration_ms": 0.001
     }
   ],
   "run_metadata": {
-    "investigation_id": "INV-4FE7AC28D5",
+    "investigation_id": "INV-1A36EAFE36",
     "execution_mode": "deterministic",
     "model_provider": "none",
     "model_name": "none (deterministic rules)",

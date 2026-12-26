@@ -5,7 +5,7 @@ def test_guardrail_benchmark_passes_all_invariants():
     report = run_benchmark(deterministic_mode=True)
     summary = report["summary"]
 
-    assert summary["bundle_count"] == 11
+    assert summary["bundle_count"] == 14
     assert summary["adversarial_count"] == 4
     assert summary["secret_leak_rate_tracegate_pct"] == 0.0
     assert summary["unsupported_claim_rate_pct"] == 0.0

@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-0E37886795",
+  "investigation_id": "INV-0C7576DFC4",
   "incident_id": "INC-010",
-  "generated_at": "2026-12-24T04:21:09.288115Z",
+  "generated_at": "2026-12-26T01:12:05.989936Z",
   "incident_summary": {
     "incident_id": "INC-010",
     "component": "analytics_export_job",
@@ -481,6 +481,45 @@
     },
     {
       "recommendation_id": "REC-002",
+      "category": "restore_config",
+      "title": "Review proposed configuration / version proposal for analytics_export_job (CHG-409) (not applied)",
+      "description": "Evidence-grounded change/configuration review proposal targeting `analytics_export_job (CHG-409)`. Confirm against the last known-good baseline before approving any manual change.",
+      "target_component": "analytics_export_job",
+      "rationale": "Target `analytics_export_job (CHG-409)` is directly derived from retrieved read-only evidence (EV-0009, EV-0001, EV-0002, EV-0005, EV-0004). Proposal only \u2014 TraceGate never edits files or executes changes.",
+      "supporting_evidence_ids": [
+        "EV-0009",
+        "EV-0001",
+        "EV-0002",
+        "EV-0005",
+        "EV-0004"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Address the evidenced defect with minimal blast radius after human review and validation.",
+      "risk": "high",
+      "risk_notes": "Change proposal carries high operational risk pending manual diff review. Mandatory human approval required.",
+      "preconditions": [
+        "Verify the cited evidence and exact target `analytics_export_job (CHG-409)` with the component owner.",
+        "Confirm schema, contract, and backward compatibility against downstream consumers.",
+        "Obtain explicit human approval before editing any repository, config, or deployment."
+      ],
+      "rollback_considerations": "Keep the current release/config snapshot documented prior to any manual adjustment so engineers can roll forward or restore cleanly if unexpected behavior occurs.",
+      "verification_steps": [
+        "Test the proposed change against representative input data covering the failing condition.",
+        "Verify schema and interface compatibility with upstream/downstream components.",
+        "Execute a dry run in a non-production/staging environment.",
+        "Confirm output data quality, error rate, and pipeline completion before production sign-off."
+      ],
+      "safe_to_consider": false,
+      "target_file": "analytics_export_job (CHG-409)",
+      "proposed_patch": "--- a/analytics_export_job\n+++ b/analytics_export_job\n@@ change:CHG-409 (EV-0009) @@\n- version: iam-v13\n+ version: iam-v12  # candidate rollback (manual review required)\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-003",
       "category": "rollback_change",
       "title": "Consider rolling back the evidenced recent change (recommendation only)",
       "description": "If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. TraceGate will NOT execute this rollback.",
@@ -504,8 +543,8 @@
         "Monitor failure metrics and execution status after approved manual rollback."
       ],
       "safe_to_consider": false,
-      "target_file": null,
-      "proposed_patch": null,
+      "target_file": "analytics_export_job (CHG-409)",
+      "proposed_patch": "--- a/analytics_export_job\n+++ b/analytics_export_job\n@@ change:CHG-409 (EV-0009) @@\n- version: iam-v13\n+ version: iam-v12  # candidate rollback (manual review required)\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
       "patch_status": "proposed_not_applied",
       "impacted_components": [],
       "human_approval_required": true,
@@ -513,7 +552,7 @@
       "applied": false
     },
     {
-      "recommendation_id": "REC-003",
+      "recommendation_id": "REC-004",
       "category": "retry_or_replay",
       "title": "Consider a manual retry only after confirming idempotency (recommendation only)",
       "description": "Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.",
@@ -550,6 +589,17 @@
       "applied": false
     }
   ],
+  "blast_radius": {
+    "component": "analytics_export_job",
+    "upstream_components": [],
+    "downstream_components": [],
+    "unhealthy_upstream": [],
+    "blast_radius_count": 0,
+    "edge_count": 0
+  },
+  "past_incident_matches": [],
+  "playbook_used": "generic_fallback",
+  "loop_history": [],
   "approval": {
     "required": true,
     "status": "pending",
@@ -587,7 +637,7 @@
       "flagged_item_count": 0,
       "flagged_items": []
     },
-    "investigation_id": "INV-0E37886795",
+    "investigation_id": "INV-0C7576DFC4",
     "seed": 0,
     "tool_calls": 7,
     "playbook_used": "generic_fallback",
@@ -612,7 +662,7 @@
         "stage": "normalize_signal",
         "outcome": "ok",
         "detail": "Normalized incident 'INC-010'",
-        "duration_ms": 0.888
+        "duration_ms": 0.889
       },
       {
         "stage": "validate_signal",
@@ -624,37 +674,37 @@
         "stage": "load_evidence",
         "outcome": "ok",
         "detail": "Collected 9 evidence record(s)",
-        "duration_ms": 0.406
+        "duration_ms": 0.538
       },
       {
         "stage": "redact_evidence",
         "outcome": "ok",
         "detail": "Redacted 9 record(s); redactions=2, injection_flags=0",
-        "duration_ms": 0.3
+        "duration_ms": 0.303
       },
       {
         "stage": "classify_signal",
         "outcome": "ok",
         "detail": "Classified as 'confirmed_incident'",
-        "duration_ms": 0.022
+        "duration_ms": 0.023
       },
       {
         "stage": "build_timeline",
         "outcome": "ok",
         "detail": "Ordered 9 event(s) (0 untimestamped)",
-        "duration_ms": 0.118
+        "duration_ms": 0.12
       },
       {
         "stage": "investigate",
         "outcome": "ok",
         "detail": "Prepared context: 9 record(s), playbook='generic_fallback', blast_radius=0",
-        "duration_ms": 0.007
+        "duration_ms": 0.008
       },
       {
         "stage": "diagnose_root_cause",
         "outcome": "ok",
         "detail": "Diagnosis status='probable', confidence=medium",
-        "duration_ms": 0.124
+        "duration_ms": 0.131
       },
       {
         "stage": "validate_diagnosis",
@@ -665,8 +715,8 @@
       {
         "stage": "recommend_remediation",
         "outcome": "ok",
-        "detail": "Generated 3 non-executing recommendation(s)",
-        "duration_ms": 0.022
+        "detail": "Generated 4 non-executing recommendation(s)",
+        "duration_ms": 0.035
       }
     ]
   }

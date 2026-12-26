@@ -1,0 +1,5 @@
+{
+  "dependencies": [
+    {"name": "dispatch_planner_api", "component": "routing_cost_scorer", "direction": "downstream", "status": "DEGRADED", "timestamp": "2026-12-22T06:41:00Z"}
+  ]
+}

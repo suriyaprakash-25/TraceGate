@@ -182,7 +182,7 @@ def test_confidence_summary_computes_real_counts_for_incident_002():
 
 def test_landing_page_uses_real_backend_and_escapes_xss():
     ctx = build_landing_context("data/practice_incidents")
-    assert ctx["scenario_count"] == 11
+    assert ctx["scenario_count"] == 14
     assert ctx["policy"]["mode"] == "read_only"
     assert ctx["policy"]["remediation_execution_enabled"] is False
     assert len(ctx["policy"]["allowed_tools"]) == 9

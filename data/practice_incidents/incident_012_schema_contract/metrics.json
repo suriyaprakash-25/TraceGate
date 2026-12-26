@@ -1,0 +1,6 @@
+{
+  "metrics": [
+    {"metric_name": "schema_validation_errors", "value": 148, "timestamp": "2026-12-21T08:14:40Z", "component": "parcel_events_loader"},
+    {"metric_name": "pipeline_failure_count", "value": 1, "timestamp": "2026-12-21T08:15:00Z", "component": "parcel_events_loader"}
+  ]
+}

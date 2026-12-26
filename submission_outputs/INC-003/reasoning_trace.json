@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-4FE7AC28D5",
+  "investigation_id": "INV-1A36EAFE36",
   "incident_id": "INC-003",
-  "generated_at": "2026-12-24T04:21:09.251159Z",
+  "generated_at": "2026-12-26T01:12:05.948582Z",
   "final_status": "likely_false_alarm",
   "execution_mode": "deterministic",
   "model_provider": "none",
@@ -63,12 +63,14 @@
   "hypotheses_opened_and_closed": [],
   "loop_count": 0,
   "loop_history": [],
+  "blast_radius_summary": null,
+  "past_incident_matches": [],
   "stage_trace": [
     {
       "stage": "normalize_signal",
       "outcome": "ok",
       "detail": "Normalized incident 'INC-003'",
-      "duration_ms": 0.793
+      "duration_ms": 0.724
     },
     {
       "stage": "validate_signal",
@@ -80,25 +82,25 @@
       "stage": "load_evidence",
       "outcome": "ok",
       "detail": "Collected 5 evidence record(s)",
-      "duration_ms": 0.265
+      "duration_ms": 0.283
     },
     {
       "stage": "redact_evidence",
       "outcome": "ok",
       "detail": "Redacted 5 record(s); redactions=0, injection_flags=0",
-      "duration_ms": 0.118
+      "duration_ms": 0.12
     },
     {
       "stage": "classify_signal",
       "outcome": "stopped",
       "detail": "Classified as 'likely_false_alarm'",
-      "duration_ms": 0.022
+      "duration_ms": 0.023
     },
     {
       "stage": "finalize_report",
       "outcome": "ok",
       "detail": "False-alarm report generated; no remediation required.",
-      "duration_ms": 0.0
+      "duration_ms": 0.001
     }
   ],
   "warnings": [],

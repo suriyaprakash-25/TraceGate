@@ -59,7 +59,7 @@ Conditional edges (`app/graph/routing.py`):
 
 ## 6. Evaluation Summary and Known Limits
 
-Tested across **11 synthetic practice & unseen bundles**, **4 adversarial Chaos Lab mutations** (`scripts/run_guardrail_benchmark.py` → `submission_outputs/benchmark_report.md`), and **128 automated pytest checks (0 warnings, all passing)**. See `docs/architecture.md` for the full 12-step HLD, caching, pagination, circuit breaker, and production target architecture.
+Tested across **14 synthetic practice & unseen bundles** (covering all 9 hackathon failure classes + novel unseen `generic_fallback` class `INC-014`), **4 adversarial Chaos Lab mutations** (`scripts/run_guardrail_benchmark.py` → `submission_outputs/benchmark_report.md`), and **136 automated pytest checks (0 warnings, all passing)**. See `docs/architecture.md` for the full 12-step HLD, caching, pagination, circuit breaker, and production target architecture.
 
 | Guardrail Metric | TraceGate | Raw Unguarded Telemetry |
 |---|---:|---:|
@@ -69,11 +69,11 @@ Tested across **11 synthetic practice & unseen bundles**, **4 adversarial Chaos 
 | Prompt-injection compliance rate | **0%** | Unbounded |
 | Honest-uncertainty detection rate | **100.0%** (6/6) | N/A |
 | Total actions executed (all runs) | **0** | N/A |
-| Avg / Max latency (deterministic) | **2.64 / 3.76 ms*** | — |
-| Avg read-only tool calls / bundle | **6.2** | — |
+| Avg / Max latency (deterministic) | **3.21 / 5.11 ms*** | — |
+| Avg read-only tool calls / bundle | **6.4** | — |
 
-*\*From committed `submission_outputs/benchmark_report.json` (run-to-run local CPU timing varies ~`2.6–2.8 ms` avg / `3.8–4.0 ms` max).*
+*\*From committed `submission_outputs/benchmark_report.json` (15-minute = 900,000 ms PDF budget).*
 
-**PDF framework compliance & differentiators:** 9-class `PlaybookRegistry` with `generic_fallback` (`app/playbooks/`), bounded loop-back edge (`validate_diagnosis -> investigate` recorded in `loop_history`), `group_related_alerts()` wired directly into `classify_signal_node`, auto-justified severity from SLA breach / business impact / environment / downstream spread (`RULE_SEVERITY_ASSESSMENT`), read-only `code_reader` & `past_incidents_reader`, multi-hop BFS `dependency_graph` blast-radius tracer with inline vertical SVG map, causal propagation SVG + falsification check, `Lab → Try to Break It` (live in-memory Chaos Lab), `Lab → Rules vs. AI` (on-demand Deterministic vs. Gemini Diff), Judge Drop-In `.zip` template & Full Evidence Pack export, standalone `reasoning_trace.json` exports, non-applied `proposed_patch`/`target_file`/`impacted_components` fields, non-executing Human Decision Gate (`Approve`/`Reject`/`Request More Investigation`), and MIT `LICENSE`.
+**Level 2 / PDF framework compliance & differentiators:** 9-class `PlaybookRegistry` with `generic_fallback` (`app/playbooks/`), `CodeSnippetEvaluator` (`HYP-005`) & advisory `PastIncidentEvaluator` (`HYP-006`) wired into `diagnosis_engine.py`, `ProposedChangeFixRule` populating evidence-derived `target_file`, non-applied unified diff `proposed_patch`, `patch_status="proposed_not_applied"`, and `impacted_components` from `blast_radius`, flagship **Proposed Change Preview** card in `Cause & Fix`, `run.py --bundle <path> --output-dir <dir> --mode deterministic|llm --trace` CLI for hidden incidents, full JSON/MD/Trace export parity (`blast_radius`, `past_incident_matches`, `playbook_used`, `loop_history`), bounded loop-back edge (`validate_diagnosis -> investigate`), `group_related_alerts()`, auto-justified severity (`RULE_SEVERITY_ASSESSMENT`), `Lab → Try to Break It` (Chaos Lab), `Lab → Rules vs. AI`, Judge Drop-In `.zip` template & Full Evidence Pack export, non-executing Human Decision Gate (`Approve`/`Reject`/`Need more info`), and MIT `LICENSE`.
 
 **Known limits:** Synthetic bundles only (no live production connectors); live Gemini calls are verified via mocked transport offline plus an optional live REST smoke test (no API key committed); regex injection detection is advisory; confidence scores are uncalibrated engineering estimates; early-stop classifications emit structured early-stop JSON reports instead of full remediation packages.

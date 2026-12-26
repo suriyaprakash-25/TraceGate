@@ -6,7 +6,7 @@
 
 ### Submission Deliverables Quick Links
 - **Design Document:** [docs/TraceGate_Design_Document.pdf](docs/TraceGate_Design_Document.pdf) *(3-page PDF)* · [docs/design_document.md](docs/design_document.md) *(+ [docs/architecture.md](docs/architecture.md), [docs/TraceGate_SHAASTRA_2027.pptx](docs/TraceGate_SHAASTRA_2027.pptx))*
-- **Approval Packages & Reasoning Traces (all 11 bundles):** [submission_outputs/](submission_outputs/) *(verified `0` secret leaks; includes `benchmark_report.md`)*
+- **Approval Packages & Reasoning Traces (all 14 bundles):** [submission_outputs/](submission_outputs/) *(covers all 9 failure classes + unseen class `INC-014`; verified `0` secret leaks; includes `benchmark_report.md`)*
 - **Usage Declaration:** [docs/usage_declaration.md](docs/usage_declaration.md) *(also summarized below)*
 
 > **READ-ONLY GUARANTEE:** TraceGate is an advisor, never an operator. It never executes remediation, edits code, alters configuration, restarts services, or mutates infrastructure. Every recommendation requires human approval (`execution_status: "not_executed"`, `applied: false`).
@@ -22,7 +22,8 @@ TraceGate is a read-only, 12-stage LangGraph investigation framework that ingest
 ## Features
 
 - **Read-only by design:** Immutable `ToolPolicy` allowlist (`load_incident_bundle`, `read_logs`, `read_metrics`, `read_execution_history`, `read_configuration`, `read_change_history`, `read_dependencies`, `read_code`, `read_past_incidents`). Zero write/shell/deploy tools exist.
-- **9-class playbook framework + generic fallback:** Reusable investigation templates across all 9 hackathon failure classes plus automatic `generic_fallback` for unseen classes (`app/playbooks/`).
+- **9-class playbook framework + generic fallback:** Reusable investigation templates across all 9 hackathon failure classes plus automatic `generic_fallback` for unseen classes (`app/playbooks/`), evaluated across 14 synthetic bundles including `schema_or_data_contract` (`INC-012`), `application_code` (`INC-013`), and a novel unseen class (`INC-014`).
+- **Level 2 Proposed Change Preview & hidden-incident CLI:** Evidence-derived `target_file`, non-applied unified diff `proposed_patch`, `impacted_components` from BFS `blast_radius`, 4-step validation plan, risk & rollback notes in JSON/MD/UI (`Cause & Fix` tab), plus one-command hidden-incident CLI: `python run.py --bundle /path/to/incident --output-dir outputs --mode deterministic --trace`.
 - **Bounded loop-back & blast-radius tracing:** Loops back once from `validate_diagnosis` → `investigate` on `insufficient_evidence` (recording every loop), groups related alerts (`group_related_alerts()`), and performs cycle-safe multi-hop upstream/downstream BFS blast-radius tracing.
 - **Secure bundle ingestion:** Blocks path traversal (`..`), absolute paths, symlink escapes, disallowed extensions, and oversized files (1 MB manifest / 5 MB source). Reports malformed JSON/JSONL records individually without crashing.
 - **Secret redaction & prompt-injection isolation:** Masks PEM keys, DB DSN credentials, Bearer tokens, JWTs, API key prefixes, credential assignments, emails, and formatted phone numbers *before* storage/LLM calls. Wraps evidence inside delimiter-escaped `<untrusted_evidence>` blocks with advisory injection detection.

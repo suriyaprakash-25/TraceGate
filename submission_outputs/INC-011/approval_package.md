@@ -2,8 +2,8 @@
 
 > **READ-ONLY GUARANTEE:** Read-only — recommendations only. Actions executed: **0**. Human approval: **PENDING**.
 
-- **Investigation ID:** `INV-662B10958E`
-- **Generated At:** `2026-12-24T04:21:09.294569Z`
+- **Investigation ID:** `INV-503A1CDE16`
+- **Generated At:** `2026-12-26T01:12:05.997368Z`
 - **Schema Version:** `1.0`
 
 ## 1. Incident Summary
@@ -35,8 +35,14 @@
 
 - **Severity:** `medium`
 - **Basis:** Derived from: downstream spread=1 component(s) (+1) (score=1).
-- **Downstream Impact:** `not_assessed`
+- **Downstream Impact:** 1 downstream component(s): sla_reporting_mart
 - **Caveat:** Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.
+
+### Blast-Radius Graph Summary
+
+- **Upstream Dependencies:** `carrier_scan_feed`
+- **Downstream Impacted:** `sla_reporting_mart`
+- **Unhealthy Upstream:** `carrier_scan_feed`
 
 ## 4. Timeline
 
@@ -55,8 +61,13 @@
 
 - **Diagnosis Status:** `probable`
 - **Failure Domain:** `api_or_dependency`
+- **Playbook Used:** `generic_fallback` | **Investigation Loops:** `0`
 - **Earliest Failure Evidence:** `EV-0002`
 - **Root-Cause Hypothesis:** Upstream or downstream dependency degradation preceded the observed failure (pending causal verification).
+
+### Similar Past Incidents (Advisory Context Only)
+
+- **`EV-0008`** (evidence: `EV-0008`, score: `n/a`): Historical overlap
 
 ### Causal Chain
 
@@ -67,6 +78,7 @@
 ### Correlation vs. Causation Notes
 
 - Dependency degradation precedes or aligns with failure onset; verify error propagation before confirming root cause.
+- Historical context: 1 similar past incident record(s) retrieved (EV-0008). Similarity is advisory context only and does not prove causation.
 
 ## 6. Confidence Assessment
 
@@ -97,6 +109,8 @@ _None identified._
 
 - **Category:** `inspect_verify` | **Risk:** `low` | **Safe to consider:** `True`
 - **Target Component:** `parcel_sla_aggregator`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `sla_reporting_mart`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Perform read-only verification of the leading candidate cause, inspecting diffs, detailed error output, and impacted downstream components.
 - **Rationale:** Upstream or downstream dependency degradation preceded the observed failure (pending causal verification).
@@ -111,6 +125,8 @@ _None identified._
 
 - **Category:** `check_dependency` | **Risk:** `low` | **Safe to consider:** `True`
 - **Target Component:** `parcel_sla_aggregator`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `sla_reporting_mart`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Review error responses, latency, rate-limit status, and service health for the degraded dependency before changing this component.
 - **Rationale:** Dependency health evidence precedes or aligns with the observed failure.
@@ -125,6 +141,8 @@ _None identified._
 
 - **Category:** `retry_or_replay` | **Risk:** `medium` | **Safe to consider:** `False`
 - **Target Component:** `parcel_sla_aggregator`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `sla_reporting_mart`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.
 - **Rationale:** Retrying before fixing the cause or confirming idempotency can duplicate records or corrupt downstream data.

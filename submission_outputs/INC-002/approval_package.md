@@ -2,8 +2,8 @@
 
 > **READ-ONLY GUARANTEE:** Read-only — recommendations only. Actions executed: **0**. Human approval: **PENDING**.
 
-- **Investigation ID:** `INV-8FD0A7E7F8`
-- **Generated At:** `2026-12-24T04:21:09.245468Z`
+- **Investigation ID:** `INV-5425FE929F`
+- **Generated At:** `2026-12-26T01:12:05.941392Z`
 - **Schema Version:** `1.0`
 
 ## 1. Incident Summary
@@ -35,8 +35,14 @@
 
 - **Severity:** `medium`
 - **Basis:** Derived from: downstream spread=1 component(s) (+1) (score=1).
-- **Downstream Impact:** `not_assessed`
+- **Downstream Impact:** 1 downstream component(s): warehouse_sink
 - **Caveat:** Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.
+
+### Blast-Radius Graph Summary
+
+- **Upstream Dependencies:** `source_api`
+- **Downstream Impacted:** `warehouse_sink`
+- **Unhealthy Upstream:** none
 
 ## 4. Timeline
 
@@ -59,6 +65,7 @@
 
 - **Diagnosis Status:** `probable`
 - **Failure Domain:** `infrastructure_or_config`
+- **Playbook Used:** `generic_fallback` | **Investigation Loops:** `0`
 - **Earliest Failure Evidence:** `EV-0003`
 - **Root-Cause Hypothesis:** A recent change occurred prior to failure onset and is the leading candidate cause (temporally associated, not yet confirmed).
 
@@ -102,6 +109,8 @@ _No missing evidence sources flagged._
 
 - **Category:** `inspect_verify` | **Risk:** `low` | **Safe to consider:** `True`
 - **Target Component:** `orders_etl_pipeline`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `warehouse_sink`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Perform read-only verification of the leading candidate cause, inspecting diffs, detailed error output, and impacted downstream components.
 - **Rationale:** A recent change occurred prior to failure onset and is the leading candidate cause (temporally associated, not yet confirmed).
@@ -112,24 +121,62 @@ _No missing evidence sources flagged._
 - **Rollback Considerations:** Not applicable — no changes are performed.
 - **Verification Steps:** Confirm the observed failure matches the suspected mechanism.; Record findings and confirm blast radius before seeking remediation approval.
 
-### REC-002: Consider rolling back the evidenced recent change (recommendation only)
+### REC-002: Review proposed configuration / version proposal for orders_etl_pipeline (CHG-204) (not applied)
+
+- **Category:** `restore_config` | **Risk:** `high` | **Safe to consider:** `False`
+- **Target Component:** `orders_etl_pipeline`
+- **Target File / Config:** `orders_etl_pipeline (CHG-204)` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `warehouse_sink`
+- **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
+- **Description:** Evidence-grounded change/configuration review proposal targeting `orders_etl_pipeline (CHG-204)`. Confirm against the last known-good baseline before approving any manual change.
+- **Rationale:** Target `orders_etl_pipeline (CHG-204)` is directly derived from retrieved read-only evidence (EV-0010, EV-0003, EV-0006, EV-0005). Proposal only — TraceGate never edits files or executes changes.
+- **Evidence References:** `EV-0010`, `EV-0003`, `EV-0006`, `EV-0005`
+- **Expected Outcome:** Address the evidenced defect with minimal blast radius after human review and validation.
+- **Risk Notes:** Change proposal carries high operational risk pending manual diff review. Traced downstream impact (1): warehouse_sink. Mandatory human approval required.
+- **Preconditions:** Verify the cited evidence and exact target `orders_etl_pipeline (CHG-204)` with the component owner.; Confirm schema, contract, and backward compatibility against downstream consumers.; Obtain explicit human approval before editing any repository, config, or deployment.
+- **Rollback Considerations:** Keep the current release/config snapshot documented prior to any manual adjustment so engineers can roll forward or restore cleanly if unexpected behavior occurs.
+- **Verification Steps:** Test the proposed change against representative input data covering the failing condition.; Verify schema and interface compatibility with upstream/downstream components.; Execute a dry run in a non-production/staging environment.; Confirm output data quality, error rate, and pipeline completion before production sign-off.
+
+```diff
+--- a/orders_etl_pipeline
++++ b/orders_etl_pipeline
+@@ change:CHG-204 (EV-0010) @@
+- version: 2.4.0
++ version: 2.3.0  # candidate rollback (manual review required)
+# STATUS: PROPOSED ONLY — NOT APPLIED (human approval required)
+```
+
+### REC-003: Consider rolling back the evidenced recent change (recommendation only)
 
 - **Category:** `rollback_change` | **Risk:** `high` | **Safe to consider:** `False`
 - **Target Component:** `orders_etl_pipeline`
+- **Target File / Config:** `orders_etl_pipeline (CHG-204)` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `warehouse_sink`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. TraceGate will NOT execute this rollback.
 - **Rationale:** Change-history evidence precedes failure onset. Note: current evidence shows temporal correlation only, not confirmed causation.
 - **Evidence References:** `EV-0010`
 - **Expected Outcome:** Restore prior known-good behavior if the recent change caused the regression.
-- **Risk Notes:** WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible. Mandatory human approval required.
+- **Risk Notes:** WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible. Traced downstream impact (1): warehouse_sink. Mandatory human approval required.
 - **Preconditions:** Confirm via change diff and logs that the change actually caused the failure.; Verify the previous version is available and compatible with current data/schema state.; Obtain explicit human approval from the service owner before executing manually.
 - **Rollback Considerations:** If rolling back introduces new issues, keep the failed release artifact available for controlled roll-forward after patching.
 - **Verification Steps:** Validate health in staging/non-production first when feasible.; Monitor failure metrics and execution status after approved manual rollback.
 
-### REC-003: Consider a manual retry only after confirming idempotency (recommendation only)
+```diff
+--- a/orders_etl_pipeline
++++ b/orders_etl_pipeline
+@@ change:CHG-204 (EV-0010) @@
+- version: 2.4.0
++ version: 2.3.0  # candidate rollback (manual review required)
+# STATUS: PROPOSED ONLY — NOT APPLIED (human approval required)
+```
+
+### REC-004: Consider a manual retry only after confirming idempotency (recommendation only)
 
 - **Category:** `retry_or_replay` | **Risk:** `medium` | **Safe to consider:** `False`
 - **Target Component:** `orders_etl_pipeline`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** `warehouse_sink`
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.
 - **Rationale:** Retrying before fixing the cause or confirming idempotency can duplicate records or corrupt downstream data.

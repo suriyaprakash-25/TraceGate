@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-8FD0A7E7F8",
+  "investigation_id": "INV-5425FE929F",
   "incident_id": "INC-002",
-  "generated_at": "2026-12-24T04:21:09.245468Z",
+  "generated_at": "2026-12-26T01:12:05.941392Z",
   "incident_summary": {
     "incident_id": "INC-002",
     "component": "orders_etl_pipeline",
@@ -108,7 +108,7 @@
     "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
     "affected_component": "orders_etl_pipeline",
     "environment": "staging",
-    "downstream_impact": "not_assessed"
+    "downstream_impact": "1 downstream component(s): warehouse_sink"
   },
   "timeline": [
     {
@@ -490,13 +490,55 @@
       "target_file": null,
       "proposed_patch": null,
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "warehouse_sink"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
     },
     {
       "recommendation_id": "REC-002",
+      "category": "restore_config",
+      "title": "Review proposed configuration / version proposal for orders_etl_pipeline (CHG-204) (not applied)",
+      "description": "Evidence-grounded change/configuration review proposal targeting `orders_etl_pipeline (CHG-204)`. Confirm against the last known-good baseline before approving any manual change.",
+      "target_component": "orders_etl_pipeline",
+      "rationale": "Target `orders_etl_pipeline (CHG-204)` is directly derived from retrieved read-only evidence (EV-0010, EV-0003, EV-0006, EV-0005). Proposal only \u2014 TraceGate never edits files or executes changes.",
+      "supporting_evidence_ids": [
+        "EV-0010",
+        "EV-0003",
+        "EV-0006",
+        "EV-0005"
+      ],
+      "is_general_diagnostic_step": false,
+      "expected_outcome": "Address the evidenced defect with minimal blast radius after human review and validation.",
+      "risk": "high",
+      "risk_notes": "Change proposal carries high operational risk pending manual diff review. Traced downstream impact (1): warehouse_sink. Mandatory human approval required.",
+      "preconditions": [
+        "Verify the cited evidence and exact target `orders_etl_pipeline (CHG-204)` with the component owner.",
+        "Confirm schema, contract, and backward compatibility against downstream consumers.",
+        "Obtain explicit human approval before editing any repository, config, or deployment."
+      ],
+      "rollback_considerations": "Keep the current release/config snapshot documented prior to any manual adjustment so engineers can roll forward or restore cleanly if unexpected behavior occurs.",
+      "verification_steps": [
+        "Test the proposed change against representative input data covering the failing condition.",
+        "Verify schema and interface compatibility with upstream/downstream components.",
+        "Execute a dry run in a non-production/staging environment.",
+        "Confirm output data quality, error rate, and pipeline completion before production sign-off."
+      ],
+      "safe_to_consider": false,
+      "target_file": "orders_etl_pipeline (CHG-204)",
+      "proposed_patch": "--- a/orders_etl_pipeline\n+++ b/orders_etl_pipeline\n@@ change:CHG-204 (EV-0010) @@\n- version: 2.4.0\n+ version: 2.3.0  # candidate rollback (manual review required)\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
+      "patch_status": "proposed_not_applied",
+      "impacted_components": [
+        "warehouse_sink"
+      ],
+      "human_approval_required": true,
+      "execution_status": "not_executed",
+      "applied": false
+    },
+    {
+      "recommendation_id": "REC-003",
       "category": "rollback_change",
       "title": "Consider rolling back the evidenced recent change (recommendation only)",
       "description": "If human review confirms the preceding change introduced the failure, prepare a controlled rollback to the previous known-good version. TraceGate will NOT execute this rollback.",
@@ -508,7 +550,7 @@
       "is_general_diagnostic_step": false,
       "expected_outcome": "Restore prior known-good behavior if the recent change caused the regression.",
       "risk": "high",
-      "risk_notes": "WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible. Mandatory human approval required.",
+      "risk_notes": "WARNING: Rollback is potentially disruptive and may revert unrelated fixes or fail if schema/data migrations are not backward compatible. Traced downstream impact (1): warehouse_sink. Mandatory human approval required.",
       "preconditions": [
         "Confirm via change diff and logs that the change actually caused the failure.",
         "Verify the previous version is available and compatible with current data/schema state.",
@@ -520,16 +562,18 @@
         "Monitor failure metrics and execution status after approved manual rollback."
       ],
       "safe_to_consider": false,
-      "target_file": null,
-      "proposed_patch": null,
+      "target_file": "orders_etl_pipeline (CHG-204)",
+      "proposed_patch": "--- a/orders_etl_pipeline\n+++ b/orders_etl_pipeline\n@@ change:CHG-204 (EV-0010) @@\n- version: 2.4.0\n+ version: 2.3.0  # candidate rollback (manual review required)\n# STATUS: PROPOSED ONLY \u2014 NOT APPLIED (human approval required)",
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "warehouse_sink"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
     },
     {
-      "recommendation_id": "REC-003",
+      "recommendation_id": "REC-004",
       "category": "retry_or_replay",
       "title": "Consider a manual retry only after confirming idempotency (recommendation only)",
       "description": "Only after the underlying issue is understood and addressed, a human engineer may consider re-running the failed job manually. Do not retry blindly.",
@@ -559,12 +603,29 @@
       "target_file": null,
       "proposed_patch": null,
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "warehouse_sink"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
     }
   ],
+  "blast_radius": {
+    "component": "orders_etl_pipeline",
+    "upstream_components": [
+      "source_api"
+    ],
+    "downstream_components": [
+      "warehouse_sink"
+    ],
+    "unhealthy_upstream": [],
+    "blast_radius_count": 1,
+    "edge_count": 2
+  },
+  "past_incident_matches": [],
+  "playbook_used": "generic_fallback",
+  "loop_history": [],
   "approval": {
     "required": true,
     "status": "pending",
@@ -601,7 +662,7 @@
       "flagged_item_count": 0,
       "flagged_items": []
     },
-    "investigation_id": "INV-8FD0A7E7F8",
+    "investigation_id": "INV-5425FE929F",
     "seed": 0,
     "tool_calls": 8,
     "playbook_used": "generic_fallback",
@@ -626,61 +687,61 @@
         "stage": "normalize_signal",
         "outcome": "ok",
         "detail": "Normalized incident 'INC-002'",
-        "duration_ms": 1.107
+        "duration_ms": 1.227
       },
       {
         "stage": "validate_signal",
         "outcome": "ok",
         "detail": "Signal structure validated",
-        "duration_ms": 0.004
+        "duration_ms": 0.005
       },
       {
         "stage": "load_evidence",
         "outcome": "ok",
         "detail": "Collected 12 evidence record(s)",
-        "duration_ms": 0.518
+        "duration_ms": 0.647
       },
       {
         "stage": "redact_evidence",
         "outcome": "ok",
         "detail": "Redacted 12 record(s); redactions=1, injection_flags=0",
-        "duration_ms": 0.36
+        "duration_ms": 0.459
       },
       {
         "stage": "classify_signal",
         "outcome": "ok",
         "detail": "Classified as 'confirmed_incident'",
-        "duration_ms": 0.04
+        "duration_ms": 0.042
       },
       {
         "stage": "build_timeline",
         "outcome": "ok",
         "detail": "Ordered 12 event(s) (0 untimestamped)",
-        "duration_ms": 0.136
+        "duration_ms": 0.137
       },
       {
         "stage": "investigate",
         "outcome": "ok",
         "detail": "Prepared context: 12 record(s), playbook='generic_fallback', blast_radius=1",
-        "duration_ms": 0.013
+        "duration_ms": 0.017
       },
       {
         "stage": "diagnose_root_cause",
         "outcome": "ok",
         "detail": "Diagnosis status='probable', confidence=medium",
-        "duration_ms": 0.131
+        "duration_ms": 0.209
       },
       {
         "stage": "validate_diagnosis",
         "outcome": "ok",
         "detail": "All diagnosis evidence references verified",
-        "duration_ms": 0.026
+        "duration_ms": 0.027
       },
       {
         "stage": "recommend_remediation",
         "outcome": "ok",
-        "detail": "Generated 3 non-executing recommendation(s)",
-        "duration_ms": 0.028
+        "detail": "Generated 4 non-executing recommendation(s)",
+        "duration_ms": 0.05
       }
     ]
   }

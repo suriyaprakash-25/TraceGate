@@ -1,0 +1,13 @@
+{
+  "files": [
+    {
+      "repository": "routing-service",
+      "path": "scoring/weight_normalizer.py",
+      "component": "routing_cost_scorer",
+      "commit": "f4e3d2c1b0a98765",
+      "timestamp": "2026-12-22T06:15:00Z",
+      "note": "Removed zero-sum guard before dividing each route weight by total_weight",
+      "snippet": "def normalize_weights(weights):\n    total_weight = sum(weights)\n    return [w / total_weight for w in weights]"
+    }
+  ]
+}

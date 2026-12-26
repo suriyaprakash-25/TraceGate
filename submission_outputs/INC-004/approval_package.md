@@ -2,8 +2,8 @@
 
 > **READ-ONLY GUARANTEE:** Read-only — recommendations only. Actions executed: **0**. Human approval: **PENDING**.
 
-- **Investigation ID:** `INV-9B7F01B5D5`
-- **Generated At:** `2026-12-24T04:21:09.254541Z`
+- **Investigation ID:** `INV-B334F11C3A`
+- **Generated At:** `2026-12-26T01:12:05.951552Z`
 - **Schema Version:** `1.0`
 
 ## 1. Incident Summary
@@ -35,7 +35,7 @@
 
 - **Severity:** `unassessed`
 - **Basis:** No SLA breach, production environment, business-impact hint, or downstream spread reported; left unassessed honestly.
-- **Downstream Impact:** `not_assessed`
+- **Downstream Impact:** not_assessed
 - **Caveat:** Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.
 
 ## 4. Timeline
@@ -50,6 +50,7 @@
 
 - **Diagnosis Status:** `insufficient_evidence`
 - **Failure Domain:** `unknown`
+- **Playbook Used:** `generic_fallback` | **Investigation Loops:** `1`
 - **Earliest Failure Evidence:** `EV-0003`
 - **Root-Cause Hypothesis:** Not yet established (insufficient or conflicting evidence).
 
@@ -90,6 +91,8 @@ _None identified._
 
 - **Category:** `inspect_verify` | **Risk:** `low` | **Safe to consider:** `True`
 - **Target Component:** `ledger_loader`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** none traced
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Read-only diagnostic step: inspect detailed logs, stack traces, configuration diffs, recent changes, and dependency health around the failure window before choosing any corrective action.
 - **Rationale:** Available evidence confirms failure symptoms but does not establish the underlying root cause.
@@ -104,6 +107,8 @@ _None identified._
 
 - **Category:** `do_not_proceed` | **Risk:** `low` | **Safe to consider:** `True`
 - **Target Component:** `ledger_loader`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** none traced
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** Hold all code, configuration, rollback, or retry actions until sufficient evidence establishes the root cause and confirms side-effect safety.
 - **Rationale:** Blind remediation risks masking the true cause, duplicating records, or rolling back an unrelated change.
@@ -118,6 +123,8 @@ _None identified._
 
 - **Category:** `escalate` | **Risk:** `low` | **Safe to consider:** `True`
 - **Target Component:** `ledger_loader`
+- **Target File / Config:** `none identified in evidence` | **Patch Status:** `proposed_not_applied`
+- **Impacted Components:** none traced
 - **Execution Status:** `not_executed` | **Applied:** `False` | **Human Approval Required:** `True`
 - **Description:** General diagnostic next step: request owner review of missing sources (logs, configuration, changes, dependencies, detailed_error_or_stack_trace).
 - **Rationale:** Human domain knowledge and restricted diagnostic logs are needed to close evidence gaps.

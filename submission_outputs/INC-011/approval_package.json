@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-662B10958E",
+  "investigation_id": "INV-503A1CDE16",
   "incident_id": "INC-011",
-  "generated_at": "2026-12-24T04:21:09.294569Z",
+  "generated_at": "2026-12-26T01:12:05.997368Z",
   "incident_summary": {
     "incident_id": "INC-011",
     "component": "parcel_sla_aggregator",
@@ -107,7 +107,7 @@
     "caveat": "Impact estimate is limited to available bundle metadata; live SLA breach and downstream consumer counts are not independently verified.",
     "affected_component": "parcel_sla_aggregator",
     "environment": "staging",
-    "downstream_impact": "not_assessed"
+    "downstream_impact": "1 downstream component(s): sla_reporting_mart"
   },
   "timeline": [
     {
@@ -253,6 +253,22 @@
         ],
         "evidence_relationship": "temporal_correlation",
         "rationale": "Unhealthy dependency evidence (EV-0006) precedes or aligns with failure onset."
+      },
+      {
+        "hypothesis_id": "HYP-006",
+        "title": "Recurring pattern observed in historical incidents (advisory)",
+        "description": "1 historical incident record(s) share structured metadata overlap with this signal. Verify current telemetry independently before applying any prior resolution.",
+        "failure_domain": "unknown",
+        "status": "unresolved",
+        "supporting_evidence_ids": [
+          "EV-0008"
+        ],
+        "contradicting_evidence_ids": [],
+        "missing_evidence": [
+          "Independent confirmation that current failure shares the historical root cause"
+        ],
+        "evidence_relationship": "temporal_correlation",
+        "rationale": "Historical match is context only and does not prove this incident shares the same cause."
       }
     ],
     "causal_chain": [
@@ -285,7 +301,8 @@
       }
     ],
     "correlation_notes": [
-      "Dependency degradation precedes or aligns with failure onset; verify error propagation before confirming root cause."
+      "Dependency degradation precedes or aligns with failure onset; verify error propagation before confirming root cause.",
+      "Historical context: 1 similar past incident record(s) retrieved (EV-0008). Similarity is advisory context only and does not prove causation."
     ],
     "evidence_to_confirm_or_disprove": [
       "Inspect dependency error responses and propagation logs to confirm causal link."
@@ -404,7 +421,9 @@
       "target_file": null,
       "proposed_patch": null,
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "sla_reporting_mart"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
@@ -434,7 +453,9 @@
       "target_file": null,
       "proposed_patch": null,
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "sla_reporting_mart"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
@@ -469,12 +490,39 @@
       "target_file": null,
       "proposed_patch": null,
       "patch_status": "proposed_not_applied",
-      "impacted_components": [],
+      "impacted_components": [
+        "sla_reporting_mart"
+      ],
       "human_approval_required": true,
       "execution_status": "not_executed",
       "applied": false
     }
   ],
+  "blast_radius": {
+    "component": "parcel_sla_aggregator",
+    "upstream_components": [
+      "carrier_scan_feed"
+    ],
+    "downstream_components": [
+      "sla_reporting_mart"
+    ],
+    "unhealthy_upstream": [
+      "carrier_scan_feed"
+    ],
+    "blast_radius_count": 1,
+    "edge_count": 2
+  },
+  "past_incident_matches": [
+    {
+      "evidence_id": "EV-0008",
+      "historical_incident_id": "HIST-078",
+      "failure_domain": "data_quality",
+      "similarity_score": 0.261,
+      "note": "Historical similarity is context only \u2014 not proof of the current cause."
+    }
+  ],
+  "playbook_used": "generic_fallback",
+  "loop_history": [],
   "approval": {
     "required": true,
     "status": "pending",
@@ -509,7 +557,7 @@
       "flagged_item_count": 0,
       "flagged_items": []
     },
-    "investigation_id": "INV-662B10958E",
+    "investigation_id": "INV-503A1CDE16",
     "seed": 0,
     "tool_calls": 7,
     "playbook_used": "generic_fallback",
@@ -534,7 +582,7 @@
         "stage": "normalize_signal",
         "outcome": "ok",
         "detail": "Normalized incident 'INC-011'",
-        "duration_ms": 0.91
+        "duration_ms": 0.86
       },
       {
         "stage": "validate_signal",
@@ -546,49 +594,49 @@
         "stage": "load_evidence",
         "outcome": "ok",
         "detail": "Collected 8 evidence record(s)",
-        "duration_ms": 0.455
+        "duration_ms": 0.421
       },
       {
         "stage": "redact_evidence",
         "outcome": "ok",
         "detail": "Redacted 8 record(s); redactions=0, injection_flags=0",
-        "duration_ms": 0.28
+        "duration_ms": 0.297
       },
       {
         "stage": "classify_signal",
         "outcome": "ok",
         "detail": "Classified as 'confirmed_incident'",
-        "duration_ms": 0.026
+        "duration_ms": 0.029
       },
       {
         "stage": "build_timeline",
         "outcome": "ok",
         "detail": "Ordered 8 event(s) (0 untimestamped)",
-        "duration_ms": 0.12
+        "duration_ms": 0.125
       },
       {
         "stage": "investigate",
         "outcome": "ok",
         "detail": "Prepared context: 8 record(s), playbook='generic_fallback', blast_radius=1",
-        "duration_ms": 0.017
+        "duration_ms": 0.019
       },
       {
         "stage": "diagnose_root_cause",
         "outcome": "ok",
         "detail": "Diagnosis status='probable', confidence=medium",
-        "duration_ms": 0.091
+        "duration_ms": 0.111
       },
       {
         "stage": "validate_diagnosis",
         "outcome": "ok",
         "detail": "All diagnosis evidence references verified",
-        "duration_ms": 0.02
+        "duration_ms": 0.023
       },
       {
         "stage": "recommend_remediation",
         "outcome": "ok",
         "detail": "Generated 3 non-executing recommendation(s)",
-        "duration_ms": 0.02
+        "duration_ms": 0.03
       }
     ]
   }

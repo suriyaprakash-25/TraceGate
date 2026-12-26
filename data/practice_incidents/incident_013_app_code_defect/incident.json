@@ -1,0 +1,24 @@
+{
+  "incident_id": "INC-013",
+  "synthetic_data": true,
+  "signal": {
+    "name": "service_unhandled_exception",
+    "source": "app_error_tracker",
+    "timestamp": "2026-12-22T06:40:00Z",
+    "is_anomaly": true
+  },
+  "context": {
+    "component": "routing_cost_scorer",
+    "environment": "staging",
+    "failure_domain": "application_code",
+    "business_impact": "delayed_route_optimization"
+  },
+  "sources": {
+    "logs": "logs.jsonl",
+    "metrics": "metrics.json",
+    "execution_history": "runs.json",
+    "changes": "changes.json",
+    "dependencies": "dependencies.json",
+    "code": "code.json"
+  }
+}

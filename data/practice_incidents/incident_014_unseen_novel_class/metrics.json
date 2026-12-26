@@ -1,0 +1,6 @@
+{
+  "metrics": [
+    {"metric_name": "consumer_failure_count", "value": 4, "timestamp": "2026-12-23T03:10:00Z", "component": "hub_scan_stream_group"},
+    {"metric_name": "rebalance_rate_per_min", "value": 6.5, "timestamp": "2026-12-23T03:10:00Z", "component": "hub_scan_stream_group"}
+  ]
+}
