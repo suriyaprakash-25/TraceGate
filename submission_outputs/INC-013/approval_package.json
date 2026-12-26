@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "investigation_id": "INV-33B453213F",
+  "investigation_id": "INV-2FCAE5BDE8",
   "incident_id": "INC-013",
-  "generated_at": "2026-12-26T01:12:06.014649Z",
+  "generated_at": "2026-12-26T01:23:49.796841Z",
   "incident_summary": {
     "incident_id": "INC-013",
     "component": "routing_cost_scorer",
@@ -253,12 +253,10 @@
         "failure_domain": "api_or_dependency",
         "status": "rejected",
         "supporting_evidence_ids": [],
-        "contradicting_evidence_ids": [
-          "EV-0006"
-        ],
+        "contradicting_evidence_ids": [],
         "missing_evidence": [],
         "evidence_relationship": "unsupported",
-        "rationale": "Rejected because unhealthy dependency event(s) (EV-0006) occurred after the first observed failure."
+        "rationale": "Rejected because unhealthy dependency event(s) (EV-0006) occurred after the first observed failure (downstream blast-radius impact)."
       },
       {
         "hypothesis_id": "HYP-005",
@@ -338,6 +336,7 @@
     ],
     "correlation_notes": [
       "A recorded change occurred before or at the first observed failure; this is a temporal association, not confirmed proof of causation.",
+      "Downstream dependency degradation (EV-0006) occurred after failure onset \u2014 treated as downstream impact rather than contradicting evidence.",
       "Retrieved source file(s) (routing-service/scoring/weight_normalizer.py) precede or align with failure onset; verify code/SQL diff before confirming causation."
     ],
     "evidence_to_confirm_or_disprove": [
@@ -346,9 +345,9 @@
     "validation_warnings": []
   },
   "confidence": {
-    "score": 0.3,
-    "level": "low",
-    "rationale": "Score 0.30 (low) from transparent rubric: evidence quality 0.25, independent corroboration 0.25 (3 source type(s)), causal depth 0.12 (correlational), temporal ordering 0.05, contradiction penalty -0.25, missing-source penalty -0.10. Capped at 0.30 due to contradicting evidence.",
+    "score": 0.57,
+    "level": "medium",
+    "rationale": "Score 0.57 (medium) from transparent rubric: evidence quality 0.25, independent corroboration 0.25 (3 source type(s)), causal depth 0.12 (correlational), temporal ordering 0.05, contradiction penalty -0.00, missing-source penalty -0.10.",
     "rubric_breakdown": {
       "evidence_quality": 0.25,
       "independent_corroboration": 0.25,
@@ -356,9 +355,9 @@
       "causal_depth": 0.12,
       "causal_evidence_strength": "correlational",
       "temporal_ordering": 0.05,
-      "contradiction_penalty": 0.25,
+      "contradiction_penalty": 0.0,
       "missing_source_penalty": 0.1,
-      "cap_applied": "contradicting_evidence_cap"
+      "cap_applied": null
     },
     "is_calibrated_probability": false
   },
@@ -440,30 +439,7 @@
       }
     }
   ],
-  "contradicting_evidence": [
-    {
-      "evidence_id": "EV-0006",
-      "source_type": "dependency_health",
-      "source_name": "dependencies",
-      "timestamp": "2026-12-22T06:41:00Z",
-      "observation": "Dependency 'dispatch_planner_api' (downstream) reported status DEGRADED",
-      "relevance": "high",
-      "retrieval_status": "success",
-      "metadata": {
-        "dependency_name": "dispatch_planner_api",
-        "component": "routing_cost_scorer",
-        "direction": "downstream",
-        "dependency_status": "DEGRADED",
-        "version": null,
-        "latency_ms": null,
-        "source_provenance": "dependencies.json",
-        "record_number": 1,
-        "untrusted_content": true,
-        "redacted": true,
-        "redaction_counts": {}
-      }
-    }
-  ],
+  "contradicting_evidence": [],
   "missing_evidence": [
     "metrics",
     "configuration"
@@ -669,7 +645,7 @@
       "flagged_item_count": 0,
       "flagged_items": []
     },
-    "investigation_id": "INV-33B453213F",
+    "investigation_id": "INV-2FCAE5BDE8",
     "seed": 0,
     "tool_calls": 8,
     "playbook_used": "application_code",
@@ -694,61 +670,61 @@
         "stage": "normalize_signal",
         "outcome": "ok",
         "detail": "Normalized incident 'INC-013'",
-        "duration_ms": 1.022
+        "duration_ms": 0.546
       },
       {
         "stage": "validate_signal",
         "outcome": "ok",
         "detail": "Signal structure validated",
-        "duration_ms": 0.001
+        "duration_ms": 0.002
       },
       {
         "stage": "load_evidence",
         "outcome": "warning",
         "detail": "Collected 7 record(s) with source errors in 1 source(s)",
-        "duration_ms": 0.448
+        "duration_ms": 0.506
       },
       {
         "stage": "redact_evidence",
         "outcome": "ok",
         "detail": "Redacted 7 record(s); redactions=0, injection_flags=0",
-        "duration_ms": 0.282
+        "duration_ms": 0.324
       },
       {
         "stage": "classify_signal",
         "outcome": "ok",
         "detail": "Classified as 'confirmed_incident'",
-        "duration_ms": 0.023
+        "duration_ms": 0.039
       },
       {
         "stage": "build_timeline",
         "outcome": "ok",
         "detail": "Ordered 7 event(s) (1 untimestamped)",
-        "duration_ms": 0.114
+        "duration_ms": 0.13
       },
       {
         "stage": "investigate",
         "outcome": "ok",
         "detail": "Prepared context: 7 record(s), playbook='application_code', blast_radius=1",
-        "duration_ms": 0.009
+        "duration_ms": 0.015
       },
       {
         "stage": "diagnose_root_cause",
         "outcome": "ok",
-        "detail": "Diagnosis status='probable', confidence=low",
-        "duration_ms": 0.159
+        "detail": "Diagnosis status='probable', confidence=medium",
+        "duration_ms": 0.209
       },
       {
         "stage": "validate_diagnosis",
         "outcome": "ok",
         "detail": "All diagnosis evidence references verified",
-        "duration_ms": 0.027
+        "duration_ms": 0.036
       },
       {
         "stage": "recommend_remediation",
         "outcome": "ok",
         "detail": "Generated 4 non-executing recommendation(s)",
-        "duration_ms": 0.08
+        "duration_ms": 0.093
       }
     ]
   }

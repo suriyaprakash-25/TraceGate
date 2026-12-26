@@ -9,7 +9,7 @@
 
 | Mode | Provider | Model | Prompt Version | Tokens / Run | External API Calls | Latency (measured) |
 |---|---|---|---|---:|---:|---|
-| **Default (Deterministic / Evaluated)** | `none` | `none` | `none` | **0** | **0** | `3.26 ms` avg / `5.30 ms` max† |
+| **Default (Deterministic / Evaluated)** | `none` | `none` | `none` | **0** | **0** | `3.21 ms` avg / `5.11 ms` max† |
 | **Optional LLM Synthesis (on demand)** | Google Gemini REST | `gemini-3.5-flash-lite` | `diagnosis-v1.0.0` | `2,062` (`1,779` in + `283` out)* | `1` attempt* | `2.05 s`* |
 
 *\*Measured on `INC-002` live smoke test (`fallback_used: false`). No API key is committed in this repository; Gemini is only called when `LLM_API_KEY` is supplied via `.env` or Streamlit Community Cloud Secrets.*  
