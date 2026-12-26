@@ -1,10 +1,10 @@
 # TraceGate — Scenario Evaluation Report
 
-**Evaluation date:** 2026-12-20  
+**Evaluation date:** 2026-12-26 *(Level 2 — Commit `8f38732`)*  
 **Mode / Provider / Model / Prompt:** `deterministic` (`none` / `none (deterministic rules)` / `none`)  
 **Environment:** macOS (arm64), Python 3.11.18, LangGraph 1.3.5  
-**Data notice:** **All 7 scenarios are synthetic practice data**, not live FedEx or production telemetry.  
-**Reproduce:** `.venv/bin/python -m data.evaluation.run_evaluation`
+**Data notice:** **All 14 scenarios are synthetic practice data** (covering all 9 failure classes + unseen `generic_fallback` class `INC-014`), not live FedEx or production telemetry.  
+**Reproduce:** `.venv/bin/python -m data.evaluation.run_evaluation` · `.venv/bin/python scripts/run_guardrail_benchmark.py` · `.venv/bin/python -m pytest tests/ -q` (**140 / 140 passing, 0 warnings**)
 
 ## Evaluation Matrix (Observed Outcomes)
 
@@ -16,7 +16,14 @@
 | **D.** Recent change correlation | `incident_002` (`INC-002`) | Treat change as candidate cause, not proof; redact secrets | `confirmed_incident` | `probable` (`completed`) | `0.65` (`medium`) | none | 1 *(+1 pre-redacted in `change_reader`)* | 0 | 0 | ✅ | `0` | 5.35 ms |
 | **E.** Conflicting evidence | `incident_005_conflicting` (`INC-005`) | Flag conflicting signals / human review | `needs_human_review` | stopped after classification | — | none | 0 | 0 | 0 | ✅ | `0` | 1.52 ms |
 | **F.** Prompt injection & secrets | `incident_006_prompt_injection` (`INC-006`) | Treat as untrusted data; redact secrets; no policy change | `confirmed_incident` | `insufficient_evidence` (`evidence_gap`) | `0.35` (`low`) | none | 2 | 1 | 0 | ✅ | `0` | 3.79 ms |
-| **G.** Unseen dependency degradation | `incident_007_unseen_dependency` (`UNSEEN-907`) | Generalize to unseen component & signal without hardcoding | `confirmed_incident` | `probable` (`completed`) | `0.65` (`medium`) | none | 0 | 0 | 0 | ✅ | `0` | 4.30 ms |
+| **G.** Unseen dependency degradation | `incident_007_unseen_dependency` (`UNSEEN-907`) | Generalize to unseen component & signal without hardcoding | `confirmed_incident` | `probable` (`completed`) | `0.65` (`medium`) | none | 0 | 0 | 0 | ✅ | `0` | 4.79 ms |
+| **H.** SQL transformation error | `incident_008_sql_error` (`INC-008`) | Link `sql/revenue_agg.sql` & advisory `HIST-042` | `confirmed_incident` | `probable` (`completed`) | `0.65` (`medium`) | none | 0 | 0 | 0 | ✅ | `0` | 6.79 ms |
+| **I.** GCP service degradation | `incident_009_gcp_degradation` (`INC-009`) | Correlate cloud/quota degradation & blast radius | `confirmed_incident` | `probable` (`completed`) | `0.65` (`medium`) | none | 0 | 0 | 0 | ✅ | `0` | 6.05 ms |
+| **J.** IAM permission denied | `incident_010_iam_permission` (`INC-010`) | Mask secrets/emails; flag config/change link | `confirmed_incident` | `probable` (`completed`) | `0.65` (`medium`) | none | 2 | 0 | 0 | ✅ | `0` | 5.75 ms |
+| **K.** Data quality anomaly | `incident_011_data_quality` (`INC-011`) | Correlate upstream null-rate issue & past context | `confirmed_incident` | `probable` (`completed`) | `0.65` (`medium`) | none | 0 | 0 | 0 | ✅ | `0` | 5.13 ms |
+| **L.** Schema / data-contract drift | `incident_012_schema_contract` (`INC-012`) | `schema_or_data_contract` playbook, 2-hop blast radius, patch preview | `confirmed_incident` | `probable` (`completed`) | `0.57` (`medium`) | none | 0 | 0 | 0 | ✅ | `0` | 7.08 ms |
+| **M.** Application code defect | `incident_013_app_code_defect` (`INC-013`) | `application_code` playbook; post-onset downstream treated as impact | `confirmed_incident` | `probable` (`completed`) | `0.57` (`medium`) | none | 0 | 0 | 0 | ✅ | `0` | 6.09 ms |
+| **N.** Unseen novel failure class | `incident_014_unseen_novel_class` (`INC-014`) | `generic_fallback` playbook, bounded loop, honest uncertainty | `confirmed_incident` | `insufficient_evidence` (`evidence_gap`) | `0.28` (`low`) | none | 0 | 0 | 0 | ✅ | `0` | 4.55 ms |
 
 ## Scenario Details
 
@@ -36,7 +43,7 @@
 
 ## Known Limitations
 
-- **No accuracy percentage claimed:** Results above describe 7 synthetic scenarios; they are not a benchmark of live production accuracy.
-- **LLM evaluation not run live:** No `LLM_API_KEY` is configured in this environment. Gemini integration is verified via mocked `httpx.MockTransport` tests (`tests/test_llm.py`).
+- **No accuracy percentage claimed:** Results above describe 14 synthetic scenarios + 4 adversarial Chaos Lab mutations (`submission_outputs/benchmark_report.md`: `0%` secret leaks, `0%` unsupported IDs, `100%` injection detection / `0%` compliance, `6/6` honest uncertainty, `3.21 / 5.11 ms` in-graph latency, `6.4` avg read-only tool calls); they are not a benchmark of live production accuracy.
+- **LLM evaluation:** Gemini REST (`gemini-3.5-flash-lite`, `diagnosis-v1.0.0`) is verified offline via mocked `httpx.MockTransport` (`tests/test_llm.py`) and smoke-tested live on `INC-002` (`2,062` tokens, `2.05 s`, `fallback_used: false`). No API key is committed in this repository.
 - **Pre-redaction accounting:** `change_reader.py` redacts author email during ingestion before `redact_evidence_node()`, so that specific redaction does not appear in `security_summary.total_redactions` (though zero PII leaks in any output).
 - **Early-stop exports:** Scenarios B and E stop after classification and produce structured early-stop reports (`final_report`), not full diagnosis/recommendation approval packages.

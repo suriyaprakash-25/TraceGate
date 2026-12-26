@@ -173,7 +173,7 @@ python -m pytest tests/ -v
 python -m compileall -q app tests data/evaluation scripts run.py
 ```
 
-Latest verified suite: **136 passed** (`0` failed, `0` warnings).
+Latest verified suite: **140 passed** (`0` failed, `0` warnings).
 
 ## Guardrail Benchmark Summary (14 Bundles + 4 Adversarial Mutations)
 
