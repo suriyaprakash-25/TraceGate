@@ -1,3 +1,4 @@
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -13,6 +14,12 @@ from dotenv import load_dotenv
 load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
 
 from app.main import run_investigation
+from app.ui import components as _tg_components
+
+# Guard against stale `sys.modules["app.ui.components"]` during Streamlit Cloud hot-reloads.
+if not hasattr(_tg_components, "render_proposed_change_preview"):
+    _tg_components = importlib.reload(_tg_components)
+
 from app.ui.components import (
     LOGO_ICON_PATH,
     build_plain_brief_copy,
