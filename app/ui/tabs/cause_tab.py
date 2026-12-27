@@ -5,6 +5,7 @@ from typing import Any
 import streamlit as st
 
 from app.ui.bonus_features import simulate_confidence_what_if
+from app.ui.wave2_features import collect_cited_evidence_ids, get_citation_provenance
 from app.ui.components import (
     esc,
     humanize_label,
@@ -57,6 +58,31 @@ def render_cause_tab(
         falsify_html = render_falsification_box(diag)
         if falsify_html:
             st.markdown(falsify_html, unsafe_allow_html=True)
+
+        cited_ids = collect_cited_evidence_ids(result)
+        ev_records = result.get("evidence_records") or []
+        if cited_ids and ev_records:
+            with st.expander(f"Verify any citation ({len(cited_ids)} clue IDs — zero-trust provenance)"):
+                chosen_eid = st.selectbox(
+                    "Pick an evidence ID to audit",
+                    options=cited_ids,
+                    index=0,
+                    key="tg_cite_verify_id",
+                )
+                prov = get_citation_provenance(ev_records, chosen_eid)
+                if prov:
+                    pc1, pc2, pc3 = st.columns(3)
+                    pc1.metric("Source", f"{prov['source_name']} ({prov['retrieval_status']})")
+                    pc2.metric("Timestamp (UTC)", prov["timestamp"])
+                    pc3.metric("Redactions", str(prov["redaction_total"]))
+                    if prov.get("file_path"):
+                        repo_prefix = f"{prov['repository']}/" if prov.get("repository") else ""
+                        st.caption(f"Repository target: `{repo_prefix}{prov['file_path']}` (commit `{str(prov.get('commit') or 'n/a')[:12]}`)")
+                    st.code(prov["observation"], language="text")
+                    st.caption(
+                        f"Trust boundary: `untrusted_content={prov['untrusted_content']}` · "
+                        f"`redacted={prov['redacted']}` · `relevance={prov['relevance']}`"
+                    )
 
         with st.expander("How we calculated confidence"):
             breakdown = conf.get("rubric_breakdown") or {}

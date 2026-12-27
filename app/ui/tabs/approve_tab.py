@@ -7,6 +7,7 @@ import streamlit as st
 
 from app.reporting import record_human_decision
 from app.reporting.integrity import compute_package_sha256, verify_package_integrity
+from app.reporting.postmortem import render_postmortem_markdown
 from app.ui.bonus_features import build_manager_brief_data
 from app.ui.components import render_boundary_bar, render_manager_brief_card
 
@@ -130,6 +131,15 @@ def render_approve_tab(
                 mime="application/json",
                 width="stretch",
                 key="tg_tab_dl_json",
+            )
+            postmortem_md = render_postmortem_markdown(result["approval_package"])
+            st.download_button(
+                "Download Postmortem & Runbook (.md)",
+                data=postmortem_md,
+                file_name=f"{inc_id}_postmortem_runbook.md",
+                mime="text/markdown",
+                width="stretch",
+                key="tg_tab_dl_postmortem",
             )
         else:
             st.download_button(

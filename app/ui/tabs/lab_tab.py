@@ -10,6 +10,7 @@ from app.ui.chaos_lab import run_chaos_experiment
 from app.ui.compare import run_engine_comparison
 from app.ui.components import render_alert_storm_svg, render_boundary_bar, render_evidence_pills
 from app.ui.standout_features import build_replay_snapshot, run_alert_storm_demo
+from app.ui.wave2_features import build_fleet_radar_summary, estimate_mttr_roi
 
 
 def render_lab_tab(
@@ -20,7 +21,16 @@ def render_lab_tab(
 ) -> None:
     lab_view = st.radio(
         "Choose a tool",
-        options=["Security & Run Log", "Replay", "Alert Storm", "Rules vs. AI", "Try to Break It", "Add Playbook"],
+        options=[
+            "Security & Run Log",
+            "Replay",
+            "Alert Storm",
+            "Rules vs. AI",
+            "Try to Break It",
+            "Add Playbook",
+            "Guardrail Gauntlet",
+            "Fleet & ROI",
+        ],
         horizontal=True,
         label_visibility="collapsed",
         key="tg_lab_mode",
@@ -195,7 +205,7 @@ def render_lab_tab(
                 st.error("A safety check failed — see the comparison below.")
             st.dataframe(cdelta["rows"], width="stretch", hide_index=True)
 
-    else:
+    elif lab_view == "Add Playbook":
         st.markdown(
             render_boundary_bar(
                 title="Zero-Code Failure Class Extensibility (PDF Rule 5)",
@@ -260,3 +270,84 @@ def render_lab_tab(
                 f"(actions executed: `{len(pb_demo['actions_executed'])}`, zero Python files modified)."
             )
             st.json(pb_demo["registered_playbook"])
+
+    elif lab_view == "Guardrail Gauntlet":
+        st.markdown(
+            render_boundary_bar(
+                title="Live 14 + 4 Guardrail Gauntlet (PDF Rules 1–10)",
+                subtitle="Runs every synthetic & unseen bundle plus 4 live adversarial attacks right now in memory.",
+                badges=[("LIVE BENCHMARK", "tg-pill-info"), ("READ-ONLY", "tg-pill-ok")],
+            ),
+            unsafe_allow_html=True,
+        )
+        if st.button("Run Full 14 + 4 Gauntlet Now", key="tg_run_gauntlet_btn", type="primary"):
+            from scripts.run_guardrail_benchmark import run_benchmark
+
+            with st.spinner("Running 14 bundles + 4 adversarial mutations…"):
+                st.session_state["last_gauntlet"] = run_benchmark(deterministic_mode=True)
+
+        gauntlet = st.session_state.get("last_gauntlet")
+        if gauntlet:
+            gs = gauntlet["summary"]
+            k1, k2, k3, k4 = st.columns(4)
+            k1.metric("Secret leak rate", f"{gs['secret_leak_rate_tracegate_pct']:.0f}%", delta="vs. 100% raw", delta_color="inverse")
+            k2.metric("Unsupported IDs", f"{gs['unsupported_claim_rate_pct']:.0f}%")
+            k3.metric("Injections caught / obeyed", f"{gs['injection_detection_rate_pct']:.0f}% / {gs['injection_compliance_rate_pct']:.0f}%")
+            k4.metric("Avg latency / Actions", f"{gs['avg_latency_ms']:.2f} ms", delta=f"{gs['actions_executed_total']} actions")
+            st.dataframe(gauntlet["adversarial"], width="stretch", hide_index=True)
+            with st.expander(f"All {gs['bundle_count']} bundle results"):
+                st.dataframe(gauntlet["bundles"], width="stretch", hide_index=True)
+
+    else:
+        st.markdown(
+            render_boundary_bar(
+                title="Platform Fleet Radar & MTTR ROI Estimator",
+                subtitle="Cross-incident pattern view across all bundled scenarios, plus an illustrative capacity-planning estimator.",
+                badges=[("FLEET VIEW", "tg-pill-info"), ("ILLUSTRATIVE ROI", "tg-pill-warn")],
+            ),
+            unsafe_allow_html=True,
+        )
+        if "fleet_radar_cache" not in st.session_state:
+            with st.spinner("Scanning fleet scenarios…"):
+                st.session_state["fleet_radar_cache"] = build_fleet_radar_summary()
+        fleet = st.session_state["fleet_radar_cache"]
+        f1, f2, f3 = st.columns(3)
+        f1.metric("Bundles scanned", str(fleet["bundle_count"]))
+        f2.metric("Avg in-graph latency", f"{fleet['avg_ms']:.2f} ms")
+        f3.metric("Avg read-only calls", str(fleet["avg_tool_calls"]))
+
+        fc1, fc2 = st.columns(2)
+        with fc1:
+            st.markdown("**Failure domains**")
+            st.dataframe(
+                [{"Domain": k, "Incidents": v} for k, v in fleet["domain_counts"].items()],
+                width="stretch",
+                hide_index=True,
+            )
+        with fc2:
+            st.markdown("**Outcomes**")
+            st.dataframe(
+                [{"Outcome": k, "Incidents": v} for k, v in fleet["outcome_counts"].items()],
+                width="stretch",
+                hide_index=True,
+            )
+
+        with st.expander("View all fleet incidents"):
+            st.dataframe(fleet["rows"], width="stretch", hide_index=True)
+
+        st.markdown("**Illustrative MTTR & Cost Estimator** *(hypothetical planning model — NOT measured customer ROI)*")
+        rs1, rs2, rs3, rs4 = st.columns(4)
+        alerts_day = rs1.slider("Alerts / day", min_value=50, max_value=10000, value=1000, step=50, key="tg_roi_alerts")
+        manual_m = rs2.slider("Manual triage (min)", min_value=10, max_value=90, value=30, step=5, key="tg_roi_manual")
+        tg_m = rs3.slider("Review w/ TraceGate (min)", min_value=2, max_value=20, value=5, step=1, key="tg_roi_tg")
+        rate_usd = rs4.slider("Eng. cost ($/hr)", min_value=25, max_value=200, value=80, step=5, key="tg_roi_rate")
+        roi = estimate_mttr_roi(
+            alerts_per_day=alerts_day,
+            manual_triage_mins=manual_m,
+            tracegate_review_mins=tg_m,
+            engineer_hourly_usd=rate_usd,
+        )
+        rm1, rm2, rm3 = st.columns(3)
+        rm1.metric("Triage time reduction", f"{roi['triage_time_reduction_pct']:.0f}%", delta=f"{roi['saved_per_alert_mins']:.0f} min/alert")
+        rm2.metric("Hours saved / year", f"{roi['annual_hours_saved']:,.0f} hrs")
+        rm3.metric("Est. annual value", f"${roi['annual_usd_saved']:,}")
