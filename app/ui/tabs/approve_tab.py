@@ -6,7 +6,8 @@ from typing import Any
 import streamlit as st
 
 from app.reporting import record_human_decision
-from app.ui.components import render_boundary_bar
+from app.ui.bonus_features import build_manager_brief_data
+from app.ui.components import render_boundary_bar, render_manager_brief_card
 
 
 def render_approve_tab(
@@ -31,6 +32,17 @@ def render_approve_tab(
         ),
         unsafe_allow_html=True,
     )
+
+    lens = st.radio(
+        "Report lens",
+        options=["On-Call SRE", "Engineering Manager"],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="tg_approve_lens",
+    )
+    if lens == "Engineering Manager":
+        mgr_data = build_manager_brief_data(result, approval_status=current_approval_status)
+        st.markdown(render_manager_brief_card(mgr_data), unsafe_allow_html=True)
 
     gate_col, dl_col = st.columns([1.25, 1])
     with gate_col:
@@ -114,7 +126,7 @@ def render_approve_tab(
                 key="tg_tab_dl_dec",
             )
 
-    if json_text is not None and md_text is not None:
+    if lens == "On-Call SRE" and json_text is not None and md_text is not None:
         with st.expander("Preview readable report (Markdown)"):
             st.markdown(md_text)
         with st.expander("Preview structured data (JSON)"):

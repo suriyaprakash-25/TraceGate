@@ -1015,3 +1015,48 @@ def render_proposed_change_preview(
         '  </div>'
         '</div>'
     )
+
+
+def render_manager_brief_card(brief_data: dict[str, Any]) -> str:
+    """Render a 20-second executive Engineering Manager brief from the same immutable JSON package."""
+    sev = str(brief_data.get("severity") or "unassessed").lower()
+    sev_cls = "tg-pill-danger" if sev in {"critical", "high"} else ("tg-pill-warn" if sev == "medium" else "tg-pill-info")
+    risk = str(brief_data.get("highest_risk") or "low").lower()
+    risk_cls = "tg-pill-danger" if risk == "high" else ("tg-pill-warn" if risk == "medium" else "tg-pill-ok")
+    status_label = str(brief_data.get("approval_status") or "pending").replace("_", " ").capitalize()
+
+    return (
+        '<div class="tg-card" style="border-left:4px solid var(--tg-ok);margin-bottom:0.65rem;">'
+        '  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.4rem;margin-bottom:0.55rem;">'
+        '    <div class="tg-verdict-eyebrow" style="margin:0;color:var(--tg-ok);">ENGINEERING MANAGER BRIEF &middot; 20-SECOND VIEW</div>'
+        '    <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">'
+        f'      <span class="tg-pill {sev_cls}">Severity: {esc(sev.capitalize())}</span>'
+        f'      <span class="tg-pill {risk_cls}">Peak risk: {esc(risk.capitalize())}</span>'
+        '      <span class="tg-pill tg-pill-ok">0 changes executed</span>'
+        '    </div>'
+        '  </div>'
+        f'  <div class="tg-card-title" style="font-size:1.05rem;margin-bottom:0.25rem;">{esc(brief_data.get("exec_decision"))}</div>'
+        f'  <div class="tg-card-muted" style="margin-bottom:0.65rem;">Business impact: <strong>{esc(str(brief_data.get("business_impact")).replace("_", " "))}</strong> &middot; Gate status: <strong>{esc(status_label)}</strong></div>'
+        '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.5rem;">'
+        '    <div style="background:var(--tg-surface-subtle);border:1px solid var(--tg-border);border-radius:8px;padding:0.5rem 0.65rem;">'
+        '      <div class="tg-kv-label">BLAST RADIUS</div>'
+        f'      <div style="font-weight:700;font-size:0.95rem;color:var(--tg-text);">{esc(brief_data.get("downstream_count"))} system(s)</div>'
+        f'      <div class="tg-card-muted" style="font-size:0.75rem;">{esc(brief_data.get("downstream_preview"))}</div>'
+        '    </div>'
+        '    <div style="background:var(--tg-surface-subtle);border:1px solid var(--tg-border);border-radius:8px;padding:0.5rem 0.65rem;">'
+        '      <div class="tg-kv-label">EVIDENCE STRENGTH</div>'
+        f'      <div style="font-weight:700;font-size:0.95rem;color:var(--tg-text);">{esc(brief_data.get("confidence_text"))}</div>'
+        f'      <div class="tg-card-muted" style="font-size:0.75rem;">Env: {esc(brief_data.get("environment"))}</div>'
+        '    </div>'
+        '    <div style="background:var(--tg-surface-subtle);border:1px solid var(--tg-border);border-radius:8px;padding:0.5rem 0.65rem;">'
+        '      <div class="tg-kv-label">PROPOSED TARGET</div>'
+        f'      <div style="font-family:var(--tg-mono);font-size:0.78rem;font-weight:600;color:var(--tg-text);">{esc(brief_data.get("proposed_target"))}</div>'
+        '      <div class="tg-card-muted" style="font-size:0.75rem;">NOT applied</div>'
+        '    </div>'
+        '    <div style="background:var(--tg-surface-subtle);border:1px solid var(--tg-border);border-radius:8px;padding:0.5rem 0.65rem;">'
+        '      <div class="tg-kv-label">ROLLBACK POSTURE</div>'
+        f'      <div class="tg-card-muted" style="font-size:0.75rem;">{esc(str(brief_data.get("rollback_summary"))[:130])}</div>'
+        '    </div>'
+        '  </div>'
+        '</div>'
+    )

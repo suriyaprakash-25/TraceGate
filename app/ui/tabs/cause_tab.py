@@ -4,6 +4,7 @@ from typing import Any
 
 import streamlit as st
 
+from app.ui.bonus_features import simulate_confidence_what_if
 from app.ui.components import (
     esc,
     humanize_label,
@@ -68,6 +69,40 @@ def render_cause_tab(
                 ]
                 st.markdown("".join(c_bars), unsafe_allow_html=True)
             st.caption(str(conf.get("rationale") or "Engineering estimate — not a statistical probability."))
+
+            st.markdown("---")
+            st.markdown("**What-If Confidence Simulator** *(live `confidence_engine` — simulation only)*")
+            wf1, wf2, wf3 = st.columns(3)
+            base_causal = str(breakdown.get("causal_evidence_strength") or "correlational")
+            causal_choices = ["none", "correlational", "strong"]
+            sim_causal = wf1.selectbox(
+                "Causal proof strength",
+                options=causal_choices,
+                index=causal_choices.index(base_causal) if base_causal in causal_choices else 1,
+                key="tg_whatif_causal",
+            )
+            sim_extra_src = wf2.slider("Extra agreeing sources", min_value=-2, max_value=3, value=0, key="tg_whatif_src")
+            sim_extra_con = wf3.slider("Contradicting records", min_value=0, max_value=3, value=0, key="tg_whatif_con")
+            wf4, wf5 = st.columns(2)
+            sim_resolved_miss = wf4.slider("Missing sources supplied", min_value=0, max_value=5, value=0, key="tg_whatif_miss")
+            sim_ordered = wf5.checkbox("All timestamps UTC-ordered", value=True, key="tg_whatif_ordered")
+
+            sim = simulate_confidence_what_if(
+                diag,
+                causal_strength_override=sim_causal,
+                extra_source_types=int(sim_extra_src),
+                extra_contradictions=int(sim_extra_con),
+                resolved_missing_sources=int(sim_resolved_miss),
+                ordered_timestamps=bool(sim_ordered),
+            )
+            sc1, sc2, sc3 = st.columns(3)
+            act_txt = f"{sim['actual_score']:.2f}" if isinstance(sim["actual_score"], (int, float)) else "unset"
+            sim_txt = f"{sim['simulated_score']:.2f}" if isinstance(sim["simulated_score"], (int, float)) else "unset"
+            delta_txt = f"{sim['delta']:+.2f}" if isinstance(sim["delta"], (int, float)) else "—"
+            sc1.metric("Actual rubric score", act_txt, help=str(sim.get("actual_cap") or "No cap"))
+            sc2.metric("What-If rubric score", sim_txt, delta=delta_txt, help=str(sim.get("simulated_cap") or "No cap"))
+            sc3.metric("What-If level", str(sim["simulated_level"]).capitalize())
+            st.caption(f"Cap: `{sim.get('simulated_cap') or 'none'}` — {sim['rationale']}")
 
         if diag.get("hypotheses"):
             with st.expander(f"All ideas checked ({len(diag['hypotheses'])})"):

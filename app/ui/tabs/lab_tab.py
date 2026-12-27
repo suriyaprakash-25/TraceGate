@@ -5,6 +5,7 @@ from typing import Any
 
 import streamlit as st
 
+from app.ui.bonus_features import READ_ONLY_SOURCE_OPTIONS, register_runtime_playbook_and_rerun
 from app.ui.chaos_lab import run_chaos_experiment
 from app.ui.compare import run_engine_comparison
 from app.ui.components import render_boundary_bar, render_evidence_pills
@@ -18,7 +19,7 @@ def render_lab_tab(
 ) -> None:
     lab_view = st.radio(
         "Choose a tool",
-        options=["Security & Run Log", "Rules vs. AI", "Try to Break It"],
+        options=["Security & Run Log", "Rules vs. AI", "Try to Break It", "Add Playbook"],
         horizontal=True,
         label_visibility="collapsed",
         key="tg_lab_mode",
@@ -98,7 +99,7 @@ def render_lab_tab(
             with ov3:
                 st.markdown('<div class="tg-delta-card"><div class="tg-kv-label" style="margin-bottom:0.35rem;">AI only</div>' + render_evidence_pills(diff["llm_only_ids"], "warn") + '</div>', unsafe_allow_html=True)
 
-    else:
+    elif lab_view == "Try to Break It":
         st.markdown(
             render_boundary_bar(
                 title="Try to Break TraceGate (Safe In-Memory Sandbox)",
@@ -132,3 +133,69 @@ def render_lab_tab(
             else:
                 st.error("A safety check failed — see the comparison below.")
             st.dataframe(cdelta["rows"], width="stretch", hide_index=True)
+
+    else:
+        st.markdown(
+            render_boundary_bar(
+                title="Zero-Code Failure Class Extensibility (PDF Rule 5)",
+                subtitle="Register a brand-new unseen failure class into PlaybookRegistry in memory and re-run immediately — zero Python edits.",
+                badges=[("RUNTIME REGISTRY", "tg-pill-info"), ("0 FILE EDITS", "tg-pill-ok")],
+            ),
+            unsafe_allow_html=True,
+        )
+        default_cls = str((result.get("normalized_signal") or {}).get("context", {}).get("failure_domain") or "kafka_consumer_lag")
+        if default_cls in {"unknown", ""}:
+            default_cls = "kafka_consumer_lag"
+        pb1, pb2 = st.columns(2)
+        pb_id = pb1.text_input("New failure class ID", value=default_cls, key="tg_pb_id")
+        pb_name = pb2.text_input("Display name", value=default_cls.replace("_", " ").title(), key="tg_pb_name")
+        pb_sources = st.multiselect(
+            "Preferred read-only sources",
+            options=list(READ_ONLY_SOURCE_OPTIONS),
+            default=["logs", "metrics", "execution_history"],
+            key="tg_pb_sources",
+        )
+        pb_check = st.text_input(
+            "Diagnostic check",
+            value="Verify lag/rebalance spikes against upstream broker health read-only.",
+            key="tg_pb_check",
+        )
+        pb_verify = st.text_input(
+            "Safe verification step",
+            value="Inspect consumer group offsets in staging before proposing manual changes.",
+            key="tg_pb_verify",
+        )
+        pb_escalate = st.text_input(
+            "Escalation guidance",
+            value="Escalate to Streaming Platform on-call if lag exceeds SLA.",
+            key="tg_pb_escalate",
+        )
+
+        if st.button("Register Playbook & Re-Run Now", key="tg_pb_register_btn", type="primary"):
+            try:
+                saved_pbs = dict(st.session_state.get("custom_playbooks") or {})
+                outcome = register_runtime_playbook_and_rerun(
+                    result=result,
+                    failure_class=pb_id,
+                    display_name=pb_name,
+                    description=f"Runtime-registered playbook for {pb_id}.",
+                    recommended_sources=pb_sources,
+                    diagnostic_check=pb_check,
+                    safe_verification_step=pb_verify,
+                    escalation_guidance=pb_escalate,
+                    custom_playbooks=saved_pbs,
+                    deterministic_mode=deterministic_mode,
+                )
+                saved_pbs[outcome["after_playbook"]] = outcome["registered_playbook"]
+                st.session_state["custom_playbooks"] = saved_pbs
+                st.session_state["last_playbook_demo"] = outcome
+            except ValueError as exc:
+                st.error(str(exc))
+
+        pb_demo = st.session_state.get("last_playbook_demo")
+        if pb_demo:
+            st.success(
+                f"Playbook switched live: `{pb_demo['before_playbook']}` → **`{pb_demo['after_playbook']}`** "
+                f"(actions executed: `{len(pb_demo['actions_executed'])}`, zero Python files modified)."
+            )
+            st.json(pb_demo["registered_playbook"])

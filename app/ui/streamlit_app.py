@@ -17,7 +17,7 @@ from app.main import run_investigation
 from app.ui import components as _tg_components
 
 # Guard against stale `sys.modules["app.ui.components"]` during Streamlit Cloud hot-reloads.
-if not hasattr(_tg_components, "render_proposed_change_preview"):
+if not (hasattr(_tg_components, "render_proposed_change_preview") and hasattr(_tg_components, "render_manager_brief_card")):
     _tg_components = importlib.reload(_tg_components)
 
 from app.ui.components import (
