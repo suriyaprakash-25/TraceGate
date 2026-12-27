@@ -71,7 +71,7 @@ __TG_LANDING_CSS__
           </h1>
           <p class="hero-copy">
             TraceGate connects signals across logs, metrics, runs, changes, configuration, dependencies, and code.
-            It separates observed facts from working hypotheses and prepares safe, non-executing proposals for human review.
+            It separates observed facts from working hypotheses and prepares safe, non-executing proposals with target diffs, risks, validation, and rollback for human review.
           </p>
           <div class="hero-ctas">
             <button type="button" class="btn btn-primary" data-open-console="true">
@@ -262,8 +262,8 @@ __TG_LANDING_CSS__
                 <div class="feat-body">
                   <h3 class="story-h3">Facts separated from hypotheses</h3>
                   <p class="story-desc">
-                    Every claim cites verified evidence records, strips ungrounded IDs, scores confidence transparently,
-                    and admits uncertainty when gaps exist.
+                    Every claim cites verified evidence records with zero-trust provenance, strips ungrounded IDs,
+                    powers a live What-If Confidence Simulator, and admits uncertainty when gaps exist.
                   </p>
                   <div class="story-meta">
                     <span class="meta-item mono">EV-xxxx Citations</span>
@@ -291,8 +291,9 @@ __TG_LANDING_CSS__
                 <div class="feat-body">
                   <h3 class="story-h3">Offline-first with safe LLM fallback</h3>
                   <p class="story-desc">
-                    Runs deterministically offline by default. Optional Gemini synthesis receives redacted data only
-                    and never overrides deterministic evidence validation.
+                    Runs deterministically offline by default; optional Gemini synthesis sees redacted data only.
+                    Test live in the 8-tool Lab (Replay, Alert Storm, Rules vs. AI, Chaos, Add Playbook, Gauntlet, Fleet &amp; ROI)
+                    and toggle Dual-Lens SRE / Manager briefs.
                   </p>
                   <div class="story-meta">
                     <span class="meta-item">Offline Default</span>
@@ -388,7 +389,8 @@ __TG_LANDING_CSS__
               <p class="story-desc">
                 Pydantic schemas enforce <code>human_approval_required=True</code>,
                 <code>execution_status="not_executed"</code>, <code>applied=False</code>, and
-                <code>actions_executed=[]</code>. Recording a review decision updates the audit trail only.
+                <code>actions_executed=[]</code>. Recorded decisions bind a tamper-evident <code>SHA-256</code> receipt
+                and export a blameless postmortem &amp; runbook (<code>.md</code>) — audit trail only.
               </p>
             </div>
           </div>
@@ -408,7 +410,8 @@ __TG_LANDING_CSS__
               <p class="story-desc">
                 Custom <code>.zip</code> and <code>incident.json</code> uploads are extracted into isolated temporary
                 directories with zip-slip traversal checks, extension allowlisting (<code>.json</code>, <code>.jsonl</code>,
-                <code>.txt</code>), and a 10 MB safety cap.
+                <code>.txt</code>), and a 10 MB safety cap. Raw Alert / Slack Paste intake sanitizes secrets and injections
+                before entering the 12-stage graph.
               </p>
             </div>
           </div>

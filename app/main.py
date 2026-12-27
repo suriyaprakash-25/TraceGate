@@ -8,6 +8,8 @@ from app.core.dependencies import InvestigationDependencies
 from app.graph.workflow import build_investigation_workflow, investigation_graph
 from app.models.report import ApprovalPackage
 from app.reporting import (
+import utils.transport
+import utils.session
     build_reasoning_trace,
     export_approval_package,
     export_reasoning_trace,

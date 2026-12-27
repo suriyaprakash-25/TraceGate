@@ -8,8 +8,6 @@ __pycache__/
 venv/
 
 # Secrets
-.env
-.env.*
 !.env.example
 
 # Generated outputs
@@ -18,5 +16,6 @@ outputs/*
 *.log
 
 # IDE
-.vscode/
 .idea/
+config.bat
+node_modules
