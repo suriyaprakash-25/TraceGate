@@ -30,5 +30,6 @@
 ## 4. Reproducibility & Open-Source Libraries
 
 - **Random seed:** `seed = 0` (logged in `run_metadata` and every `reasoning_trace.json`).
-- **Generated approval packages & reasoning traces:** [submission_outputs/](../submission_outputs/) (all 14 bundles + `benchmark_report.{json,md}`, verified `0` secret leaks).
+- **Generated approval packages & reasoning traces:** [submission_outputs/](../submission_outputs/) (all 14 bundles + `benchmark_report.{json,md}`, verified `0` secret leaks). Blameless postmortem `.md` exports and tamper-evident `SHA-256` digests run 100% locally with `0` extra tokens/API calls.
 - **Open-source stack (`requirements.txt`, MIT License):** `langgraph`, `pydantic`, `python-dotenv`, `streamlit`, `httpx`, `pytest`.
+- **Automated verification:** **`153 / 153`** pytest checks passing (`0` warnings) as of commit `438afca`.

@@ -1,6 +1,6 @@
 # TraceGate — Implementation Status
 
-**Last updated:** 2026-12-26 *(Level 2 Complete — `main`)*  
+**Last updated:** 2026-12-27 *(Level 2A / Finals Ready — Commit `438afca`)*  
 **Master specification:** `SelfHeal_AI_Master_Roadmap_Antigravity.md` + SHAASTRA 2027 Level 2 Final Stage requirements  
 **Environment:** macOS (arm64), Python 3.11.18 via `uv`, virtual environment `.venv`  
 **Live Demo:** https://tracegate.streamlit.app/  
@@ -51,12 +51,13 @@
 | Phase 15 | Demo and presentation | Completed (Level 2 PPTX synced, Keynote-verified) |
 | Level 2 | Code/past-incident diagnosis, Proposed Change Preview, hidden-incident CLI, 9+1 suite | Completed (**136/136** tests, `14/14` bundles) |
 | Architecture Polish | DI container, live `EventBus`, modular `app/ui/tabs/` & static landing assets, `app/api/` & `deploy/prod/` blueprint | Completed (**140/140** tests, **`93.4/100`** engineering score) |
+| Final-Stage Bonus & Phase A–B (`#1–#8`) | What-If simulator, Add Playbook, Dual-Lens toggle, Raw Alert Paste, `SHA-256` receipt, Replay, Alert Storm, Citation Provenance, Postmortem `.md`, Live Gauntlet, Fleet & ROI | Completed (**153/153** tests, **0 warnings**, **`8` Lab views**) |
 
 ## Final Definition of Done Check (Level 1 + Level 2)
 
 - [x] Clean setup instructions work (`README.md`, `requirements.txt`, `pyproject.toml`, `Dockerfile`, `.devcontainer/`).
 - [x] One-command app launch works (`streamlit run app/ui/streamlit_app.py`) + hidden-incident CLI (`python run.py --bundle <path> --trace`).
-- [x] Existing and new tests pass (**140/140 passed, 0 warnings**).
+- [x] Existing and new tests pass (**153/153 passed, 0 warnings**).
 - [x] All 9 PDF failure classes + novel unseen class (`INC-014` → `generic_fallback`) evaluated (**14 synthetic bundles** + **4 adversarial mutations**).
 - [x] Evidence collection is read-only and traceable across **8 source readers** (`EV-0001`, …).
 - [x] Secret redaction tested with **0% leakage** across all 14 scenarios & canary benchmark.
@@ -67,8 +68,8 @@
 - [x] Contradictory and missing evidence shown explicitly; weak evidence returns `insufficient_evidence`, not hallucinated causes.
 - [x] Proposed Change Preview emits evidence-derived `target_file`, non-applied unified `diff`, `impacted_components`, risks, 4-step validation plan, and rollback notes.
 - [x] No remediation is executed (`actions_executed = []`, `applied = false`, `patch_status = "proposed_not_applied"`).
-- [x] JSON, 13-section Markdown, and standalone `reasoning_trace.json` exported for all **14/14** bundles under `submission_outputs/`.
-- [x] Modular 5-tab Streamlit UI verified via `AppTest` with zero exceptions/errors; deployed live at `https://tracegate.streamlit.app/`.
+- [x] JSON, 13-section Markdown, standalone `reasoning_trace.json`, and blameless postmortem/runbook `.md` exported (`submission_outputs/` holds all **14/14** bundles; tamper-evident `SHA-256` receipts bound on approval).
+- [x] Modular 5-tab Streamlit UI (`8` Lab tools + Raw Alert Paste + Citation Provenance + What-If + Dual-Lens) verified via `AppTest` with zero exceptions/errors; deployed live at `https://tracegate.streamlit.app/`.
 - [x] `README.md`, `docs/design_document.md`, `docs/TraceGate_Design_Document.pdf` (3 pages), `docs/architecture.md`, `docs/threat_model.md`, `docs/evaluation.md`, `docs/usage_declaration.md`, `docs/demo_script.md`, and `docs/TraceGate_SHAASTRA_2027.pptx` (14 slides) all synced.
 - [x] Model/API usage declaration accurate (deterministic default: `0` tokens, `3.21 / 5.11 ms` in-graph, `6.4` avg tool calls; optional Gemini smoke-tested live: `2,062` tokens, `2.05 s`).
 - [x] No credentials, secrets, `.env`, or local absolute paths committed.

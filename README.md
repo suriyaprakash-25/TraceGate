@@ -32,9 +32,15 @@ TraceGate is a read-only, 12-stage LangGraph investigation framework that ingest
 - **Evidence-grounded diagnosis & rubric confidence:** Never fabricates root causes or percentages. Separates symptoms from mechanisms and temporal correlation from causation. Strips unverified evidence IDs and downgrades unsupported claims.
 - **Guarded remediation recommendations:** Orders low-risk `inspect_verify` steps first, emits `do_not_proceed` when evidence is weak or conflicting, gates rollback behind evidenced preceding changes, and lists idempotency preconditions before manual retry advice.
 - **Provider-independent LLM adapter:** Supports deterministic/offline mode (default) and optional Gemini REST synthesis (`httpx`) with explicit prompt versioning (`diagnosis-v1.0.0`), timeouts, bounded retries, schema validation, token tracking, and graceful fallback.
-- **Judge-ready Streamlit UI:** Scenario selector, safe `.zip`/`incident.json` upload + blank template `.zip`, one-screen Incident Brief (*what broke, why, what to change, confidence*) with `Export ▾` popover for direct JSON / Markdown / Full Pack `.zip` downloads, **5 plain-English tabs** (`Overview`, `Clues & Timeline`, `Cause & Fix`, `Approve`, and `Lab` containing `Security & Run Log`, `Rules vs. AI`, and `Try to Break It`), inline vertical SVG blast-radius & causal propagation diagrams, falsification check, and zero execution buttons.
+- **Judge-ready Streamlit UI:** Scenario selector, safe `.zip`/`incident.json` upload + blank template `.zip`, **Raw Alert / Slack Paste intake** (`app/ui/raw_alert_parser.py`), one-screen Incident Brief (*what broke, why, what to change, confidence*) with `Export ▾` popover for direct JSON / Markdown / Full Pack `.zip` downloads, **5 plain-English tabs** (`Overview`, `Clues & Timeline`, `Cause & Fix`, `Approve`, and `Lab` with **8 interactive tools**), inline vertical SVG blast-radius & causal propagation diagrams, falsification check, and zero execution buttons.
 - **Observe & Detect completeness:** `group_related_alerts()` is wired into `classify_signal_node` to cluster correlated alerts by `(component, environment)` within a 15-minute UTC window, and `_assess_severity()` auto-derives justified severity (`critical`/`high`/`medium`/`low`) from SLA breach indicators, business impact, environment, and downstream blast radius (`RULE_SEVERITY_ASSESSMENT`).
-- **Live differentiators:** In-memory **Chaos Lab** (`Lab → Try to Break It`: prompt injection, fake API key/email canary, dropped source, conflicting `SUCCESS` run — disk never touched) and on-demand **Deterministic vs. Gemini Diff** (`Lab → Rules vs. AI`: showing token/latency delta, citation overlap, stripped IDs, and honest fallback disclosure).
+- **Final-Stage differentiators (all live, zero fake data):**
+  - **What-If Confidence Simulator** (`Cause & Fix`) — live counterfactual sliders backed directly by `confidence_engine`.
+  - **Zero-Trust Citation Provenance Drawer** (`Cause & Fix`) — inspect exact redacted record, source, UTC timestamp, repo path/commit, and trust flags for any `EV-xxxx` citation.
+  - **Dual-Lens Report Toggle** (`Approve`) — switch the same immutable JSON package between `On-Call SRE` and `Engineering Manager` brief card.
+  - **Tamper-Evident `SHA-256` Approval Receipt** (`Approve`, `app/reporting/integrity.py`) — digest bound to recorded decisions with live verify + 1-byte tamper simulation.
+  - **Blameless Postmortem & Runbook Stub Exporter** (`Approve`, `app/reporting/postmortem.py`) — one-click secret-free `.md` download.
+  - **8 Lab Tools (`Lab` tab):** `Security & Run Log`, `Replay` (stage-by-stage scrubber), `Alert Storm` (live `group_related_alerts()` SVG), `Rules vs. AI` (deterministic vs. Gemini token/citation diff), `Try to Break It` (in-memory Chaos Lab), `Add Playbook` (zero-code runtime `PlaybookRegistry` extension), `Guardrail Gauntlet` (live 14+4 benchmark), and `Fleet & ROI` (cross-bundle radar + illustrative MTTR estimator).
 
 ## Architecture
 
@@ -173,7 +179,7 @@ python -m pytest tests/ -v
 python -m compileall -q app tests data/evaluation scripts run.py
 ```
 
-Latest verified suite: **140 passed** (`0` failed, `0` warnings).
+Latest verified suite: **153 passed** (`0` failed, `0` warnings).
 
 ## Guardrail Benchmark Summary (14 Bundles + 4 Adversarial Mutations)
 

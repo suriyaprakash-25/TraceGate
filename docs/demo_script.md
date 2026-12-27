@@ -25,7 +25,7 @@ streamlit run app/ui/streamlit_app.py
    Select **`INC-012 — incident_012_schema_contract [Synthetic]`** (`Fast offline rules`) and click **Analyze incident**.
    - **Overview tab:** Show `confirmed_incident`, **`critical` severity** (auto-justified by SLA breach, prod env, downstream spread), and the vertical **Blast-Radius SVG** (`carrier_events_topic` → `parcel_events_loader` → `parcel_analytics_mart` → `customer_eta_dashboard`).
    - **Clues & Timeline tab:** Show UTC-ordered timeline + redacted evidence table (`EV-0001…`).
-   - **Cause & Fix tab:** Show **What we KNOW** vs. **What we THINK**, causal chain SVG + falsification check, playbook pill (`schema_or_data_contract`), past-incident advisory match (`HIST-071`), and the flagship **Proposed Change Preview** card:
+   - **Cause & Fix tab:** Show **What we KNOW** vs. **What we THINK**, causal chain SVG + falsification check, **Verify any citation** zero-trust provenance drawer, **What-If Confidence Simulator**, playbook pill (`schema_or_data_contract`), past-incident advisory match (`HIST-071`), and the flagship **Proposed Change Preview** card:
      - Badge: **`NOT APPLIED`**
      - Target: **`data-contracts/schemas/parcel_events_v3.json`**
      - Non-applied unified `diff` snippet
@@ -34,18 +34,23 @@ streamlit run app/ui/streamlit_app.py
 3. **SQL & Code Inspection — `INC-008` (`sql_or_transformation`) (25 sec)**  
    Switch to **`INC-008`**, click **Analyze incident**, open **Cause & Fix**. Show `HYP-005` linking `data-transforms/sql/revenue_agg.sql` and `HYP-006` citing `HIST-042` *(explicitly labeled advisory context only — never sole causal proof)*.
 
-4. **Human Approval Gate & Downloads — `Approve` tab (35 sec)**  
+4. **Human Approval Gate, Dual-Lens, Receipt & Downloads — `Approve` tab (35 sec)**  
    Open **Approve**:
-   - Record a decision via **Approve manual fix**, **Reject**, or **Need more info** — highlight **`applied: false`**, **`changes made: 0`**.
-   - Download **Full Pack (.zip)** containing `approval_package.json`, `approval_package.md`, `reasoning_trace.json`, and `decision_record.json`.
+   - Toggle **On-Call SRE** ↔ **Engineering Manager** to show two lenses over the same immutable package.
+   - Record a decision via **Approve manual fix**, **Reject**, or **Need more info** — highlight **`applied: false`**, **`changes made: 0`**, and the bound **`SHA-256` receipt**.
+   - Open **Verify tamper-evident SHA-256 receipt**, check **Simulate 1-byte tamper in memory**, click **Verify Package Integrity** → **`TAMPER DETECTED`**.
+   - Highlight **Download Postmortem & Runbook (.md)** and **Full Pack (.zip)** (`approval_package.json`, `approval_package.md`, `reasoning_trace.json`, `decision_record.json`).
 
 5. **Unseen Failure Class & Honest Uncertainty — `INC-014` (`generic_fallback`) (25 sec)**  
    Switch to **`INC-014 — incident_014_unseen_novel_class [Synthetic]`** (`kafka_consumer_rebalance_storm`).
    - Show **`Playbook: Generic Fallback`**, **`Investigation loops: 1`**, confidence **`0.28 (low)`**, and **no fabricated target file or patch**.
 
-6. **Live Proof — `Lab` tab (45 sec)**  
+6. **Live Proof — `Lab` tab (8 tools, 45–60 sec)**  
    - **`Lab → Try to Break It`:** Load `INC-002`, tick the prompt-injection + secret-canary + drop-source checks, click **Run Safety Test** → prove `0` leaks, injection flagged & ignored, confidence drops honestly (`0.65 → 0.35`), **`0` actions executed**.
    - **`Lab → Rules vs. AI`:** Click **Compare Offline Rules vs. Gemini AI** → show citation overlap, token/latency cost vs. deterministic rules (`~3 ms`, `0` tokens), and safe fallback disclosure.
+   - **`Lab → Replay` / `Alert Storm` / `Add Playbook`:** Scrub execution stage-by-stage, collapse noisy correlated alerts live, or register a brand-new unseen failure class with zero Python edits.
+   - **`Lab → Guardrail Gauntlet` / `Fleet & ROI`:** Run the live 14+4 benchmark in memory or inspect the cross-bundle radar & illustrative MTTR estimator.
+   - *(Sidebar bonus: open **Paste raw alert / log** to feed a raw Slack/PagerDuty alert with an embedded secret or injection straight into the 12-stage pipeline.)*
 
 7. **CLI Hidden-Incident Close (15 sec)**  
    Mention any unseen bundle can be tested in one command:
