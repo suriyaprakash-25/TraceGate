@@ -1,5 +1,6 @@
 from typing import Any, Literal
 
+from app.reporting.integrity import compute_package_sha256
 from app.security.redaction import redact_text
 from app.utils.time_utils import utc_now_iso
 
@@ -37,12 +38,14 @@ def record_human_decision(
     clean_notes = redact_text((notes or "").strip())
 
     updated = dict(package_dict)
+    pkg_sha256 = compute_package_sha256(package_dict)
     updated["approval"] = {
         "required": True,
         "status": decision,
         "approved_by": clean_reviewer,
         "approved_at": utc_now_iso(),
         "reviewer_notes": clean_notes,
+        "package_sha256": pkg_sha256,
         "executed": False,
     }
     safety = dict(updated.get("safety") or {})

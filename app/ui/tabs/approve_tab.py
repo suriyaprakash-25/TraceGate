@@ -6,6 +6,7 @@ from typing import Any
 import streamlit as st
 
 from app.reporting import record_human_decision
+from app.reporting.integrity import compute_package_sha256, verify_package_integrity
 from app.ui.bonus_features import build_manager_brief_data
 from app.ui.components import render_boundary_bar, render_manager_brief_card
 
@@ -72,7 +73,30 @@ def render_approve_tab(
                 st.rerun()
 
             if recorded_dec:
+                receipt_sha = str(recorded_dec.get("package_sha256") or "")
                 st.success(f"Saved `{recorded_dec['status']}` — applied: `false`, changes made: `0`.")
+                if receipt_sha:
+                    st.caption(f"Bound receipt: `{receipt_sha[:24]}…`")
+
+            # Tamper-evident SHA-256 package integrity check
+            pkg_dict = result["approval_package"]
+            expected_sha = str((recorded_dec or {}).get("package_sha256") or compute_package_sha256(pkg_dict))
+            with st.expander("Verify tamper-evident SHA-256 receipt"):
+                st.caption(f"Package digest: `{expected_sha}`")
+                simulate_tamper = st.checkbox(
+                    "Simulate 1-byte tamper in memory",
+                    value=False,
+                    key="tg_sim_tamper_chk",
+                )
+                if st.button("Verify Package Integrity", key="tg_verify_sha_btn"):
+                    check_pkg = dict(pkg_dict)
+                    if simulate_tamper:
+                        check_pkg["incident_id"] = str(check_pkg.get("incident_id") or "") + "!"
+                    ver = verify_package_integrity(check_pkg, expected_sha)
+                    if ver["valid"]:
+                        st.success(f"VERIFIED — package matches receipt `{ver['actual'][:24]}…`")
+                    else:
+                        st.error(f"TAMPER DETECTED — expected `{ver['expected'][:20]}…`, got `{ver['actual'][:20]}…`")
 
     with dl_col:
         st.markdown(

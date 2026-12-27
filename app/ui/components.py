@@ -1060,3 +1060,70 @@ def render_manager_brief_card(brief_data: dict[str, Any]) -> str:
         '  </div>'
         '</div>'
     )
+
+
+def render_alert_storm_svg(groups: list[dict[str, Any]], total_alerts: int) -> str:
+    """Render an inline, XSS-safe fan-in SVG showing noisy alerts collapsing into root groups."""
+    if not groups:
+        return ""
+
+    left_items: list[tuple[str, int]] = []
+    for g_idx, g in enumerate(groups):
+        for aid in (g.get("alert_ids") or [])[:6]:
+            left_items.append((str(aid), g_idx))
+
+    row_h = 30
+    gap_y = 8
+    left_count = max(1, len(left_items))
+    right_count = max(1, len(groups))
+    height = max(150, max(left_count, right_count * 2) * (row_h + gap_y) + 46)
+    width = 620
+
+    parts: list[str] = [
+        '<div class="tg-svg-wrap">',
+        f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" aria-label="Alert storm grouping fan-in diagram">',
+        '  <defs>',
+        '    <marker id="tgStormArr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">',
+        '      <path d="M0,0 L7,3.5 L0,7 z" fill="var(--tg-accent)" />',
+        '    </marker>',
+        '  </defs>',
+        f'  <text x="108" y="20" text-anchor="middle" class="tg-svg-sub-lbl" fill="var(--tg-text-muted)">NOISY ALERTS ({esc(total_alerts)})</text>',
+        f'  <text x="485" y="20" text-anchor="middle" class="tg-svg-sub-lbl" fill="var(--tg-text-muted)">GROUPED INCIDENTS ({esc(len(groups))})</text>',
+    ]
+
+    # Compute right-side group box vertical centers
+    grp_h = 52
+    grp_gap = 18
+    total_grp_h = right_count * grp_h + max(0, right_count - 1) * grp_gap
+    grp_start_y = max(34, (height - total_grp_h) / 2.0)
+    grp_centers: dict[int, float] = {}
+    for g_idx, g in enumerate(groups):
+        gy = grp_start_y + g_idx * (grp_h + grp_gap)
+        gcy = gy + grp_h / 2.0
+        grp_centers[g_idx] = gcy
+        is_primary = (g_idx == 0)
+        fill = "var(--tg-accent-soft)" if is_primary else "var(--tg-surface-subtle)"
+        stroke = "var(--tg-accent)" if is_primary else "var(--tg-border-strong)"
+        parts.append(
+            f'<rect x="370" y="{gy:.1f}" width="232" height="{grp_h}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="1.6" />'
+            f'<text x="384" y="{gy + 20:.1f}" class="tg-svg-node-txt">{esc(g.get("group_id"))} &middot; {esc(_truncate_svg_label(str(g.get("component")), 20))}</text>'
+            f'<text x="384" y="{gy + 37:.1f}" class="tg-svg-mono-lbl">{esc(g.get("alert_count"))} alert(s) &middot; {esc(g.get("environment"))}</text>'
+        )
+
+    # Left alert pills + curved fan-in connectors
+    total_left_h = left_count * row_h + max(0, left_count - 1) * gap_y
+    left_start_y = max(34, (height - total_left_h) / 2.0)
+    for idx, (aid, g_idx) in enumerate(left_items):
+        ly = left_start_y + idx * (row_h + gap_y)
+        lcy = ly + row_h / 2.0
+        gcy = grp_centers.get(g_idx, lcy)
+        stroke = "var(--tg-accent)" if g_idx == 0 else "var(--tg-border-strong)"
+        dash = "" if g_idx == 0 else ' stroke-dasharray="4 3"'
+        parts.append(
+            f'<path d="M200,{lcy:.1f} C285,{lcy:.1f} 285,{gcy:.1f} 364,{gcy:.1f}" fill="none" stroke="{stroke}" stroke-width="1.5"{dash} marker-end="url(#tgStormArr)" />'
+            f'<rect x="16" y="{ly:.1f}" width="184" height="{row_h}" rx="6" fill="var(--tg-surface-subtle)" stroke="var(--tg-border-strong)" stroke-width="1.2" />'
+            f'<text x="108" y="{ly + 19:.1f}" text-anchor="middle" class="tg-svg-mono-lbl">{esc(_truncate_svg_label(aid, 22))}</text>'
+        )
+
+    parts.append('</svg></div>')
+    return "".join(parts)

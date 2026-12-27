@@ -8,7 +8,8 @@ import streamlit as st
 from app.ui.bonus_features import READ_ONLY_SOURCE_OPTIONS, register_runtime_playbook_and_rerun
 from app.ui.chaos_lab import run_chaos_experiment
 from app.ui.compare import run_engine_comparison
-from app.ui.components import render_boundary_bar, render_evidence_pills
+from app.ui.components import render_alert_storm_svg, render_boundary_bar, render_evidence_pills
+from app.ui.standout_features import build_replay_snapshot, run_alert_storm_demo
 
 
 def render_lab_tab(
@@ -19,7 +20,7 @@ def render_lab_tab(
 ) -> None:
     lab_view = st.radio(
         "Choose a tool",
-        options=["Security & Run Log", "Rules vs. AI", "Try to Break It", "Add Playbook"],
+        options=["Security & Run Log", "Replay", "Alert Storm", "Rules vs. AI", "Try to Break It", "Add Playbook"],
         horizontal=True,
         label_visibility="collapsed",
         key="tg_lab_mode",
@@ -65,6 +66,66 @@ def render_lab_tab(
 
         with st.expander("Model, prompt & seed details"):
             st.json(meta)
+
+    elif lab_view == "Replay":
+        trace = result.get("trace") or []
+        if not trace:
+            st.info("No workflow trace recorded for this case.")
+        else:
+            st.markdown(
+                render_boundary_bar(
+                    title="Stage-by-Stage Investigation Replay",
+                    subtitle="Scrub through TraceGate's actual LangGraph execution to watch clues, redactions, hypotheses, and confidence unfold.",
+                    badges=[(f"{len(trace)} STAGES", "tg-pill-info"), ("READ-ONLY", "tg-pill-ok")],
+                ),
+                unsafe_allow_html=True,
+            )
+            step = st.slider(
+                "Replay stage",
+                min_value=1,
+                max_value=len(trace),
+                value=len(trace),
+                key="tg_replay_slider",
+            )
+            snap = build_replay_snapshot(result, step)
+            r1, r2, r3, r4, r5 = st.columns(5)
+            r1.metric("Stage", f"{snap['step_index']} / {snap['total_steps']}")
+            r2.metric("Elapsed", f"{snap['cumulative_ms']:.2f} ms")
+            r3.metric("Clues", str(snap["clues_visible"]))
+            r4.metric("Ideas / Rejected", f"{snap['hypotheses_visible']} / {snap['hypotheses_rejected']}")
+            r5.metric("Changes made", "0")
+            st.info(f"**`{snap['stage']}`** (`{snap['outcome']}`, {snap['stage_ms']:.2f} ms) — {snap['detail']}")
+            st.caption(
+                f"Confidence at this stage: **{snap['confidence_visible']}** · "
+                f"Redactions: `{snap['redactions_visible']}` · Injection flags: `{snap['injections_visible']}` · "
+                f"Loop-back seen: `{snap['loop_seen']}` · Human gate locked: `{snap['gate_locked']}`"
+            )
+
+    elif lab_view == "Alert Storm":
+        st.markdown(
+            render_boundary_bar(
+                title="Live Alert-Storm Collapser (PDF Responsibility 1)",
+                subtitle="Feeds cascading noisy alerts into the real `group_related_alerts()` engine — collapsing duplicates while keeping unrelated incidents separate.",
+                badges=[("REAL GROUPER", "tg-pill-info"), ("0 MUTATIONS", "tg-pill-ok")],
+            ),
+            unsafe_allow_html=True,
+        )
+        as1, as2 = st.columns([2, 1])
+        storm_count = as1.slider("Correlated noisy alerts", min_value=3, max_value=8, value=5, key="tg_storm_count")
+        include_unrel = as2.checkbox("Include unrelated alert", value=True, key="tg_storm_unrel")
+        storm = run_alert_storm_demo(
+            result,
+            correlated_count=int(storm_count),
+            include_unrelated=bool(include_unrel),
+        )
+        sk1, sk2, sk3 = st.columns(3)
+        sk1.metric("Noisy alerts in", str(storm["total_alerts"]))
+        sk2.metric("Grouped incidents out", str(storm["group_count"]))
+        sk3.metric("Noise reduction", f"{storm['noise_reduction_pct']:.0f}%")
+        st.markdown(
+            render_alert_storm_svg(storm["groups"], storm["total_alerts"]),
+            unsafe_allow_html=True,
+        )
 
     elif lab_view == "Rules vs. AI":
         st.caption("Compare fast offline rules (0 tokens) against Gemini AI on this exact case — runs only when you click.")

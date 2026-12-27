@@ -17,7 +17,11 @@ from app.main import run_investigation
 from app.ui import components as _tg_components
 
 # Guard against stale `sys.modules["app.ui.components"]` during Streamlit Cloud hot-reloads.
-if not (hasattr(_tg_components, "render_proposed_change_preview") and hasattr(_tg_components, "render_manager_brief_card")):
+if not (
+    hasattr(_tg_components, "render_proposed_change_preview")
+    and hasattr(_tg_components, "render_manager_brief_card")
+    and hasattr(_tg_components, "render_alert_storm_svg")
+):
     _tg_components = importlib.reload(_tg_components)
 
 from app.ui.components import (
@@ -39,6 +43,7 @@ from app.ui.helpers import (
     run_uploaded_bundle_investigation,
 )
 from app.ui.landing_page import build_landing_page_html
+from app.ui.raw_alert_parser import run_raw_alert_investigation
 from app.ui.tabs import (
     render_approve_tab,
     render_cause_tab,
@@ -126,6 +131,23 @@ with st.sidebar:
     st.markdown("<div style='height:0.45rem'></div>", unsafe_allow_html=True)
     run_clicked = st.button("Analyze incident", type="primary", width="stretch")
 
+    with st.expander("Paste raw alert / log"):
+        pasted_alert_text = st.text_area(
+            "Paste Slack alert, PagerDuty text, or error log",
+            value="",
+            placeholder="2026-12-27T08:15:00Z ERROR service=billing_worker Timeout calling upstream API",
+            height=96,
+            key="tg_raw_alert_input",
+            label_visibility="collapsed",
+        )
+        pasted_comp_hint = st.text_input(
+            "Component (optional)",
+            value="",
+            placeholder="e.g. billing_worker",
+            key="tg_raw_alert_comp",
+        )
+        paste_run_clicked = st.button("Analyze pasted alert", width="stretch", key="tg_raw_alert_btn")
+
     st.markdown(
         '<div style="font-size:0.78rem;color:var(--tg-sidebar-muted);line-height:1.55;margin-top:0.65rem;">'
         'Read-only &middot; Secrets hidden<br>'
@@ -163,11 +185,18 @@ st.markdown(
 # ---------------------------------------------------------------------------
 # Run Investigation Handler
 # ---------------------------------------------------------------------------
-if run_clicked:
+if run_clicked or paste_run_clicked:
     st.session_state["active_view"] = "console"
     try:
         with st.spinner("Reading clues and preparing your report…"):
-            if uploaded_file is not None:
+            if paste_run_clicked:
+                result = run_raw_alert_investigation(
+                    pasted_alert_text,
+                    component_hint=pasted_comp_hint,
+                    deterministic_mode=deterministic_mode,
+                )
+                source_label = "Pasted raw alert"
+            elif uploaded_file is not None:
                 result = run_uploaded_bundle_investigation(
                     filename=uploaded_file.name,
                     file_bytes=uploaded_file.getvalue(),
