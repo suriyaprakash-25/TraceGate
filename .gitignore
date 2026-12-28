@@ -17,5 +17,9 @@ outputs/*
 
 # IDE
 .idea/
-config.bat
 node_modules
+
+# environment files
+.env
+.env.*
+!.env.example

@@ -7,8 +7,6 @@ from app.reporting.trace_export import build_reasoning_trace, export_reasoning_t
 from app.security import READ_ONLY_MODE_LABEL
 
 
-import utils.transport
-import utils.session
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="TraceGate — Read-only LangGraph incident investigation & approval-package advisor."
