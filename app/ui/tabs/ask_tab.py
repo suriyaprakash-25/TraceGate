@@ -1,0 +1,140 @@
+"""Tab 6: Ask & Prompt — evidence-grounded chatbot + Claude Code / IDE remediation prompt handoff."""
+
+from typing import Any
+
+import streamlit as st
+
+from app.engines.qa_chat import QUICK_QUESTIONS, answer_incident_question
+from app.reporting.agent_prompt import PROMPT_TARGETS, build_remediation_prompt
+from app.ui.components import render_boundary_bar
+
+
+def render_ask_tab(
+    *,
+    result: dict[str, Any],
+    inc_id: str,
+    deterministic_mode: bool,
+    current_approval_status: str,
+    recorded_dec: dict[str, Any] | None,
+) -> None:
+    st.markdown(
+        render_boundary_bar(
+            title="Ask TraceGate & Export Coding-Agent Fix Prompt",
+            subtitle=(
+                "Ecosystem loop: Pipeline Telemetry → TraceGate (Read-Only) → Grounded Fix Prompt → "
+                "Human Review → Claude Code Fix → Re-Verify."
+            ),
+            badges=[("GROUNDED Q&A", "tg-pill-info"), ("0 ACTIONS", "tg-pill-ok"), ("SECRET-FREE", "tg-pill-ok")],
+        ),
+        unsafe_allow_html=True,
+    )
+
+    sha = (recorded_dec or {}).get("package_sha256")
+    chat_col, prompt_col = st.columns([1.15, 1.0])
+
+    # ------------------------------------------------------------------
+    # Left Column: Evidence-Grounded Chatbot ("Ask TraceGate")
+    # ------------------------------------------------------------------
+    with chat_col:
+        h1, h2 = st.columns([3.2, 1.0])
+        h1.markdown(f"**Ask TraceGate about `{inc_id}`**")
+        if h2.button("Clear chat", key="tg_chat_clear_btn", width="stretch"):
+            st.session_state["tg_chat_history"] = []
+            st.rerun()
+
+        # Scoped chat history per incident ID
+        if st.session_state.get("tg_chat_inc_id") != inc_id:
+            st.session_state["tg_chat_inc_id"] = inc_id
+            st.session_state["tg_chat_history"] = []
+        history: list[dict[str, Any]] = st.session_state.setdefault("tg_chat_history", [])
+
+        # Quick one-click question buttons (2 rows of 3)
+        queued_q: str | None = None
+        for row_idx in range(0, len(QUICK_QUESTIONS), 3):
+            q_cols = st.columns(3)
+            for col_idx, q_text in enumerate(QUICK_QUESTIONS[row_idx : row_idx + 3]):
+                if q_cols[col_idx].button(
+                    q_text,
+                    key=f"tg_qq_{row_idx + col_idx}",
+                    width="stretch",
+                ):
+                    queued_q = q_text
+
+        typed_q = st.chat_input(
+            f"Ask about {inc_id} (e.g. 'What about EV-0005?' or 'Give me a Claude Code prompt')",
+            key="tg_chat_input",
+        )
+        active_q = typed_q or queued_q
+        if active_q:
+            history.append({"role": "user", "content": active_q})
+            reply = answer_incident_question(
+                result,
+                active_q,
+                deterministic_mode=deterministic_mode,
+                approval_status=current_approval_status,
+                package_sha256=sha,
+            )
+            history.append({"role": "assistant", **reply})
+
+        chat_box = st.container(height=420, border=True)
+        with chat_box:
+            if not history:
+                st.caption(
+                    f"Click any quick question above or type below to interrogate TraceGate's findings for **`{inc_id}`**. "
+                    "Every reply verifies citation IDs against the evidence registry and blocks unsafe/mutation requests."
+                )
+            for msg in history:
+                with st.chat_message(msg["role"]):
+                    if msg["role"] == "user":
+                        st.markdown(msg["content"])
+                    else:
+                        st.markdown(msg["answer"])
+                        cites = msg.get("cited_evidence_ids") or []
+                        stripped = msg.get("stripped_evidence_ids") or []
+                        cite_txt = ", ".join(cites) if cites else "none"
+                        fb_note = f" · fallback ({msg['fallback_reason']})" if msg.get("fallback_used") else ""
+                        st.caption(
+                            f"Engine: `{msg.get('engine_mode', 'deterministic')}`{fb_note} · "
+                            f"Verified IDs: `{cite_txt}` · Fabricated stripped: `{len(stripped)}` · "
+                            f"Actions: `{msg.get('actions_executed', 0)}`"
+                        )
+
+    # ------------------------------------------------------------------
+    # Right Column: Remediation Prompt Generator (Claude Code Handoff)
+    # ------------------------------------------------------------------
+    with prompt_col:
+        st.markdown("**Generate Fix Prompt (Coding-Agent Handoff)**")
+        target_keys = list(PROMPT_TARGETS.keys())
+        chosen_target = st.selectbox(
+            "Target coding agent / destination",
+            options=target_keys,
+            format_func=lambda k: PROMPT_TARGETS[k],
+            key="tg_prompt_target",
+        )
+        prompt_bundle = build_remediation_prompt(
+            result,
+            target=chosen_target,
+            approval_status=current_approval_status,
+            package_sha256=sha,
+        )
+        if prompt_bundle["has_evidenced_patch"]:
+            st.success("Grounded fix proposal ready — scoped strictly to evidenced target (NOT applied).")
+        else:
+            st.info("No target file evidenced — generated a safe **read-only investigation prompt** (zero guessed fixes).")
+
+        st.download_button(
+            f"Download {PROMPT_TARGETS[chosen_target]} Prompt (.md)",
+            data=prompt_bundle["prompt_text"],
+            file_name=prompt_bundle["filename"],
+            mime="text/markdown",
+            type="primary",
+            width="stretch",
+            key="tg_dl_agent_prompt",
+        )
+        st.caption(
+            f"Redactions applied: `{prompt_bundle['redaction_count']}` · "
+            f"Actions executed: `{prompt_bundle['actions_executed']}` · "
+            "Use the copy icon in the top-right corner of the box below to paste straight into Claude Code."
+        )
+        with st.container(height=360, border=True):
+            st.code(prompt_bundle["prompt_text"], language="markdown")
