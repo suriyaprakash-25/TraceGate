@@ -8,6 +8,7 @@ from typing import Any
 
 import streamlit as st
 
+from app.core.audit_log import DEFAULT_OPERATOR, record_audit_event
 from app.adapters.live_connector import (
     fetch_readonly_https_json,
     ingest_live_connector_into_tracegate,
@@ -91,21 +92,45 @@ def render_ecosystem_tab(
                         st.warning("Upload an after-fix file or paste post-fix logs first (or use Demo Simulation below).")
                         after_res = None
                     if after_res is not None:
-                        st.session_state["tg_last_reverify"] = compare_before_after_results(
+                        _rv = compare_before_after_results(
                             result,
                             after_res,
                             is_simulated=False,
                         )
+                        st.session_state["tg_last_reverify"] = _rv
+                        try:
+                            record_audit_event(
+                                event_type="ecosystem_action",
+                                actor=(st.session_state.get("tg_operator_name") or "").strip() or DEFAULT_OPERATOR,
+                                incident_id=inc_id,
+                                status_tone="ok" if _rv["verdict"] == "VERIFIED_FIXED" else "warn",
+                                summary=f"Re-checked {inc_id} after fix — result: {_rv['verdict_label']}.",
+                                details={"action": "reverify_fix", "verdict": _rv["verdict"], "simulated": False},
+                            )
+                        except Exception:  # noqa: BLE001
+                            pass
                 except Exception as exc:  # noqa: BLE001 - safe UI error boundary
                     st.error(f"Re-verification failed safely: {exc}")
 
             if st.button("Simulate Healthy Post-Fix Demo", width="stretch", key="tg_reverify_sim_btn"):
                 sim_after = build_simulated_healthy_after_result(result, deterministic_mode=deterministic_mode)
-                st.session_state["tg_last_reverify"] = compare_before_after_results(
+                _rv = compare_before_after_results(
                     result,
                     sim_after,
                     is_simulated=True,
                 )
+                st.session_state["tg_last_reverify"] = _rv
+                try:
+                    record_audit_event(
+                        event_type="ecosystem_action",
+                        actor=(st.session_state.get("tg_operator_name") or "").strip() or DEFAULT_OPERATOR,
+                        incident_id=inc_id,
+                        status_tone="neutral",
+                        summary=f"Ran an in-memory fix re-check simulation on {inc_id} (no files changed).",
+                        details={"action": "reverify_fix_simulation", "verdict": _rv["verdict"], "simulated": True},
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
             st.caption("Demo Simulation runs strictly in memory on a cloned healthy bundle — never edits files on disk.")
 
         rv = st.session_state.get("tg_last_reverify")

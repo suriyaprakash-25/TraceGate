@@ -22,6 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from app.core.audit_log import record_audit_event
 from app.engines.reverify import compare_before_after_results
 from app.main import run_investigation
 from app.reporting.agent_prompt import PROMPT_TARGETS, build_remediation_prompt
@@ -310,6 +311,17 @@ def handle_jsonrpc_request(req: dict[str, Any]) -> dict[str, Any] | None:
         targs = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
         try:
             text = _execute_tool(tname, targs)
+            try:
+                record_audit_event(
+                    event_type="mcp_tool_call",
+                    actor="Connected IDE / MCP",
+                    incident_id=str(targs.get("bundle_path") or "").split("/")[-1] or None,
+                    status_tone="neutral",
+                    summary=f"Connected tool ran '{tname}' (read-only).",
+                    details={"tool": tname, "is_error": False},
+                )
+            except Exception:  # noqa: BLE001 - never break stdio JSON-RPC
+                pass
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -319,6 +331,16 @@ def handle_jsonrpc_request(req: dict[str, Any]) -> dict[str, Any] | None:
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": f"Unknown tool: {tname}"}}
         except Exception as exc:  # noqa: BLE001 - safe MCP error boundary
             safe_msg, _ = redact_data(str(exc))
+            try:
+                record_audit_event(
+                    event_type="mcp_tool_call",
+                    actor="Connected IDE / MCP",
+                    status_tone="warn",
+                    summary=f"Connected tool '{tname}' stopped safely with an error.",
+                    details={"tool": tname, "is_error": True},
+                )
+            except Exception:  # noqa: BLE001
+                pass
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,

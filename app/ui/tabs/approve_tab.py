@@ -5,6 +5,7 @@ from typing import Any
 
 import streamlit as st
 
+from app.core.audit_log import DEFAULT_OPERATOR, record_audit_event
 from app.reporting import record_human_decision
 from app.reporting.agent_prompt import build_remediation_prompt
 from app.reporting.integrity import compute_package_sha256, verify_package_integrity
@@ -65,13 +66,41 @@ def render_approve_tab(
                 chosen_decision = "request_more_investigation"
 
             if chosen_decision is not None:
+                effective_reviewer = (
+                    (reviewer_name or "").strip()
+                    or (st.session_state.get("tg_operator_name") or "").strip()
+                    or DEFAULT_OPERATOR
+                )
                 updated_pkg = record_human_decision(
                     result["approval_package"],
                     decision=chosen_decision,
-                    reviewer=reviewer_name,
+                    reviewer=effective_reviewer,
                     notes=reviewer_notes,
                 )
                 st.session_state["last_human_decision"] = updated_pkg["approval"]
+                _dec_map = {
+                    "approved_for_manual_execution": ("approved the suggested fix for manual work", "ok"),
+                    "rejected": ("rejected the suggested fix", "warn"),
+                    "request_more_investigation": ("asked for more checks before deciding", "warn"),
+                }
+                _verb, _tone = _dec_map.get(chosen_decision, (chosen_decision, "accent"))
+                _note_snip = f' Note: "{reviewer_notes.strip()}"' if reviewer_notes.strip() else ""
+                try:
+                    record_audit_event(
+                        event_type="human_decision",
+                        actor=effective_reviewer,
+                        incident_id=inc_id,
+                        status_tone=_tone,
+                        summary=f"{effective_reviewer} {_verb} for {inc_id}.{_note_snip}",
+                        details={
+                            "decision": chosen_decision,
+                            "package_sha256": updated_pkg["approval"].get("package_sha256"),
+                            "notes": reviewer_notes.strip(),
+                            "applied": False,
+                        },
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
                 st.rerun()
 
             if recorded_dec:

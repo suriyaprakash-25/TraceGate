@@ -6,6 +6,7 @@ from typing import Any
 
 import streamlit as st
 
+from app.core.audit_log import DEFAULT_OPERATOR, record_audit_event
 from app.engines.qa_chat import (
     QUICK_QUESTIONS,
     answer_incident_question,
@@ -149,6 +150,34 @@ def render_ask_tab(
                 chat_history=prior_history,
             )
             history.append({"role": "assistant", **reply})
+            _op = (st.session_state.get("tg_operator_name") or "").strip() or DEFAULT_OPERATOR
+            try:
+                if reply.get("guardrail_blocked"):
+                    record_audit_event(
+                        event_type="security_event",
+                        actor="TraceGate Guardrail",
+                        incident_id=inc_id,
+                        status_tone="danger",
+                        summary=f"Stopped an unsafe request in chat on {inc_id} — nothing was run or changed.",
+                        details={"intent": reply.get("intent"), "question": active_q[:160]},
+                    )
+                else:
+                    record_audit_event(
+                        event_type="chat_and_voice",
+                        actor=_op,
+                        incident_id=inc_id,
+                        status_tone="accent",
+                        summary=f"{_op} asked {'by voice' if active_q == voice_q else 'a question'} on {inc_id}: \"{active_q[:100]}\"",
+                        details={
+                            "engine_mode": reply.get("engine_mode"),
+                            "model": reply.get("model"),
+                            "via": "voice" if active_q == voice_q else "text",
+                            "cited_ids": reply.get("cited_evidence_ids") or [],
+                            "stripped_ids": reply.get("stripped_evidence_ids") or [],
+                        },
+                    )
+            except Exception:  # noqa: BLE001
+                pass
             if live_voice_out:
                 st.session_state["tg_last_spoken_text"] = build_spoken_summary(reply["answer"], max_chars=210)
                 pending_tts_answer = reply["answer"]
@@ -253,6 +282,14 @@ def render_ask_tab(
             type="primary",
             width="stretch",
             key="tg_dl_agent_prompt",
+            on_click=lambda _t=PROMPT_TARGETS[chosen_target], _i=inc_id, _r=int(prompt_bundle.get("redaction_count") or 0): record_audit_event(
+                event_type="prompt_export",
+                actor=(st.session_state.get("tg_operator_name") or "").strip() or DEFAULT_OPERATOR,
+                incident_id=_i,
+                status_tone="accent",
+                summary=f"Exported a safe fix prompt for {_t} on {_i} ({_r} key(s) hidden).",
+                details={"target": _t, "redactions": _r, "has_evidenced_patch": bool(prompt_bundle.get("has_evidenced_patch"))},
+            ),
         )
         st.caption(
             f"Redactions applied: `{prompt_bundle['redaction_count']}` · "

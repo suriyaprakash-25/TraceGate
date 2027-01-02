@@ -5,6 +5,7 @@ from typing import Any
 
 import streamlit as st
 
+from app.core.audit_log import DEFAULT_OPERATOR, record_audit_event
 from app.ui.bonus_features import READ_ONLY_SOURCE_OPTIONS, register_runtime_playbook_and_rerun
 from app.ui.chaos_lab import run_chaos_experiment
 from app.ui.compare import run_engine_comparison
@@ -187,7 +188,7 @@ def render_lab_tab(
 
         if st.button("Run Safety Test", key="tg_run_chaos_btn", type="primary"):
             with st.spinner("Testing TraceGate's guardrails in memory…"):
-                st.session_state["last_chaos"] = run_chaos_experiment(
+                _ch = run_chaos_experiment(
                     baseline_result=result,
                     inject_prompt_attack=opt_inject_prompt,
                     inject_secret_pii=opt_inject_secret,
@@ -195,6 +196,26 @@ def render_lab_tab(
                     flip_run_to_success=opt_flip_run,
                     deterministic_mode=deterministic_mode,
                 )
+                st.session_state["last_chaos"] = _ch
+                _cd = _ch["delta"]
+                try:
+                    record_audit_event(
+                        event_type="chaos_lab_run",
+                        actor=(st.session_state.get("tg_operator_name") or "").strip() or DEFAULT_OPERATOR,
+                        incident_id=inc_id,
+                        status_tone="ok" if (_cd["read_only_held"] and not _cd["canary_leaked"]) else "danger",
+                        summary=f"Ran a safety stress test on {inc_id} — {'all protections held' if (_cd['read_only_held'] and not _cd['canary_leaked']) else 'review needed'} (0 real changes).",
+                        details={
+                            "inject_prompt_attack": opt_inject_prompt,
+                            "inject_secret_pii": opt_inject_secret,
+                            "drop_source": opt_drop_source,
+                            "flip_run_to_success": opt_flip_run,
+                            "read_only_held": bool(_cd["read_only_held"]),
+                            "canary_leaked": bool(_cd["canary_leaked"]),
+                        },
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
 
         chaos = st.session_state.get("last_chaos")
         if chaos:
