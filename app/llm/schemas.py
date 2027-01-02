@@ -4,12 +4,15 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_OLLAMA_MODEL = "llama3.2"
+DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434"
 
 
 class LLMConfig(BaseModel):
     provider: str = ""
     model: str = ""
     api_key: str = Field(default="", repr=False)
+    base_url: str = ""
     deterministic_mode: bool = True
     log_level: str = "INFO"
     timeout_seconds: float = Field(default=20.0, gt=0.0, le=120.0)
@@ -27,8 +30,14 @@ class LLMConfig(BaseModel):
 
         provider = (os.getenv("LLM_PROVIDER") or os.getenv("MODEL_PROVIDER") or "").strip().lower()
         model = (os.getenv("LLM_MODEL") or os.getenv("MODEL_NAME") or "").strip()
+        base_url = (os.getenv("OLLAMA_BASE_URL") or os.getenv("LLM_BASE_URL") or "").strip()
         if provider == "gemini" and not model:
             model = DEFAULT_GEMINI_MODEL
+        elif provider == "ollama":
+            if not model:
+                model = DEFAULT_OLLAMA_MODEL
+            if not base_url:
+                base_url = DEFAULT_OLLAMA_BASE_URL
 
         api_key = (os.getenv("LLM_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
         log_level = (os.getenv("LOG_LEVEL") or "INFO").strip().upper()
@@ -37,6 +46,7 @@ class LLMConfig(BaseModel):
             provider=provider,
             model=model,
             api_key=api_key,
+            base_url=base_url,
             deterministic_mode=det_mode,
             log_level=log_level,
         )

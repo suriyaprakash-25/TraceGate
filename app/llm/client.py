@@ -7,12 +7,19 @@ from pydantic import ValidationError
 
 from app.llm.factory import LLMClientFactory
 from app.llm.prompts import DIAGNOSIS_PROMPT_VERSION, build_diagnosis_prompt
-from app.llm.schemas import LLMConfig, LLMDiagnosisSynthesis, LLMUsage
+from app.llm.schemas import (
+    DEFAULT_OLLAMA_BASE_URL,
+    DEFAULT_OLLAMA_MODEL,
+    LLMConfig,
+    LLMDiagnosisSynthesis,
+    LLMUsage,
+)
 from app.security.policy import PolicyViolationError, ToolPolicy
 from app.security.redaction import redact_text
 from app.utils.resilience import CircuitBreaker
 
 _TRANSIENT_STATUS_CODES = {429, 500, 502, 503, 504}
+_KEYLESS_PROVIDERS = {"ollama"}
 _GEMINI_ENDPOINT_TEMPLATE = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )
@@ -193,10 +200,136 @@ class GeminiClient:
         raise RuntimeError(last_error)
 
 
+class OllamaClient:
+    """
+    Bounded REST client for local Ollama (`/api/chat`).
+
+    Runs completely locally with no API key required, enforces structured JSON
+    output via Pydantic, uses explicit timeouts and bounded retries, and falls
+    back cleanly via `synthesize_diagnosis_safely()` when Ollama is not running.
+    """
+
+    def __init__(
+        self,
+        config: LLMConfig,
+        *,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self.config = config
+        self._transport = transport
+
+    def _endpoint_url(self) -> str:
+        from urllib.parse import urlparse
+
+        base = (self.config.base_url or DEFAULT_OLLAMA_BASE_URL).strip().rstrip("/")
+        parsed = urlparse(base)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise RuntimeError(
+                f"Invalid OLLAMA_BASE_URL '{redact_text(base)}': must use http:// or https://."
+            )
+        return f"{base}/api/chat"
+
+    def generate_diagnosis_synthesis(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+    ) -> tuple[LLMDiagnosisSynthesis, LLMUsage]:
+        url = self._endpoint_url()
+        model = self.config.model or DEFAULT_OLLAMA_MODEL
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "format": "json",
+            "stream": False,
+            "options": {
+                "temperature": self.config.temperature,
+                "seed": self.config.seed,
+            },
+        }
+
+        max_attempts = 1 + self.config.max_retries
+        start = perf_counter()
+        last_error: str = "Unknown Ollama error"
+
+        with httpx.Client(
+            timeout=self.config.timeout_seconds,
+            transport=self._transport,
+        ) as client:
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    response = client.post(url, json=payload)
+                except httpx.TimeoutException:
+                    last_error = f"Ollama request timed out after {self.config.timeout_seconds}s"
+                    if attempt < max_attempts:
+                        continue
+                    break
+                except httpx.HTTPError as exc:
+                    last_error = f"Ollama network error ({type(exc).__name__}). Is Ollama running?"
+                    if attempt < max_attempts:
+                        continue
+                    break
+
+                if response.status_code in _TRANSIENT_STATUS_CODES:
+                    last_error = f"Ollama returned transient HTTP {response.status_code}"
+                    if attempt < max_attempts:
+                        continue
+                    break
+
+                if response.status_code >= 400:
+                    raise RuntimeError(f"Ollama rejected request (HTTP {response.status_code}).")
+
+                try:
+                    body = response.json()
+                except ValueError as exc:
+                    raise RuntimeError("Ollama returned invalid JSON envelope.") from exc
+
+                message = body.get("message") if isinstance(body, dict) else None
+                raw_text = str((message or {}).get("content") or "").strip()
+                if not raw_text:
+                    raise RuntimeError("Ollama returned empty content.")
+
+                try:
+                    parsed_json = json.loads(_strip_code_fences(raw_text))
+                    synthesis = LLMDiagnosisSynthesis.model_validate(parsed_json)
+                except (ValueError, ValidationError) as exc:
+                    raise RuntimeError(f"Ollama output failed schema validation: {type(exc).__name__}") from exc
+
+                in_tok = body.get("prompt_eval_count")
+                out_tok = body.get("eval_count")
+                total_tok = (
+                    int(in_tok) + int(out_tok)
+                    if isinstance(in_tok, int) and isinstance(out_tok, int)
+                    else None
+                )
+                latency_ms = round((perf_counter() - start) * 1000.0, 2)
+                usage = LLMUsage(
+                    provider="ollama",
+                    model=model,
+                    prompt_version=DIAGNOSIS_PROMPT_VERSION,
+                    deterministic_mode=False,
+                    fallback_used=False,
+                    fallback_reason=None,
+                    input_tokens=in_tok if isinstance(in_tok, int) else None,
+                    output_tokens=out_tok if isinstance(out_tok, int) else None,
+                    total_tokens=total_tok,
+                    latency_ms=latency_ms,
+                    attempts=attempt,
+                    seed=self.config.seed,
+                    live_platform_accessed=False,
+                )
+                return synthesis, usage
+
+        raise RuntimeError(last_error)
+
+
 def build_default_llm_factory() -> LLMClientFactory:
-    """Create an `LLMClientFactory` pre-registered with the Gemini REST adapter."""
+    """Create an `LLMClientFactory` pre-registered with Gemini and local Ollama adapters."""
     factory = LLMClientFactory()
     factory.register("gemini", lambda cfg, transport: GeminiClient(cfg, transport=transport))
+    factory.register("ollama", lambda cfg, transport: OllamaClient(cfg, transport=transport))
     return factory
 
 
@@ -261,7 +394,11 @@ def synthesize_diagnosis_safely(
             [reason],
         )
 
-    if not cfg.api_key and (cfg.provider in llm_factory.supported_providers()):
+    if (
+        not cfg.api_key
+        and cfg.provider in llm_factory.supported_providers()
+        and cfg.provider not in _KEYLESS_PROVIDERS
+    ):
         reason = (
             "LLM_API_KEY is not configured; fell back safely to deterministic diagnosis."
         )
