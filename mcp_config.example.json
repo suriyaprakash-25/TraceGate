@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "tracegate": {
+      "command": "/ABSOLUTE/PATH/TO/TraceGate/.venv/bin/python",
+      "args": [
+        "/ABSOLUTE/PATH/TO/TraceGate/app/mcp_server.py"
+      ],
+      "env": {
+        "SELFHEAL_DETERMINISTIC_MODE": "true"
+      }
+    }
+  }
+}
