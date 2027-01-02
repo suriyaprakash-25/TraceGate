@@ -1,10 +1,11 @@
 """Tab 6: Ask & Prompt — evidence-grounded chatbot + Claude Code / IDE remediation prompt handoff."""
 
+import hashlib
 from typing import Any
 
 import streamlit as st
 
-from app.engines.qa_chat import QUICK_QUESTIONS, answer_incident_question
+from app.engines.qa_chat import QUICK_QUESTIONS, answer_incident_question, transcribe_voice_question
 from app.reporting.agent_prompt import PROMPT_TARGETS, build_remediation_prompt
 from app.ui.components import render_boundary_bar
 
@@ -40,13 +41,17 @@ def render_ask_tab(
         h1.markdown(f"**Ask TraceGate about `{inc_id}`**")
         if h2.button("Clear chat", key="tg_chat_clear_btn", width="stretch"):
             st.session_state["tg_chat_history"] = []
+            st.session_state["tg_last_voice_hash"] = None
             st.rerun()
 
-        # Scoped chat history per incident ID
+        # Scoped multi-turn chat history per incident ID
         if st.session_state.get("tg_chat_inc_id") != inc_id:
             st.session_state["tg_chat_inc_id"] = inc_id
             st.session_state["tg_chat_history"] = []
+            st.session_state["tg_last_voice_hash"] = None
         history: list[dict[str, Any]] = st.session_state.setdefault("tg_chat_history", [])
+        if history:
+            st.caption(f"Multi-turn memory active: `{len([m for m in history if m.get('role') == 'user'])}` turn(s) in `{inc_id}`.")
 
         # Quick one-click question buttons (2 rows of 3)
         queued_q: str | None = None
@@ -60,19 +65,44 @@ def render_ask_tab(
                 ):
                     queued_q = q_text
 
+        voice_q: str | None = None
+        with st.expander("Ask by voice (microphone → Gemini transcription)"):
+            audio_clip = st.audio_input(
+                "Record a question about this incident",
+                key="tg_voice_input",
+                label_visibility="collapsed",
+            )
+            if audio_clip is not None:
+                audio_bytes = audio_clip.getvalue()
+                clip_hash = hashlib.sha256(audio_bytes).hexdigest()
+                if st.session_state.get("tg_last_voice_hash") != clip_hash:
+                    st.session_state["tg_last_voice_hash"] = clip_hash
+                    with st.spinner("Transcribing spoken question…"):
+                        tx = transcribe_voice_question(
+                            audio_bytes,
+                            mime_type=getattr(audio_clip, "type", None) or "audio/wav",
+                        )
+                    if tx["ok"]:
+                        voice_q = tx["transcript"]
+                        st.success(f"Heard: *{voice_q}*")
+                    else:
+                        st.warning(str(tx["error"]))
+
         typed_q = st.chat_input(
-            f"Ask about {inc_id} (e.g. 'What about EV-0005?' or 'Give me a Claude Code prompt')",
+            f"Ask about {inc_id} (multi-turn — try 'What broke?' then 'Why?' or 'EV-0005')",
             key="tg_chat_input",
         )
-        active_q = typed_q or queued_q
+        active_q = typed_q or queued_q or voice_q
         if active_q:
-            history.append({"role": "user", "content": active_q})
+            prior_history = list(history)
+            history.append({"role": "user", "content": active_q, "via": "voice" if active_q == voice_q else "text"})
             reply = answer_incident_question(
                 result,
                 active_q,
                 deterministic_mode=deterministic_mode,
                 approval_status=current_approval_status,
                 package_sha256=sha,
+                chat_history=prior_history,
             )
             history.append({"role": "assistant", **reply})
 
@@ -86,7 +116,8 @@ def render_ask_tab(
             for msg in history:
                 with st.chat_message(msg["role"]):
                     if msg["role"] == "user":
-                        st.markdown(msg["content"])
+                        prefix = "🎤 " if msg.get("via") == "voice" else ""
+                        st.markdown(f"{prefix}{msg['content']}")
                     else:
                         st.markdown(msg["answer"])
                         cites = msg.get("cited_evidence_ids") or []

@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 from streamlit.testing.v1 import AppTest
 
-from app.engines.qa_chat import QUICK_QUESTIONS, answer_incident_question
+from app.engines.qa_chat import QUICK_QUESTIONS, answer_incident_question, transcribe_voice_question
 from app.llm.schemas import LLMConfig
 from app.main import run_investigation
 from app.reporting.agent_prompt import PROMPT_TARGETS, build_remediation_prompt
@@ -173,3 +173,96 @@ def test_ui_ask_and_prompt_tab_end_to_end() -> None:
     # Clear chat button resets cleanly
     [b for b in at.button if b.label == "Clear chat"][0].click().run()
     assert not at.exception and not at.error
+
+
+def test_multiturn_chat_history_resolves_followups_and_forwards_to_gemini() -> None:
+    res = run_investigation(bundle_path=PRACTICE_DIR / "incident_012_schema_contract", deterministic_mode=True)
+
+    # Deterministic multi-turn: summary -> "why?" -> confidence rubric -> "tell me more" -> missing evidence
+    turn1 = answer_incident_question(res, "What broke and why?", deterministic_mode=True)
+    hist = [{"role": "user", "content": "What broke and why?"}, {"role": "assistant", **turn1}]
+    turn2 = answer_incident_question(res, "Why?", deterministic_mode=True, chat_history=hist)
+    assert turn2["intent"] == "confidence"
+
+    hist.extend([{"role": "user", "content": "Why?"}, {"role": "assistant", **turn2}])
+    turn3 = answer_incident_question(res, "Tell me more", deterministic_mode=True, chat_history=hist)
+    assert turn3["intent"] == "missing_evidence"
+
+    # Gemini multi-turn: verifies recent redacted history is forwarded in payload
+    seen_payloads: list[dict] = []
+
+    def capture_handler(request: httpx.Request) -> httpx.Response:
+        seen_payloads.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"text": json.dumps({"answer": "Check EV-0009 diff.", "cited_evidence_ids": ["EV-0009"]})}
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    cfg = LLMConfig(provider="gemini", model="gemini-3.5-flash-lite", api_key="test-key-not-real")
+    g_out = answer_incident_question(
+        res,
+        "What about that file?",
+        deterministic_mode=False,
+        chat_history=[
+            {"role": "user", "content": "Tell me about api_key=sk-SECRET123456789012345678"},
+            {"role": "assistant", "answer": "Target is parcel_events_v3.json."},
+        ],
+        llm_config=cfg,
+        transport=httpx.MockTransport(capture_handler),
+    )
+    assert g_out["cited_evidence_ids"] == ["EV-0009"]
+    sent_text = json.dumps(seen_payloads[0])
+    assert "parcel_events_v3.json" in sent_text
+    assert "sk-SECRET123456789012345678" not in sent_text
+
+
+def test_voice_transcription_handles_limits_missing_key_and_redacts_transcript() -> None:
+    # Missing API key returns honest guidance
+    no_key_cfg = LLMConfig(provider="gemini", model="gemini-3.5-flash-lite", api_key="")
+    res_no_key = transcribe_voice_question(b"RIFFfakewav", llm_config=no_key_cfg)
+    assert res_no_key["ok"] is False
+    assert "LLM_API_KEY" in res_no_key["error"]
+
+    # Empty & oversized audio rejected cleanly
+    assert transcribe_voice_question(b"", llm_config=no_key_cfg)["ok"] is False
+    assert "5 MB" in transcribe_voice_question(b"x" * (5 * 1024 * 1024 + 1), llm_config=no_key_cfg)["error"]
+
+    # Mocked Gemini audio transcription masks spoken secrets
+    def ok_audio(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [{"text": "Why did billing fail with api_key=sk-VOICEKEY123456789012345?"}]
+                        }
+                    }
+                ]
+            },
+        )
+
+    cfg = LLMConfig(provider="gemini", model="gemini-3.5-flash-lite", api_key="test-key-not-real")
+    tx_ok = transcribe_voice_question(b"RIFFfakewav", llm_config=cfg, transport=httpx.MockTransport(ok_audio))
+    assert tx_ok["ok"] is True
+    assert "sk-VOICEKEY123456789012345" not in tx_ok["transcript"]
+    assert "[REDACTED_API_KEY]" in tx_ok["transcript"]
+
+    # HTTP failure falls back honestly
+    tx_err = transcribe_voice_question(
+        b"RIFFfakewav",
+        llm_config=cfg,
+        transport=httpx.MockTransport(lambda req: httpx.Response(503)),
+    )
+    assert tx_err["ok"] is False
+    assert "503" in tx_err["error"]

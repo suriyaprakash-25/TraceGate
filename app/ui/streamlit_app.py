@@ -224,6 +224,7 @@ if run_clicked or paste_run_clicked:
             st.session_state["last_chaos"] = None
             st.session_state["tg_chat_history"] = []
             st.session_state["tg_chat_inc_id"] = None
+            st.session_state["tg_last_voice_hash"] = None
     except ValueError as exc:
         st.session_state["last_error"] = str(exc)
     except Exception as exc:  # noqa: BLE001 - safe UI error boundary
