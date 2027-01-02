@@ -93,6 +93,7 @@ def render_ask_tab(
                 if q_cols[col_idx].button(
                     q_text,
                     key=f"tg_qq_{row_idx + col_idx}",
+                    help=q_text,
                     width="stretch",
                 ):
                     queued_q = q_text
