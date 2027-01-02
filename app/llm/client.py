@@ -1,6 +1,7 @@
 import json
 from time import perf_counter
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 from pydantic import ValidationError
@@ -37,6 +38,84 @@ def _strip_code_fences(text: str) -> str:
             lines = lines[:-1]
         return "\n".join(lines).strip()
     return stripped
+
+
+def _validate_http_base_url(raw_url: str, *, label: str) -> str:
+    base = raw_url.strip().rstrip("/")
+    parsed = urlparse(base)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise RuntimeError(f"Invalid {label} '{redact_text(base)}': must use http:// or https://.")
+    return base
+
+
+def _post_json_with_retries(
+    *,
+    url: str,
+    payload: dict[str, Any],
+    headers: dict[str, str] | None,
+    config: LLMConfig,
+    provider_label: str,
+    auth_hint: str | None = None,
+    network_hint: str = "",
+    transport: httpx.BaseTransport | None = None,
+) -> tuple[dict[str, Any], float, int]:
+    """
+    Shared bounded HTTP POST helper with explicit timeout, transient retries, and JSON validation.
+
+    Returns `(body, latency_ms, attempts)`. Never logs API keys or raw payloads.
+    """
+    max_attempts = 1 + config.max_retries
+    start = perf_counter()
+    last_error = f"Unknown {provider_label} error"
+
+    with httpx.Client(timeout=config.timeout_seconds, transport=transport) as client:
+        for attempt in range(1, max_attempts + 1):
+            try:
+                response = client.post(url, headers=headers, json=payload)
+            except httpx.TimeoutException:
+                last_error = f"{provider_label} request timed out after {config.timeout_seconds}s"
+                if attempt < max_attempts:
+                    continue
+                break
+            except httpx.HTTPError as exc:
+                suffix = f" {network_hint}" if network_hint else ""
+                last_error = f"{provider_label} network error: {type(exc).__name__}.{suffix}".strip()
+                if attempt < max_attempts:
+                    continue
+                break
+
+            if response.status_code in _TRANSIENT_STATUS_CODES:
+                last_error = f"{provider_label} returned transient HTTP {response.status_code}"
+                if attempt < max_attempts:
+                    continue
+                break
+
+            if auth_hint and response.status_code in {401, 403}:
+                raise RuntimeError(
+                    f"{provider_label} authentication failed (HTTP {response.status_code}). {auth_hint}"
+                )
+
+            if response.status_code >= 400:
+                raise RuntimeError(f"{provider_label} rejected request (HTTP {response.status_code}).")
+
+            try:
+                body = response.json()
+            except ValueError as exc:
+                raise RuntimeError(f"{provider_label} returned invalid JSON envelope.") from exc
+
+            return body, round((perf_counter() - start) * 1000.0, 2), attempt
+
+    raise RuntimeError(last_error)
+
+
+def _parse_synthesis(raw_text: str, *, provider_label: str) -> LLMDiagnosisSynthesis:
+    if not raw_text:
+        raise RuntimeError(f"{provider_label} returned empty content.")
+    try:
+        parsed_json = json.loads(_strip_code_fences(raw_text))
+        return LLMDiagnosisSynthesis.model_validate(parsed_json)
+    except (ValueError, ValidationError) as exc:
+        raise RuntimeError(f"{provider_label} output failed schema validation: {type(exc).__name__}") from exc
 
 
 def _validate_synthesis(
@@ -88,19 +167,9 @@ def _validate_synthesis(
 
 
 class GeminiClient:
-    """
-    Bounded REST client for Google Gemini (`generateContent`).
+    """Bounded REST client for Google Gemini (`generateContent`)."""
 
-    Uses explicit timeouts, bounded retries on transient errors, structured JSON
-    validation via Pydantic, and never logs API keys or raw payloads.
-    """
-
-    def __init__(
-        self,
-        config: LLMConfig,
-        *,
-        transport: httpx.BaseTransport | None = None,
-    ) -> None:
+    def __init__(self, config: LLMConfig, *, transport: httpx.BaseTransport | None = None) -> None:
         self.config = config
         self._transport = transport
 
@@ -109,345 +178,169 @@ class GeminiClient:
         system_prompt: str,
         user_prompt: str,
     ) -> tuple[LLMDiagnosisSynthesis, LLMUsage]:
-        url = _GEMINI_ENDPOINT_TEMPLATE.format(model=self.config.model)
-        payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "temperature": self.config.temperature,
-                "responseMimeType": "application/json",
+        body, latency_ms, attempt = _post_json_with_retries(
+            url=_GEMINI_ENDPOINT_TEMPLATE.format(model=self.config.model),
+            headers={"Content-Type": "application/json", "x-goog-api-key": self.config.api_key},
+            payload={
+                "system_instruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+                "generationConfig": {
+                    "temperature": self.config.temperature,
+                    "responseMimeType": "application/json",
+                },
             },
-        }
-        headers = {
-            "Content-Type": "application/json",
-            "x-goog-api-key": self.config.api_key,
-        }
-
-        max_attempts = 1 + self.config.max_retries
-        start = perf_counter()
-        last_error: str = "Unknown provider error"
-
-        with httpx.Client(
-            timeout=self.config.timeout_seconds,
+            config=self.config,
+            provider_label="LLM provider",
+            auth_hint="Check LLM_API_KEY.",
             transport=self._transport,
-        ) as client:
-            for attempt in range(1, max_attempts + 1):
-                try:
-                    response = client.post(url, headers=headers, json=payload)
-                except httpx.TimeoutException:
-                    last_error = f"Provider request timed out after {self.config.timeout_seconds}s"
-                    if attempt < max_attempts:
-                        continue
-                    break
-                except httpx.HTTPError as exc:
-                    last_error = f"Provider network error: {type(exc).__name__}"
-                    if attempt < max_attempts:
-                        continue
-                    break
-
-                if response.status_code in _TRANSIENT_STATUS_CODES:
-                    last_error = f"Provider returned transient HTTP {response.status_code}"
-                    if attempt < max_attempts:
-                        continue
-                    break
-
-                if response.status_code in {401, 403}:
-                    raise RuntimeError(
-                        f"LLM authentication failed (HTTP {response.status_code}). Check LLM_API_KEY."
-                    )
-
-                if response.status_code >= 400:
-                    raise RuntimeError(f"LLM provider rejected request (HTTP {response.status_code}).")
-
-                try:
-                    body = response.json()
-                except ValueError as exc:
-                    raise RuntimeError("LLM provider returned invalid JSON envelope.") from exc
-
-                candidates = body.get("candidates")
-                if not isinstance(candidates, list) or not candidates:
-                    raise RuntimeError("LLM provider returned no candidates.")
-
-                parts = ((candidates[0].get("content") or {}).get("parts")) or []
-                raw_text = "".join(
-                    str(part.get("text", "")) for part in parts if isinstance(part, dict)
-                ).strip()
-                if not raw_text:
-                    raise RuntimeError("LLM provider returned empty content.")
-
-                try:
-                    parsed_json = json.loads(_strip_code_fences(raw_text))
-                    synthesis = LLMDiagnosisSynthesis.model_validate(parsed_json)
-                except (ValueError, ValidationError) as exc:
-                    raise RuntimeError(f"LLM output failed schema validation: {type(exc).__name__}") from exc
-
-                usage_meta = body.get("usageMetadata") or {}
-                latency_ms = round((perf_counter() - start) * 1000.0, 2)
-                usage = LLMUsage(
-                    provider="gemini",
-                    model=self.config.model,
-                    prompt_version=DIAGNOSIS_PROMPT_VERSION,
-                    deterministic_mode=False,
-                    fallback_used=False,
-                    fallback_reason=None,
-                    input_tokens=usage_meta.get("promptTokenCount"),
-                    output_tokens=usage_meta.get("candidatesTokenCount"),
-                    total_tokens=usage_meta.get("totalTokenCount"),
-                    latency_ms=latency_ms,
-                    attempts=attempt,
-                    live_platform_accessed=False,
-                )
-                return synthesis, usage
-
-        raise RuntimeError(last_error)
+        )
+        candidates = body.get("candidates")
+        if not isinstance(candidates, list) or not candidates:
+            raise RuntimeError("LLM provider returned no candidates.")
+        parts = ((candidates[0].get("content") or {}).get("parts")) or []
+        raw_text = "".join(str(part.get("text", "")) for part in parts if isinstance(part, dict)).strip()
+        synthesis = _parse_synthesis(raw_text, provider_label="LLM output")
+        usage_meta = body.get("usageMetadata") or {}
+        usage = LLMUsage(
+            provider="gemini",
+            model=self.config.model,
+            prompt_version=DIAGNOSIS_PROMPT_VERSION,
+            deterministic_mode=False,
+            fallback_used=False,
+            fallback_reason=None,
+            input_tokens=usage_meta.get("promptTokenCount"),
+            output_tokens=usage_meta.get("candidatesTokenCount"),
+            total_tokens=usage_meta.get("totalTokenCount"),
+            latency_ms=latency_ms,
+            attempts=attempt,
+            live_platform_accessed=False,
+        )
+        return synthesis, usage
 
 
 class OllamaClient:
-    """
-    Bounded REST client for local Ollama (`/api/chat`).
+    """Bounded keyless REST client for local Ollama (`/api/chat`)."""
 
-    Runs completely locally with no API key required, enforces structured JSON
-    output via Pydantic, uses explicit timeouts and bounded retries, and falls
-    back cleanly via `synthesize_diagnosis_safely()` when Ollama is not running.
-    """
-
-    def __init__(
-        self,
-        config: LLMConfig,
-        *,
-        transport: httpx.BaseTransport | None = None,
-    ) -> None:
+    def __init__(self, config: LLMConfig, *, transport: httpx.BaseTransport | None = None) -> None:
         self.config = config
         self._transport = transport
-
-    def _endpoint_url(self) -> str:
-        from urllib.parse import urlparse
-
-        base = (self.config.base_url or DEFAULT_OLLAMA_BASE_URL).strip().rstrip("/")
-        parsed = urlparse(base)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise RuntimeError(
-                f"Invalid OLLAMA_BASE_URL '{redact_text(base)}': must use http:// or https://."
-            )
-        return f"{base}/api/chat"
 
     def generate_diagnosis_synthesis(
         self,
         system_prompt: str,
         user_prompt: str,
     ) -> tuple[LLMDiagnosisSynthesis, LLMUsage]:
-        url = self._endpoint_url()
+        base = _validate_http_base_url(
+            self.config.base_url or DEFAULT_OLLAMA_BASE_URL,
+            label="OLLAMA_BASE_URL",
+        )
         model = self.config.model or DEFAULT_OLLAMA_MODEL
-        payload = {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            "format": "json",
-            "stream": False,
-            "options": {
-                "temperature": self.config.temperature,
-                "seed": self.config.seed,
+        body, latency_ms, attempt = _post_json_with_retries(
+            url=f"{base}/api/chat",
+            headers={"Content-Type": "application/json"},
+            payload={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "format": "json",
+                "stream": False,
+                "options": {"temperature": self.config.temperature, "seed": self.config.seed},
             },
-        }
-
-        max_attempts = 1 + self.config.max_retries
-        start = perf_counter()
-        last_error: str = "Unknown Ollama error"
-
-        with httpx.Client(
-            timeout=self.config.timeout_seconds,
+            config=self.config,
+            provider_label="Ollama",
+            network_hint="Is Ollama running?",
             transport=self._transport,
-        ) as client:
-            for attempt in range(1, max_attempts + 1):
-                try:
-                    response = client.post(url, json=payload)
-                except httpx.TimeoutException:
-                    last_error = f"Ollama request timed out after {self.config.timeout_seconds}s"
-                    if attempt < max_attempts:
-                        continue
-                    break
-                except httpx.HTTPError as exc:
-                    last_error = f"Ollama network error ({type(exc).__name__}). Is Ollama running?"
-                    if attempt < max_attempts:
-                        continue
-                    break
-
-                if response.status_code in _TRANSIENT_STATUS_CODES:
-                    last_error = f"Ollama returned transient HTTP {response.status_code}"
-                    if attempt < max_attempts:
-                        continue
-                    break
-
-                if response.status_code >= 400:
-                    raise RuntimeError(f"Ollama rejected request (HTTP {response.status_code}).")
-
-                try:
-                    body = response.json()
-                except ValueError as exc:
-                    raise RuntimeError("Ollama returned invalid JSON envelope.") from exc
-
-                message = body.get("message") if isinstance(body, dict) else None
-                raw_text = str((message or {}).get("content") or "").strip()
-                if not raw_text:
-                    raise RuntimeError("Ollama returned empty content.")
-
-                try:
-                    parsed_json = json.loads(_strip_code_fences(raw_text))
-                    synthesis = LLMDiagnosisSynthesis.model_validate(parsed_json)
-                except (ValueError, ValidationError) as exc:
-                    raise RuntimeError(f"Ollama output failed schema validation: {type(exc).__name__}") from exc
-
-                in_tok = body.get("prompt_eval_count")
-                out_tok = body.get("eval_count")
-                total_tok = (
-                    int(in_tok) + int(out_tok)
-                    if isinstance(in_tok, int) and isinstance(out_tok, int)
-                    else None
-                )
-                latency_ms = round((perf_counter() - start) * 1000.0, 2)
-                usage = LLMUsage(
-                    provider="ollama",
-                    model=model,
-                    prompt_version=DIAGNOSIS_PROMPT_VERSION,
-                    deterministic_mode=False,
-                    fallback_used=False,
-                    fallback_reason=None,
-                    input_tokens=in_tok if isinstance(in_tok, int) else None,
-                    output_tokens=out_tok if isinstance(out_tok, int) else None,
-                    total_tokens=total_tok,
-                    latency_ms=latency_ms,
-                    attempts=attempt,
-                    seed=self.config.seed,
-                    live_platform_accessed=False,
-                )
-                return synthesis, usage
-
-        raise RuntimeError(last_error)
+        )
+        message = body.get("message") if isinstance(body, dict) else None
+        raw_text = str((message or {}).get("content") or "").strip()
+        synthesis = _parse_synthesis(raw_text, provider_label="Ollama")
+        in_tok = body.get("prompt_eval_count")
+        out_tok = body.get("eval_count")
+        total_tok = (
+            int(in_tok) + int(out_tok)
+            if isinstance(in_tok, int) and isinstance(out_tok, int)
+            else None
+        )
+        usage = LLMUsage(
+            provider="ollama",
+            model=model,
+            prompt_version=DIAGNOSIS_PROMPT_VERSION,
+            deterministic_mode=False,
+            fallback_used=False,
+            fallback_reason=None,
+            input_tokens=in_tok if isinstance(in_tok, int) else None,
+            output_tokens=out_tok if isinstance(out_tok, int) else None,
+            total_tokens=total_tok,
+            latency_ms=latency_ms,
+            attempts=attempt,
+            seed=self.config.seed,
+            live_platform_accessed=False,
+        )
+        return synthesis, usage
 
 
 class OpenAIClient:
-    """
-    Bounded REST client for OpenAI-compatible `/chat/completions` APIs.
+    """Bounded REST client for OpenAI-compatible `/chat/completions` APIs."""
 
-    Uses explicit timeouts, bounded retries on transient errors, structured JSON
-    validation via Pydantic, and never logs API keys or raw payloads.
-    """
-
-    def __init__(
-        self,
-        config: LLMConfig,
-        *,
-        transport: httpx.BaseTransport | None = None,
-    ) -> None:
+    def __init__(self, config: LLMConfig, *, transport: httpx.BaseTransport | None = None) -> None:
         self.config = config
         self._transport = transport
-
-    def _endpoint_url(self) -> str:
-        from urllib.parse import urlparse
-
-        base = (self.config.base_url or DEFAULT_OPENAI_BASE_URL).strip().rstrip("/")
-        parsed = urlparse(base)
-        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-            raise RuntimeError(
-                f"Invalid OpenAI base URL '{redact_text(base)}': must use http:// or https://."
-            )
-        return f"{base}/chat/completions"
 
     def generate_diagnosis_synthesis(
         self,
         system_prompt: str,
         user_prompt: str,
     ) -> tuple[LLMDiagnosisSynthesis, LLMUsage]:
-        url = self._endpoint_url()
+        base = _validate_http_base_url(
+            self.config.base_url or DEFAULT_OPENAI_BASE_URL,
+            label="OpenAI base URL",
+        )
         model = self.config.model or DEFAULT_OPENAI_MODEL
-        payload = {
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            "temperature": self.config.temperature,
-            "seed": self.config.seed,
-            "response_format": {"type": "json_object"},
-        }
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.config.api_key}",
-        }
-
-        max_attempts = 1 + self.config.max_retries
-        start = perf_counter()
-        last_error: str = "Unknown OpenAI error"
-
-        with httpx.Client(timeout=self.config.timeout_seconds, transport=self._transport) as client:
-            for attempt in range(1, max_attempts + 1):
-                try:
-                    response = client.post(url, headers=headers, json=payload)
-                except httpx.TimeoutException:
-                    last_error = f"OpenAI request timed out after {self.config.timeout_seconds}s"
-                    if attempt < max_attempts:
-                        continue
-                    break
-                except httpx.HTTPError as exc:
-                    last_error = f"OpenAI network error: {type(exc).__name__}"
-                    if attempt < max_attempts:
-                        continue
-                    break
-
-                if response.status_code in _TRANSIENT_STATUS_CODES:
-                    last_error = f"OpenAI returned transient HTTP {response.status_code}"
-                    if attempt < max_attempts:
-                        continue
-                    break
-
-                if response.status_code in {401, 403}:
-                    raise RuntimeError(
-                        f"OpenAI authentication failed (HTTP {response.status_code}). Check OPENAI_API_KEY / LLM_API_KEY."
-                    )
-
-                if response.status_code >= 400:
-                    raise RuntimeError(f"OpenAI rejected request (HTTP {response.status_code}).")
-
-                try:
-                    body = response.json()
-                except ValueError as exc:
-                    raise RuntimeError("OpenAI returned invalid JSON envelope.") from exc
-
-                choices = body.get("choices")
-                if not isinstance(choices, list) or not choices:
-                    raise RuntimeError("OpenAI returned no choices.")
-                raw_text = str(((choices[0].get("message") or {}).get("content")) or "").strip()
-                if not raw_text:
-                    raise RuntimeError("OpenAI returned empty content.")
-
-                try:
-                    parsed_json = json.loads(_strip_code_fences(raw_text))
-                    synthesis = LLMDiagnosisSynthesis.model_validate(parsed_json)
-                except (ValueError, ValidationError) as exc:
-                    raise RuntimeError(f"OpenAI output failed schema validation: {type(exc).__name__}") from exc
-
-                usage_meta = body.get("usage") or {}
-                latency_ms = round((perf_counter() - start) * 1000.0, 2)
-                usage = LLMUsage(
-                    provider="openai",
-                    model=model,
-                    prompt_version=DIAGNOSIS_PROMPT_VERSION,
-                    deterministic_mode=False,
-                    fallback_used=False,
-                    fallback_reason=None,
-                    input_tokens=usage_meta.get("prompt_tokens"),
-                    output_tokens=usage_meta.get("completion_tokens"),
-                    total_tokens=usage_meta.get("total_tokens"),
-                    latency_ms=latency_ms,
-                    attempts=attempt,
-                    seed=self.config.seed,
-                    live_platform_accessed=False,
-                )
-                return synthesis, usage
-
-        raise RuntimeError(last_error)
+        body, latency_ms, attempt = _post_json_with_retries(
+            url=f"{base}/chat/completions",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {self.config.api_key}",
+            },
+            payload={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "temperature": self.config.temperature,
+                "seed": self.config.seed,
+                "response_format": {"type": "json_object"},
+            },
+            config=self.config,
+            provider_label="OpenAI",
+            auth_hint="Check OPENAI_API_KEY / LLM_API_KEY.",
+            transport=self._transport,
+        )
+        choices = body.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise RuntimeError("OpenAI returned no choices.")
+        raw_text = str(((choices[0].get("message") or {}).get("content")) or "").strip()
+        synthesis = _parse_synthesis(raw_text, provider_label="OpenAI")
+        usage_meta = body.get("usage") or {}
+        usage = LLMUsage(
+            provider="openai",
+            model=model,
+            prompt_version=DIAGNOSIS_PROMPT_VERSION,
+            deterministic_mode=False,
+            fallback_used=False,
+            fallback_reason=None,
+            input_tokens=usage_meta.get("prompt_tokens"),
+            output_tokens=usage_meta.get("completion_tokens"),
+            total_tokens=usage_meta.get("total_tokens"),
+            latency_ms=latency_ms,
+            attempts=attempt,
+            seed=self.config.seed,
+            live_platform_accessed=False,
+        )
+        return synthesis, usage
 
 
 def build_default_llm_factory() -> LLMClientFactory:
@@ -525,9 +418,7 @@ def synthesize_diagnosis_safely(
         and cfg.provider in llm_factory.supported_providers()
         and cfg.provider not in _KEYLESS_PROVIDERS
     ):
-        reason = (
-            "LLM_API_KEY is not configured; fell back safely to deterministic diagnosis."
-        )
+        reason = "LLM_API_KEY is not configured; fell back safely to deterministic diagnosis."
         return (
             None,
             LLMUsage(
