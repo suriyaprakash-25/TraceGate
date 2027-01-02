@@ -10,6 +10,7 @@ from app.engines.qa_chat import (
     QUICK_QUESTIONS,
     answer_incident_question,
     build_spoken_summary,
+    synthesize_offline_kokoro_wav,
     synthesize_speech_wav,
     transcribe_voice_question,
 )
@@ -56,21 +57,24 @@ def render_ask_tab(
             st.rerun()
 
         live_voice_out = st.toggle(
-            "Live Voice Mode — speak replies aloud (Leda)",
+            "Live Voice Mode — speak replies aloud",
             value=False,
             key="tg_live_voice_out",
-            help="Uses Gemini neural TTS voice 'Leda' when live LLM mode is active.",
+            help="Gemini neural TTS uses 'Leda' in live mode. Offline neural TTS uses Kokoro 'af_heart' with zero internet.",
         )
-        voice_engine = "Gemini neural TTS — Leda"
+        default_engine_idx = 1 if deterministic_mode else 0
+        voice_engine = "Offline neural TTS — af_heart" if deterministic_mode else "Gemini neural TTS — Leda"
         if live_voice_out:
             voice_engine = st.radio(
                 "Voice engine",
-                options=["Gemini neural TTS — Leda", "Browser fallback (manual play)"],
-                index=0,
+                options=["Gemini neural TTS — Leda", "Offline neural TTS — af_heart"],
+                index=default_engine_idx,
                 horizontal=True,
                 label_visibility="collapsed",
-                key="tg_voice_engine",
+                key=f"tg_voice_engine_{'off' if deterministic_mode else 'live'}",
             )
+            if deterministic_mode and voice_engine.startswith("Gemini"):
+                st.caption("Offline rules mode keeps network calls at 0 — using **af_heart** offline. Switch off *Offline rules mode* in the sidebar for **Leda**.")
 
         # Scoped multi-turn chat history per incident ID
         if st.session_state.get("tg_chat_inc_id") != inc_id:
@@ -151,7 +155,7 @@ def render_ask_tab(
             )
             history.append({"role": "assistant", **reply})
 
-            # Optional spoken voice output (Gemini neural TTS 'Leda' default)
+            # Optional spoken voice output: Gemini 'Leda' (live) or Kokoro 'af_heart' (offline)
             if live_voice_out:
                 spoken_txt = build_spoken_summary(reply["answer"])
                 st.session_state["tg_last_spoken_text"] = spoken_txt
@@ -162,14 +166,23 @@ def render_ask_tab(
                         st.session_state["tg_last_tts_bytes"] = tts["wav_bytes"]
                         st.session_state["tg_last_tts_note"] = f"Spoken via Gemini TTS — **Leda** (`{tts['model']}`)"
                     else:
-                        st.session_state["tg_last_tts_bytes"] = None
-                        st.session_state["tg_last_tts_note"] = str(tts["error"])
-                elif voice_engine.startswith("Gemini") and deterministic_mode:
-                    st.session_state["tg_last_tts_bytes"] = None
-                    st.session_state["tg_last_tts_note"] = "Offline rules mode — switch to live Gemini mode to speak with **Leda**."
+                        # Clean neural fallback to local Kokoro af_heart before resorting to manual browser play
+                        k_tts = synthesize_offline_kokoro_wav(reply["answer"], voice_name="af_heart")
+                        if k_tts["ok"]:
+                            st.session_state["tg_last_tts_bytes"] = k_tts["wav_bytes"]
+                            st.session_state["tg_last_tts_note"] = f"{tts['error']} Fell back to offline **af_heart** (`kokoro-onnx`)."
+                        else:
+                            st.session_state["tg_last_tts_bytes"] = None
+                            st.session_state["tg_last_tts_note"] = str(tts["error"])
                 else:
-                    st.session_state["tg_last_tts_bytes"] = None
-                    st.session_state["tg_last_tts_note"] = "Browser fallback ready (click Play Reply)."
+                    with st.spinner("Generating offline af_heart voice reply…"):
+                        k_tts = synthesize_offline_kokoro_wav(reply["answer"], voice_name="af_heart")
+                    if k_tts["ok"]:
+                        st.session_state["tg_last_tts_bytes"] = k_tts["wav_bytes"]
+                        st.session_state["tg_last_tts_note"] = "Spoken offline via Kokoro TTS — **af_heart** (`kokoro-onnx`, 0 API calls)"
+                    else:
+                        st.session_state["tg_last_tts_bytes"] = None
+                        st.session_state["tg_last_tts_note"] = str(k_tts["error"])
 
         if live_voice_out and st.session_state.get("tg_last_spoken_text"):
             tts_bytes = st.session_state.get("tg_last_tts_bytes")
