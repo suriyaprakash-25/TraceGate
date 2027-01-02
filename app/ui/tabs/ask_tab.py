@@ -49,6 +49,7 @@ def render_ask_tab(
         if h2.button("Clear chat", key="tg_chat_clear_btn", width="stretch"):
             st.session_state["tg_chat_history"] = []
             st.session_state["tg_last_voice_hash"] = None
+            st.session_state["tg_last_transcript"] = None
             st.session_state["tg_last_tts_bytes"] = None
             st.session_state["tg_last_spoken_text"] = None
             st.session_state["tg_last_tts_note"] = None
@@ -76,6 +77,7 @@ def render_ask_tab(
             st.session_state["tg_chat_inc_id"] = inc_id
             st.session_state["tg_chat_history"] = []
             st.session_state["tg_last_voice_hash"] = None
+            st.session_state["tg_last_transcript"] = None
             st.session_state["tg_last_tts_bytes"] = None
             st.session_state["tg_last_spoken_text"] = None
             st.session_state["tg_last_tts_note"] = None
@@ -96,6 +98,7 @@ def render_ask_tab(
                     queued_q = q_text
 
         voice_q: str | None = None
+        pending_audio: tuple[bytes, str, str] | None = None
         with st.expander("Ask by voice (microphone → Gemini transcription)"):
             audio_clip = st.audio_input(
                 "Record a question about this incident",
@@ -107,16 +110,25 @@ def render_ask_tab(
                 clip_hash = hashlib.sha256(audio_bytes).hexdigest()
                 if st.session_state.get("tg_last_voice_hash") != clip_hash:
                     st.session_state["tg_last_voice_hash"] = clip_hash
-                    with st.spinner("Transcribing spoken question…"):
-                        tx = transcribe_voice_question(
-                            audio_bytes,
-                            mime_type=getattr(audio_clip, "type", None) or "audio/wav",
-                        )
-                    if tx["ok"]:
-                        voice_q = tx["transcript"]
-                        st.success(f"Heard: *{voice_q}*")
-                    else:
-                        st.warning(str(tx["error"]))
+                    pending_audio = (
+                        audio_bytes,
+                        getattr(audio_clip, "type", None) or "audio/wav",
+                        clip_hash,
+                    )
+            if st.session_state.get("tg_last_transcript"):
+                st.caption(f"Last heard: *{st.session_state['tg_last_transcript']}*")
+            st.caption("Tip: If the recorder shows a browser playback notice after stopping, click ↻ to record again — your transcript is already sent.")
+
+        if pending_audio is not None:
+            a_bytes, a_mime, _ = pending_audio
+            with st.spinner("Transcribing spoken question…"):
+                tx = transcribe_voice_question(a_bytes, mime_type=a_mime)
+            if tx["ok"]:
+                voice_q = tx["transcript"]
+                st.session_state["tg_last_transcript"] = voice_q
+                st.success(f"Heard: *{voice_q}*")
+            else:
+                st.warning(str(tx["error"]))
 
         typed_q = st.chat_input(
             f"Ask about {inc_id} (multi-turn — try 'What broke?' then 'Why?' or 'EV-0005')",
@@ -173,14 +185,45 @@ def render_ask_tab(
                     </div>
                     <script>
                       const tgMsg = {safe_js_text};
+                      function tgPickFemaleVoice() {{
+                        const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+                        const preferred = [
+                          /google uk english female/i,
+                          /google us english/i,
+                          /samantha/i,
+                          /karen/i,
+                          /moira/i,
+                          /tessa/i,
+                          /veena/i,
+                          /lekha/i,
+                          /microsoft aria/i,
+                          /microsoft zira/i,
+                          /victoria/i,
+                          /fiona/i,
+                          /female|woman/i,
+                        ];
+                        for (const rx of preferred) {{
+                          const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en') && rx.test(v.name));
+                          if (match) return match;
+                        }}
+                        return voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en')) || voices[0] || null;
+                      }}
                       function tgSpeak() {{
                         if (!('speechSynthesis' in window)) return;
                         window.speechSynthesis.cancel();
                         const u = new SpeechSynthesisUtterance(tgMsg);
-                        u.rate = 1.03;
+                        const chosen = tgPickFemaleVoice();
+                        if (chosen) u.voice = chosen;
+                        u.lang = (chosen && chosen.lang) || 'en-US';
+                        u.rate = 1.02;
+                        u.pitch = 1.04;
                         window.speechSynthesis.speak(u);
                       }}
-                      tgSpeak();
+                      if ('speechSynthesis' in window && window.speechSynthesis.getVoices().length === 0) {{
+                        window.speechSynthesis.onvoiceschanged = () => tgSpeak();
+                      }} else {{
+                        tgSpeak();
+                      }}
                     </script>
                     """,
                     height=42,
