@@ -125,7 +125,7 @@ def synthesize_speech_wav(
     headers = {"Content-Type": "application/json", "x-goog-api-key": cfg.api_key}
 
     try:
-        with httpx.Client(timeout=max(12.0, cfg.timeout_seconds), transport=transport) as client:
+        with httpx.Client(timeout=min(6.0, max(2.0, cfg.timeout_seconds)), transport=transport) as client:
             resp = client.post(url, json=payload, headers=headers)
         if resp.status_code != 200:
             return {

@@ -58,8 +58,18 @@ def render_ask_tab(
             "Live Voice Mode — speak replies aloud",
             value=False,
             key="tg_live_voice_out",
-            help="Uses Gemini neural TTS when LLM_API_KEY is set, with instant offline browser voice fallback.",
+            help="Browser instant voice speaks immediately (0 ms). Optional Gemini neural TTS falls back cleanly on timeout.",
         )
+        voice_engine = "Browser instant voice (0 ms)"
+        if live_voice_out:
+            voice_engine = st.radio(
+                "Voice engine",
+                options=["Browser instant voice (0 ms)", "Gemini neural TTS (6s cap, auto-fallback)"],
+                index=0,
+                horizontal=True,
+                label_visibility="collapsed",
+                key="tg_voice_engine",
+            )
 
         # Scoped multi-turn chat history per incident ID
         if st.session_state.get("tg_chat_inc_id") != inc_id:
@@ -126,12 +136,12 @@ def render_ask_tab(
             )
             history.append({"role": "assistant", **reply})
 
-            # Optional spoken voice output (Gemini neural TTS -> offline browser Web Speech fallback)
+            # Optional spoken voice output (instant browser voice default, or Gemini neural TTS with 6s fallback)
             if live_voice_out:
                 spoken_txt = build_spoken_summary(reply["answer"])
                 st.session_state["tg_last_spoken_text"] = spoken_txt
-                if not deterministic_mode:
-                    with st.spinner("Generating spoken reply…"):
+                if voice_engine.startswith("Gemini") and not deterministic_mode:
+                    with st.spinner("Generating Gemini voice reply…"):
                         tts = synthesize_speech_wav(reply["answer"])
                     if tts["ok"]:
                         st.session_state["tg_last_tts_bytes"] = tts["wav_bytes"]
@@ -139,9 +149,12 @@ def render_ask_tab(
                     else:
                         st.session_state["tg_last_tts_bytes"] = None
                         st.session_state["tg_last_tts_note"] = str(tts["error"])
+                elif voice_engine.startswith("Gemini") and deterministic_mode:
+                    st.session_state["tg_last_tts_bytes"] = None
+                    st.session_state["tg_last_tts_note"] = "Offline rules mode — using instant browser voice."
                 else:
                     st.session_state["tg_last_tts_bytes"] = None
-                    st.session_state["tg_last_tts_note"] = "Offline mode — using browser voice synthesis."
+                    st.session_state["tg_last_tts_note"] = "Instant browser voice (0 ms)."
 
         if live_voice_out and st.session_state.get("tg_last_spoken_text"):
             tts_bytes = st.session_state.get("tg_last_tts_bytes")
