@@ -49,6 +49,7 @@ from app.ui.tabs import (
     render_ask_tab,
     render_cause_tab,
     render_clues_tab,
+    render_ecosystem_tab,
     render_lab_tab,
     render_overview_tab,
 )
@@ -225,6 +226,7 @@ if run_clicked or paste_run_clicked:
             st.session_state["tg_chat_history"] = []
             st.session_state["tg_chat_inc_id"] = None
             st.session_state["tg_last_voice_hash"] = None
+            st.session_state["tg_last_reverify"] = None
     except ValueError as exc:
         st.session_state["last_error"] = str(exc)
     except Exception as exc:  # noqa: BLE001 - safe UI error boundary
@@ -371,10 +373,10 @@ st.markdown(
 )
 
 # ---------------------------------------------------------------------------
-# Layer 3 — 6 Human-Friendly Tabs (delegated to modular app/ui/tabs/)
+# Layer 3 — 7 Human-Friendly Tabs (delegated to modular app/ui/tabs/)
 # ---------------------------------------------------------------------------
-t_overview, t_clues, t_cause, t_approve, t_ask, t_lab = st.tabs(
-    ["Overview", "Clues & Timeline", "Cause & Fix", "Approve", "Ask & Prompt", "Lab"]
+t_overview, t_clues, t_cause, t_approve, t_ask, t_eco, t_lab = st.tabs(
+    ["Overview", "Clues & Timeline", "Cause & Fix", "Approve", "Ask & Prompt", "Ecosystem", "Lab"]
 )
 
 with t_overview:
@@ -414,6 +416,15 @@ with t_approve:
 
 with t_ask:
     render_ask_tab(
+        result=result,
+        inc_id=inc_id,
+        deterministic_mode=deterministic_mode,
+        current_approval_status=current_approval_status,
+        recorded_dec=recorded_dec,
+    )
+
+with t_eco:
+    render_ecosystem_tab(
         result=result,
         inc_id=inc_id,
         deterministic_mode=deterministic_mode,
