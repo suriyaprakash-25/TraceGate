@@ -1,11 +1,18 @@
 """Tab 6: Ask & Prompt — evidence-grounded chatbot + Claude Code / IDE remediation prompt handoff."""
 
 import hashlib
+import json
 from typing import Any
 
 import streamlit as st
 
-from app.engines.qa_chat import QUICK_QUESTIONS, answer_incident_question, transcribe_voice_question
+from app.engines.qa_chat import (
+    QUICK_QUESTIONS,
+    answer_incident_question,
+    build_spoken_summary,
+    synthesize_speech_wav,
+    transcribe_voice_question,
+)
 from app.reporting.agent_prompt import PROMPT_TARGETS, build_remediation_prompt
 from app.ui.components import render_boundary_bar
 
@@ -42,13 +49,26 @@ def render_ask_tab(
         if h2.button("Clear chat", key="tg_chat_clear_btn", width="stretch"):
             st.session_state["tg_chat_history"] = []
             st.session_state["tg_last_voice_hash"] = None
+            st.session_state["tg_last_tts_bytes"] = None
+            st.session_state["tg_last_spoken_text"] = None
+            st.session_state["tg_last_tts_note"] = None
             st.rerun()
+
+        live_voice_out = st.toggle(
+            "Live Voice Mode — speak replies aloud",
+            value=False,
+            key="tg_live_voice_out",
+            help="Uses Gemini neural TTS when LLM_API_KEY is set, with instant offline browser voice fallback.",
+        )
 
         # Scoped multi-turn chat history per incident ID
         if st.session_state.get("tg_chat_inc_id") != inc_id:
             st.session_state["tg_chat_inc_id"] = inc_id
             st.session_state["tg_chat_history"] = []
             st.session_state["tg_last_voice_hash"] = None
+            st.session_state["tg_last_tts_bytes"] = None
+            st.session_state["tg_last_spoken_text"] = None
+            st.session_state["tg_last_tts_note"] = None
         history: list[dict[str, Any]] = st.session_state.setdefault("tg_chat_history", [])
         if history:
             st.caption(f"Multi-turn memory active: `{len([m for m in history if m.get('role') == 'user'])}` turn(s) in `{inc_id}`.")
@@ -105,6 +125,55 @@ def render_ask_tab(
                 chat_history=prior_history,
             )
             history.append({"role": "assistant", **reply})
+
+            # Optional spoken voice output (Gemini neural TTS -> offline browser Web Speech fallback)
+            if live_voice_out:
+                spoken_txt = build_spoken_summary(reply["answer"])
+                st.session_state["tg_last_spoken_text"] = spoken_txt
+                if not deterministic_mode:
+                    with st.spinner("Generating spoken reply…"):
+                        tts = synthesize_speech_wav(reply["answer"])
+                    if tts["ok"]:
+                        st.session_state["tg_last_tts_bytes"] = tts["wav_bytes"]
+                        st.session_state["tg_last_tts_note"] = f"Spoken via Gemini TTS (`{tts['model']}`)"
+                    else:
+                        st.session_state["tg_last_tts_bytes"] = None
+                        st.session_state["tg_last_tts_note"] = str(tts["error"])
+                else:
+                    st.session_state["tg_last_tts_bytes"] = None
+                    st.session_state["tg_last_tts_note"] = "Offline mode — using browser voice synthesis."
+
+        if live_voice_out and st.session_state.get("tg_last_spoken_text"):
+            tts_bytes = st.session_state.get("tg_last_tts_bytes")
+            tts_note = st.session_state.get("tg_last_tts_note") or ""
+            if tts_bytes:
+                st.audio(tts_bytes, format="audio/wav", autoplay=True)
+                st.caption(tts_note)
+            else:
+                safe_js_text = json.dumps(str(st.session_state["tg_last_spoken_text"]))
+                st.iframe(
+                    f"""
+                    <div style="display:flex;align-items:center;gap:8px;font-family:system-ui,sans-serif;font-size:12px;">
+                      <button onclick="tgSpeak()" style="background:#35213F;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">🔊 Play Reply</button>
+                      <button onclick="window.speechSynthesis && window.speechSynthesis.cancel()" style="background:#E9EEF2;color:#25172D;border:1px solid #C9D2DC;border-radius:8px;padding:6px 10px;cursor:pointer;">Stop</button>
+                      <span style="color:#584462;">Browser live voice ready</span>
+                    </div>
+                    <script>
+                      const tgMsg = {safe_js_text};
+                      function tgSpeak() {{
+                        if (!('speechSynthesis' in window)) return;
+                        window.speechSynthesis.cancel();
+                        const u = new SpeechSynthesisUtterance(tgMsg);
+                        u.rate = 1.03;
+                        window.speechSynthesis.speak(u);
+                      }}
+                      tgSpeak();
+                    </script>
+                    """,
+                    height=42,
+                )
+                if tts_note:
+                    st.caption(tts_note)
 
         chat_box = st.container(height=420, border=True)
         with chat_box:

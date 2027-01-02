@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
+import os
 import re
+import wave
 from typing import Any
 
 import httpx
@@ -36,8 +39,119 @@ QUICK_QUESTIONS: list[str] = [
 ]
 
 _GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+_DEFAULT_TTS_MODEL = "gemini-2.5-flash-preview-tts"
 _MAX_AUDIO_BYTES = 5 * 1024 * 1024  # 5 MB safety cap
 _MAX_HISTORY_TURNS = 6
+_MAX_SPOKEN_CHARS = 550
+
+
+def build_spoken_summary(answer_markdown: str, *, max_chars: int = _MAX_SPOKEN_CHARS) -> str:
+    """
+    Convert a markdown chat answer into clean, natural, secret-free spoken prose.
+
+    Strips fenced code/diffs, inline backticks, markdown symbols, and URLs so TTS
+    never reads syntax tokens aloud.
+    """
+    safe = redact_text(str(answer_markdown or ""))
+    # Replace fenced code/diff blocks with a concise spoken cue
+    safe = re.sub(r"```[\s\S]*?```", " A detailed code block or prompt is shown on screen. ", safe)
+    # Strip markdown links keeping anchor text
+    safe = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", safe)
+    # Strip raw URLs
+    safe = re.sub(r"https?://\S+", "", safe)
+    # Strip markdown formatting markers and list prefixes
+    safe = re.sub(r"[`*_>#~]+", " ", safe)
+    safe = re.sub(r"^\s*[-•]\s+", "", safe, flags=re.MULTILINE)
+    # Normalize whitespace and mild pronunciation tweaks
+    safe = re.sub(r"\s+", " ", safe).strip()
+    safe = safe.replace("SHA-256", "S H A 256").replace("EV-", "evidence ")
+    if len(safe) > max_chars:
+        cut = safe[:max_chars].rsplit(" ", 1)[0].rstrip(",;:")
+        safe = f"{cut}. Full details are shown on screen."
+    return safe
+
+
+def _pcm16_to_wav(pcm_bytes: bytes, *, sample_rate: int = 24000, channels: int = 1) -> bytes:
+    """Wrap raw 16-bit little-endian PCM bytes in a standard RIFF WAV container."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(channels)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(pcm_bytes)
+    return buf.getvalue()
+
+
+def synthesize_speech_wav(
+    text: str,
+    *,
+    llm_config: LLMConfig | None = None,
+    tts_model: str | None = None,
+    voice_name: str = "Kore",
+    transport: httpx.BaseTransport | None = None,
+) -> dict[str, Any]:
+    """
+    Synthesize natural spoken WAV audio via Gemini TTS REST API (no extra deps).
+
+    Always converts input through `build_spoken_summary()` so secrets and raw code
+    blocks are never sent to TTS. Returns `ok=False` honestly when offline or unkeyed
+    so the UI can fall back to the browser's built-in `speechSynthesis`.
+    """
+    spoken = build_spoken_summary(text)
+    if not spoken:
+        return {"ok": False, "wav_bytes": b"", "spoken_text": "", "error": "Nothing to speak.", "model": None}
+
+    cfg = llm_config or LLMConfig.from_env()
+    if not cfg.api_key:
+        return {
+            "ok": False,
+            "wav_bytes": b"",
+            "spoken_text": spoken,
+            "error": "No LLM_API_KEY configured — using browser offline voice instead.",
+            "model": None,
+        }
+
+    model = (tts_model or os.getenv("LLM_TTS_MODEL") or _DEFAULT_TTS_MODEL).strip()
+    url = _GEMINI_URL.format(model=model)
+    payload = {
+        "contents": [{"parts": [{"text": f"Speak clearly, calmly, and concisely as an engineering advisor: {spoken}"}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}},
+            },
+        },
+    }
+    headers = {"Content-Type": "application/json", "x-goog-api-key": cfg.api_key}
+
+    try:
+        with httpx.Client(timeout=max(12.0, cfg.timeout_seconds), transport=transport) as client:
+            resp = client.post(url, json=payload, headers=headers)
+        if resp.status_code != 200:
+            return {
+                "ok": False,
+                "wav_bytes": b"",
+                "spoken_text": spoken,
+                "error": f"Gemini TTS unavailable (HTTP {resp.status_code}) — using browser voice.",
+                "model": model,
+            }
+        data = resp.json()
+        parts = data["candidates"][0]["content"]["parts"]
+        inline = next((p.get("inlineData") or p.get("inline_data") for p in parts if isinstance(p, dict) and (p.get("inlineData") or p.get("inline_data"))), None)
+        if not inline or not inline.get("data"):
+            return {"ok": False, "wav_bytes": b"", "spoken_text": spoken, "error": "No audio returned by TTS.", "model": model}
+        raw_audio = base64.b64decode(inline["data"])
+        mime = str(inline.get("mimeType") or inline.get("mime_type") or "audio/pcm").lower()
+        wav_bytes = raw_audio if mime.startswith("audio/wav") or raw_audio[:4] == b"RIFF" else _pcm16_to_wav(raw_audio)
+        return {"ok": True, "wav_bytes": wav_bytes, "spoken_text": spoken, "error": None, "model": model}
+    except Exception as exc:  # noqa: BLE001 - safe fallback boundary
+        return {
+            "ok": False,
+            "wav_bytes": b"",
+            "spoken_text": spoken,
+            "error": f"TTS error ({type(exc).__name__}) — using browser voice.",
+            "model": model,
+        }
 
 
 def _format_recent_history(chat_history: list[dict[str, Any]] | None) -> list[dict[str, str]]:

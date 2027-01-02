@@ -8,7 +8,13 @@ from pathlib import Path
 import httpx
 from streamlit.testing.v1 import AppTest
 
-from app.engines.qa_chat import QUICK_QUESTIONS, answer_incident_question, transcribe_voice_question
+from app.engines.qa_chat import (
+    QUICK_QUESTIONS,
+    answer_incident_question,
+    build_spoken_summary,
+    synthesize_speech_wav,
+    transcribe_voice_question,
+)
 from app.llm.schemas import LLMConfig
 from app.main import run_investigation
 from app.reporting.agent_prompt import PROMPT_TARGETS, build_remediation_prompt
@@ -266,3 +272,61 @@ def test_voice_transcription_handles_limits_missing_key_and_redacts_transcript()
     )
     assert tx_err["ok"] is False
     assert "503" in tx_err["error"]
+
+
+def test_spoken_summary_and_gemini_tts_wav_output() -> None:
+    import base64
+
+    md = (
+        "**`INC-013`** failed on `weight_normalizer.py`. "
+        "See `EV-0005` and SHA-256 receipt with api_key=sk-TTSSECRET123456789012.\n"
+        "```diff\n- bad\n+ good\n```"
+    )
+    spoken = build_spoken_summary(md)
+    assert "```" not in spoken
+    assert "`" not in spoken
+    assert "sk-TTSSECRET123456789012" not in spoken
+    assert "evidence 0005" in spoken
+    assert "S H A 256" in spoken
+    assert "shown on screen" in spoken
+
+    # Unkeyed config returns honest fallback text
+    no_key = LLMConfig(provider="gemini", model="gemini-3.5-flash-lite", api_key="")
+    res_nokey = synthesize_speech_wav(md, llm_config=no_key)
+    assert res_nokey["ok"] is False
+    assert res_nokey["spoken_text"]
+
+    # Mocked Gemini TTS wraps raw PCM16 into valid RIFF WAVE bytes
+    fake_pcm = b"\x00\x00\x10\x00" * 100
+    b64_pcm = base64.b64encode(fake_pcm).decode("ascii")
+
+    def ok_tts(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {"inlineData": {"mimeType": "audio/L16;rate=24000", "data": b64_pcm}}
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    keyed = LLMConfig(provider="gemini", model="gemini-3.5-flash-lite", api_key="test-key-not-real")
+    tts_ok = synthesize_speech_wav(md, llm_config=keyed, transport=httpx.MockTransport(ok_tts))
+    assert tts_ok["ok"] is True
+    assert tts_ok["wav_bytes"][:4] == b"RIFF"
+    assert tts_ok["wav_bytes"][8:12] == b"WAVE"
+
+    # HTTP 503 fails gracefully
+    tts_err = synthesize_speech_wav(
+        md,
+        llm_config=keyed,
+        transport=httpx.MockTransport(lambda req: httpx.Response(503)),
+    )
+    assert tts_err["ok"] is False
+    assert "503" in tts_err["error"]
