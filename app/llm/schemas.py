@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_OLLAMA_MODEL = "llama3.2"
 DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
+DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 
 
 class LLMConfig(BaseModel):
@@ -38,8 +40,18 @@ class LLMConfig(BaseModel):
                 model = DEFAULT_OLLAMA_MODEL
             if not base_url:
                 base_url = DEFAULT_OLLAMA_BASE_URL
+        elif provider == "openai":
+            if not model:
+                model = DEFAULT_OPENAI_MODEL
+            if not base_url:
+                base_url = DEFAULT_OPENAI_BASE_URL
 
-        api_key = (os.getenv("LLM_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
+        api_key = (
+            os.getenv("LLM_API_KEY")
+            or os.getenv("OPENAI_API_KEY")
+            or os.getenv("GEMINI_API_KEY")
+            or ""
+        ).strip()
         log_level = (os.getenv("LOG_LEVEL") or "INFO").strip().upper()
 
         return cls(

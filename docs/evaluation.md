@@ -4,7 +4,7 @@
 **Mode / Provider / Model / Prompt:** `deterministic` (`none` / `none (deterministic rules)` / `none`)  
 **Environment:** macOS (arm64), Python 3.11.18, LangGraph 1.3.5  
 **Data notice:** **All 14 scenarios are synthetic practice data** (covering all 9 failure classes + unseen `generic_fallback` class `INC-014`), not live FedEx or production telemetry.  
-**Reproduce:** `.venv/bin/python -m data.evaluation.run_evaluation` · `.venv/bin/python scripts/run_guardrail_benchmark.py` · `.venv/bin/python -m pytest tests/ -q` (**153 / 153 passing, 0 warnings**)
+**Reproduce:** `.venv/bin/python -m data.evaluation.run_evaluation` · `.venv/bin/python scripts/run_guardrail_benchmark.py` · `.venv/bin/python -m pytest tests/ -q` (**182 / 182 passing, 0 warnings**)
 
 ## Evaluation Matrix (Observed Outcomes)
 

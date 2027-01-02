@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 load_dotenv(dotenv_path=PROJECT_ROOT / ".env", override=False)
 
 from app.core.audit_log import DEFAULT_OPERATOR, record_audit_event
+from app.engines.patch_dryrun import generate_unseen_blind_incident
 from app.main import run_investigation
 from app.ui import components as _tg_components
 
@@ -99,6 +100,7 @@ def _log_safe(**kwargs: object) -> None:
 # ---------------------------------------------------------------------------
 run_clicked = False
 paste_run_clicked = False
+blind_test_clicked = False
 selected_label = None
 uploaded_file = None
 pasted_alert_text = ""
@@ -181,6 +183,12 @@ with st.sidebar:
 
         st.markdown("<div style='height:0.45rem'></div>", unsafe_allow_html=True)
         run_clicked = st.button("Analyze incident", type="primary", width="stretch")
+        blind_test_clicked = st.button(
+            "Judge Blind Test (unseen case)",
+            width="stretch",
+            key="tg_blind_test_btn",
+            help="Generates a brand-new unseen incident live in memory (with a fake key canary) to prove zero hardcoding.",
+        )
 
         with st.expander("Paste raw alert / log"):
             pasted_alert_text = st.text_area(
@@ -236,11 +244,19 @@ st.markdown(
 # ---------------------------------------------------------------------------
 # Run Investigation Handler
 # ---------------------------------------------------------------------------
-if run_clicked or paste_run_clicked:
+if run_clicked or paste_run_clicked or blind_test_clicked:
     st.session_state["active_view"] = "console"
     try:
         with st.spinner("Reading clues and preparing your report…"):
-            if paste_run_clicked:
+            if blind_test_clicked:
+                blind = generate_unseen_blind_incident()
+                result = run_raw_alert_investigation(
+                    blind["alert_text"],
+                    component_hint=blind["component"],
+                    deterministic_mode=deterministic_mode,
+                )
+                source_label = f"Blind test · {blind['failure_domain'].replace('_', ' ')}"
+            elif paste_run_clicked:
                 result = run_raw_alert_investigation(
                     pasted_alert_text,
                     component_hint=pasted_comp_hint,

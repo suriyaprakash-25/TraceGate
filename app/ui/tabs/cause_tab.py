@@ -4,6 +4,7 @@ from typing import Any
 
 import streamlit as st
 
+from app.engines.patch_dryrun import build_fix_tradeoff_matrix, run_patch_dry_run
 from app.ui.bonus_features import simulate_confidence_what_if
 from app.ui.wave2_features import collect_cited_evidence_ids, get_citation_provenance
 from app.ui.components import (
@@ -180,6 +181,35 @@ def render_cause_tab(
             )
             if rec.get("proposed_patch"):
                 st.code(rec["proposed_patch"], language="diff")
+                if st.button("Preview Patch Checks (Dry-Run · 0 changes)", key="tg_patch_dryrun_btn"):
+                    st.session_state["tg_last_dryrun"] = {
+                        "target": rec.get("target_file"),
+                        "report": run_patch_dry_run(rec),
+                    }
+                dr_state = st.session_state.get("tg_last_dryrun")
+                if dr_state and dr_state.get("target") == rec.get("target_file"):
+                    rep = dr_state["report"]
+                    if rep["overall_status"] == "pass":
+                        st.success(f"Dry-run PASSED — {rep['added_lines']} added / {rep['removed_lines']} removed · applied: false · 0 files edited.")
+                    elif rep["overall_status"] == "warn":
+                        st.warning("Dry-run PASSED with review notes — verify partial snippet before manual edit.")
+                    else:
+                        st.error("Dry-run FLAGGED an issue — review checks below before approving.")
+                    st.dataframe(
+                        [
+                            {
+                                "Check": c["check"],
+                                "Result": "✓ Pass" if c["status"] == "pass" else "⚠ Note" if c["status"] == "warn" else "✕ Flag",
+                                "Detail": c["detail"],
+                            }
+                            for c in rep["checks"]
+                        ],
+                        width="stretch",
+                        hide_index=True,
+                    )
+            with st.expander("Compare options: Do nothing vs. Rollback vs. Minimal patch"):
+                st.dataframe(build_fix_tradeoff_matrix(result, rec), width="stretch", hide_index=True)
+                st.caption("Never fabricates dollar/SLA figures — items without cited impact evidence are explicitly marked *Unverified — estimate only*.")
         secondary = featured[1:] + others
         for rec in secondary:
             st.markdown(

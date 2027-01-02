@@ -63,7 +63,19 @@ def render_activity_log_page(*, on_go_investigate: Any = None) -> None:
     with h_right:
         st.markdown("<div style='height:0.35rem'></div>", unsafe_allow_html=True)
         if st.button("Check if untouched", type="primary", width="stretch", key="tg_verify_chain_btn"):
-            st.session_state["tg_chain_check_result"] = verify_audit_chain(all_events)
+            sim_tamper = bool(st.session_state.get("tg_log_sim_tamper"))
+            check_rows = [dict(r) for r in all_events]
+            if sim_tamper and check_rows:
+                check_rows[0] = dict(check_rows[0])
+                check_rows[0]["summary"] = str(check_rows[0].get("summary") or "") + "!"
+            st.session_state["tg_chain_check_result"] = verify_audit_chain(check_rows)
+        if all_events:
+            st.checkbox(
+                "Simulate 1-char edit (in memory)",
+                value=False,
+                key="tg_log_sim_tamper",
+                help="Tests tamper detection without modifying the saved file on disk.",
+            )
 
     chain_res = st.session_state.get("tg_chain_check_result")
     if chain_res:

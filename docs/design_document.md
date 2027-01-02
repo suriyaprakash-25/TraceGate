@@ -59,7 +59,7 @@ Conditional edges (`app/graph/routing.py`):
 
 ## 6. Evaluation Summary and Known Limits
 
-Tested across **14 synthetic practice & unseen bundles** (covering all 9 hackathon failure classes + novel unseen `generic_fallback` class `INC-014`), **4 adversarial Chaos Lab mutations** (`scripts/run_guardrail_benchmark.py` → `submission_outputs/benchmark_report.md`), and **153 automated pytest checks (0 warnings, all passing)**. See `docs/architecture.md` for the full 12-step HLD, caching, pagination, circuit breaker, and production target architecture.
+Tested across **14 synthetic practice & unseen bundles** (covering all 9 hackathon failure classes + novel unseen `generic_fallback` class `INC-014`), **4 adversarial Chaos Lab mutations** (`scripts/run_guardrail_benchmark.py` → `submission_outputs/benchmark_report.md`), **live Judge Blind-Test generation**, **static in-memory patch dry-run validation**, **pluggable Ollama / OpenAI / Gemini / offline rules**, **read-only MCP server (6 tools)**, **privacy-first local voice (`faster-whisper` + `Kokoro af_heart`)**, **tamper-evident `SHA-256` Activity History page**, and **182 automated pytest checks (0 warnings, all passing)**. See `docs/architecture.md` for the full 12-step HLD, caching, pagination, circuit breaker, and production target architecture.
 
 | Guardrail Metric | TraceGate | Raw Unguarded Telemetry |
 |---|---:|---:|

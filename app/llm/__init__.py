@@ -1,6 +1,7 @@
 from app.llm.client import (
     GeminiClient,
     OllamaClient,
+    OpenAIClient,
     build_default_llm_factory,
     synthesize_diagnosis_safely,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "LLMDiagnosisSynthesis",
     "LLMUsage",
     "OllamaClient",
+    "OpenAIClient",
     "build_default_llm_factory",
     "build_diagnosis_prompt",
     "synthesize_diagnosis_safely",

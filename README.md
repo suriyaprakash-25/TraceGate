@@ -179,7 +179,16 @@ python -m pytest tests/ -v
 python -m compileall -q app tests data/evaluation scripts run.py
 ```
 
-Latest verified suite: **153 passed** (`0` failed, `0` warnings).
+Latest verified suite: **182 passed** (`0` failed, `0` warnings).
+
+## Grand Finale Ecosystem Upgrades
+- **7 Console Tabs + `Activity History` Page** (sidebar switcher): `Overview`, `Clues & Timeline`, `Cause & Fix`, `Approve`, `Ask & Prompt`, `Ecosystem`, `Lab`, plus a plain-English, tamper-evident **`Activity History`** ledger (`SHA-256` hash chain, live **Check if untouched** verifier + **in-memory tamper demo**, CSV/JSON/Usage Summary `.md` exports).
+- **Judge Blind-Test Mode:** 1-click sidebar generator creates a brand-new unseen incident live in memory (with synthetic secret canary) to prove zero hardcoding and live redaction.
+- **Static Patch Dry-Run & Trade-Off Matrix (`Cause & Fix`):** In-memory validation of proposed diffs (Python AST, JSON parse, SQL safety, diff secret scan, rollback check; `applied: false`) + `Do nothing vs. Rollback vs. Minimal patch` table.
+- **Pluggable Local & Cloud AI (`app/llm/`):** **Offline deterministic rules**, **local Ollama** (`llama3.2`, keyless `/api/chat`), **OpenAI** (`gpt-4o-mini`), and **Google Gemini** (`gemini-3.5-flash-lite`) — all bounded, schema-validated, and citation-verified.
+- **Privacy-First Local Voice (`Ask & Prompt`):** Turn-based offline **`faster-whisper` (`tiny.en`, `0.25 s`)** STT + **`Kokoro-82M` (`af_heart`, `~4.9 s`)** TTS (optional local deps; zero audio sent to the cloud on laptop, clean fallback on Streamlit Cloud).
+- **Read-Only MCP Server (`app/mcp_server.py`):** Pure stdlib stdio JSON-RPC 2.0 server exposing **6 read-only tools** for Antigravity, Claude Code, Cursor, and other IDE agents (plus coding-agent handoff prompt export).
+- **Closed-Loop `Re-Verify Fix` & `PR/CI Gate` (`Ecosystem`):** Before vs. After verification diff, GitHub PR review comment / Check-Run JSON / Slack webhook payload exports, and SSRF-guarded live connectors.
 
 ## Guardrail Benchmark Summary (14 Bundles + 4 Adversarial Mutations)
 

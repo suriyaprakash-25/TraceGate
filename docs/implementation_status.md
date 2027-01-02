@@ -51,13 +51,14 @@
 | Phase 15 | Demo and presentation | Completed (Level 2 PPTX synced, Keynote-verified) |
 | Level 2 | Code/past-incident diagnosis, Proposed Change Preview, hidden-incident CLI, 9+1 suite | Completed (**136/136** tests, `14/14` bundles) |
 | Architecture Polish | DI container, live `EventBus`, modular `app/ui/tabs/` & static landing assets, `app/api/` & `deploy/prod/` blueprint | Completed (**140/140** tests, **`93.4/100`** engineering score) |
-| Final-Stage Bonus & Phase A–B (`#1–#8`) | What-If simulator, Add Playbook, Dual-Lens toggle, Raw Alert Paste, `SHA-256` receipt, Replay, Alert Storm, Citation Provenance, Postmortem `.md`, Live Gauntlet, Fleet & ROI | Completed (**153/153** tests, **0 warnings**, **`8` Lab views**) |
+| Final-Stage Bonus & Phase A–B (`#1–#8`) | What-If simulator, Add Playbook, Dual-Lens toggle, Raw Alert Paste, `SHA-256` receipt, Replay, Alert Storm, Citation Provenance, Postmortem `.md`, Live Gauntlet, Fleet & ROI | Completed (**182/182** tests, **0 warnings**, **`8` Lab views**) |
+| Grand Finale Ecosystem | **7 tabs + `Activity History` page** (`SHA-256` chain + tamper demo), **Judge Blind-Test Mode**, **Static Patch Dry-Run & Trade-Off Matrix**, **Ollama + OpenAI + Gemini** pluggable LLMs, **local `Whisper` + `Kokoro af_heart` voice**, **6-tool Read-Only MCP Server**, **Closed-Loop `Re-Verify Fix`**, **PR/CI Gate & Live Connectors** | Completed (**182/182** tests, **0 warnings**) |
 
 ## Final Definition of Done Check (Level 1 + Level 2)
 
 - [x] Clean setup instructions work (`README.md`, `requirements.txt`, `pyproject.toml`, `Dockerfile`, `.devcontainer/`).
 - [x] One-command app launch works (`streamlit run app/ui/streamlit_app.py`) + hidden-incident CLI (`python run.py --bundle <path> --trace`).
-- [x] Existing and new tests pass (**153/153 passed, 0 warnings**).
+- [x] Existing and new tests pass (**182/182 passed, 0 warnings**).
 - [x] All 9 PDF failure classes + novel unseen class (`INC-014` → `generic_fallback`) evaluated (**14 synthetic bundles** + **4 adversarial mutations**).
 - [x] Evidence collection is read-only and traceable across **8 source readers** (`EV-0001`, …).
 - [x] Secret redaction tested with **0% leakage** across all 14 scenarios & canary benchmark.

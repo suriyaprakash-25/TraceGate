@@ -10,6 +10,8 @@ from app.llm.prompts import DIAGNOSIS_PROMPT_VERSION, build_diagnosis_prompt
 from app.llm.schemas import (
     DEFAULT_OLLAMA_BASE_URL,
     DEFAULT_OLLAMA_MODEL,
+    DEFAULT_OPENAI_BASE_URL,
+    DEFAULT_OPENAI_MODEL,
     LLMConfig,
     LLMDiagnosisSynthesis,
     LLMUsage,
@@ -325,11 +327,135 @@ class OllamaClient:
         raise RuntimeError(last_error)
 
 
+class OpenAIClient:
+    """
+    Bounded REST client for OpenAI-compatible `/chat/completions` APIs.
+
+    Uses explicit timeouts, bounded retries on transient errors, structured JSON
+    validation via Pydantic, and never logs API keys or raw payloads.
+    """
+
+    def __init__(
+        self,
+        config: LLMConfig,
+        *,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self.config = config
+        self._transport = transport
+
+    def _endpoint_url(self) -> str:
+        from urllib.parse import urlparse
+
+        base = (self.config.base_url or DEFAULT_OPENAI_BASE_URL).strip().rstrip("/")
+        parsed = urlparse(base)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise RuntimeError(
+                f"Invalid OpenAI base URL '{redact_text(base)}': must use http:// or https://."
+            )
+        return f"{base}/chat/completions"
+
+    def generate_diagnosis_synthesis(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+    ) -> tuple[LLMDiagnosisSynthesis, LLMUsage]:
+        url = self._endpoint_url()
+        model = self.config.model or DEFAULT_OPENAI_MODEL
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": self.config.temperature,
+            "seed": self.config.seed,
+            "response_format": {"type": "json_object"},
+        }
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.config.api_key}",
+        }
+
+        max_attempts = 1 + self.config.max_retries
+        start = perf_counter()
+        last_error: str = "Unknown OpenAI error"
+
+        with httpx.Client(timeout=self.config.timeout_seconds, transport=self._transport) as client:
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    response = client.post(url, headers=headers, json=payload)
+                except httpx.TimeoutException:
+                    last_error = f"OpenAI request timed out after {self.config.timeout_seconds}s"
+                    if attempt < max_attempts:
+                        continue
+                    break
+                except httpx.HTTPError as exc:
+                    last_error = f"OpenAI network error: {type(exc).__name__}"
+                    if attempt < max_attempts:
+                        continue
+                    break
+
+                if response.status_code in _TRANSIENT_STATUS_CODES:
+                    last_error = f"OpenAI returned transient HTTP {response.status_code}"
+                    if attempt < max_attempts:
+                        continue
+                    break
+
+                if response.status_code in {401, 403}:
+                    raise RuntimeError(
+                        f"OpenAI authentication failed (HTTP {response.status_code}). Check OPENAI_API_KEY / LLM_API_KEY."
+                    )
+
+                if response.status_code >= 400:
+                    raise RuntimeError(f"OpenAI rejected request (HTTP {response.status_code}).")
+
+                try:
+                    body = response.json()
+                except ValueError as exc:
+                    raise RuntimeError("OpenAI returned invalid JSON envelope.") from exc
+
+                choices = body.get("choices")
+                if not isinstance(choices, list) or not choices:
+                    raise RuntimeError("OpenAI returned no choices.")
+                raw_text = str(((choices[0].get("message") or {}).get("content")) or "").strip()
+                if not raw_text:
+                    raise RuntimeError("OpenAI returned empty content.")
+
+                try:
+                    parsed_json = json.loads(_strip_code_fences(raw_text))
+                    synthesis = LLMDiagnosisSynthesis.model_validate(parsed_json)
+                except (ValueError, ValidationError) as exc:
+                    raise RuntimeError(f"OpenAI output failed schema validation: {type(exc).__name__}") from exc
+
+                usage_meta = body.get("usage") or {}
+                latency_ms = round((perf_counter() - start) * 1000.0, 2)
+                usage = LLMUsage(
+                    provider="openai",
+                    model=model,
+                    prompt_version=DIAGNOSIS_PROMPT_VERSION,
+                    deterministic_mode=False,
+                    fallback_used=False,
+                    fallback_reason=None,
+                    input_tokens=usage_meta.get("prompt_tokens"),
+                    output_tokens=usage_meta.get("completion_tokens"),
+                    total_tokens=usage_meta.get("total_tokens"),
+                    latency_ms=latency_ms,
+                    attempts=attempt,
+                    seed=self.config.seed,
+                    live_platform_accessed=False,
+                )
+                return synthesis, usage
+
+        raise RuntimeError(last_error)
+
+
 def build_default_llm_factory() -> LLMClientFactory:
-    """Create an `LLMClientFactory` pre-registered with Gemini and local Ollama adapters."""
+    """Create an `LLMClientFactory` pre-registered with Gemini, local Ollama, and OpenAI adapters."""
     factory = LLMClientFactory()
     factory.register("gemini", lambda cfg, transport: GeminiClient(cfg, transport=transport))
     factory.register("ollama", lambda cfg, transport: OllamaClient(cfg, transport=transport))
+    factory.register("openai", lambda cfg, transport: OpenAIClient(cfg, transport=transport))
     return factory
 
 
