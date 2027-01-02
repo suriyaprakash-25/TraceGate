@@ -87,7 +87,7 @@ def synthesize_speech_wav(
     *,
     llm_config: LLMConfig | None = None,
     tts_model: str | None = None,
-    voice_name: str = "Vindemiatrix",
+    voice_name: str | None = None,
     transport: httpx.BaseTransport | None = None,
 ) -> dict[str, Any]:
     """
@@ -113,14 +113,14 @@ def synthesize_speech_wav(
 
     model = (tts_model or os.getenv("LLM_TTS_MODEL") or _DEFAULT_TTS_MODEL).strip()
     url = _GEMINI_URL.format(model=model)
+    gen_cfg: dict[str, Any] = {"responseModalities": ["AUDIO"]}
+    if voice_name:
+        gen_cfg["speechConfig"] = {
+            "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}},
+        }
     payload = {
-        "contents": [{"parts": [{"text": f"Speak warmly, softly, and calmly at a relaxed pace as a soothing engineering advisor: {spoken}"}]}],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}},
-            },
-        },
+        "contents": [{"parts": [{"text": spoken}]}],
+        "generationConfig": gen_cfg,
     }
     headers = {"Content-Type": "application/json", "x-goog-api-key": cfg.api_key}
 
