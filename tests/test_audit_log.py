@@ -184,6 +184,9 @@ def test_ui_sidebar_switcher_and_activity_history_end_to_end(tmp_path: Path, mon
     assert not at.exception and not at.error
     assert any("Untouched & verified" in s.value for s in at.success)
 
+    # Guard against Streamlit auto-discovering app/ui/pages/ as an empty multipage script
+    assert not (Path(__file__).resolve().parents[1] / "app" / "ui" / "pages").exists()
+
     # Verify JSONL file on disk is valid and chained
     events = json.loads("[" + ",".join(log_file.read_text(encoding="utf-8").strip().splitlines()) + "]")
     assert len(events) >= 2

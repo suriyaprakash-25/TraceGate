@@ -44,7 +44,7 @@ from app.ui.helpers import (
     run_uploaded_bundle_investigation,
 )
 from app.ui.landing_page import build_landing_page_html
-from app.ui.pages import render_activity_log_page
+from app.ui.views import render_activity_log_page
 from app.ui.raw_alert_parser import run_raw_alert_investigation
 from app.ui.tabs import (
     render_approve_tab,
