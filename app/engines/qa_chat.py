@@ -46,7 +46,7 @@ _MAX_AUDIO_BYTES = 5 * 1024 * 1024  # 5 MB safety cap
 _MAX_HISTORY_TURNS = 6
 _MAX_SPOKEN_CHARS = 550
 _MAX_LIVE_TTS_CHARS = 320
-_MAX_OFFLINE_TTS_CHARS = 210
+_MAX_OFFLINE_TTS_CHARS = 340
 _KOKORO_INSTANCE: Any = None
 _KOKORO_LOAD_ERROR: str | None = None
 _WHISPER_INSTANCE: Any = None
@@ -143,8 +143,8 @@ def synthesize_offline_kokoro_wav(
     """
     Synthesize natural, human-sounding offline WAV audio using Kokoro-82M ONNX (`af_heart`).
 
-    Defaults to a concise 1–2 sentence summary (`max_chars=210`) for snappy ~1.5–2s
-    responses while the full detailed answer stays visible on screen. Always sanitizes
+    Defaults to a concise 3–4 sentence summary (`max_chars=340`) for fuller spoken
+    explanations while the full detailed answer stays visible on screen. Always sanitizes
     text via `build_spoken_summary()` before synthesis.
     """
     spoken = build_spoken_summary(text, max_chars=max_chars)

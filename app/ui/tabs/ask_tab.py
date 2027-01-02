@@ -179,7 +179,7 @@ def render_ask_tab(
             except Exception:  # noqa: BLE001
                 pass
             if live_voice_out:
-                st.session_state["tg_last_spoken_text"] = build_spoken_summary(reply["answer"], max_chars=210)
+                st.session_state["tg_last_spoken_text"] = build_spoken_summary(reply["answer"], max_chars=340)
                 pending_tts_answer = reply["answer"]
 
         # Slot above chat rendered after text so users read the answer immediately while audio finishes.
