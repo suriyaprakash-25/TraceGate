@@ -366,7 +366,17 @@ section[data-testid="stSidebar"] [data-testid="stExpander"] summary svg {{
   fill: var(--tg-sidebar-muted) !important;
 }}
 
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary:hover,
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary:focus,
+section[data-testid="stSidebar"] [data-testid="stExpander"] details[open] > summary,
+section[data-testid="stSidebar"] [data-testid="stExpander"] details[open] > summary:hover {{
+  background-color: var(--tg-aubergine-mid) !important;
+  color: var(--tg-sidebar-text) !important;
+}}
+
 section[data-testid="stSidebar"] .stButton > button:not([kind="primary"]),
+section[data-testid="stSidebar"] .stDownloadButton > button,
+section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button,
 section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button {{
   background-color: var(--tg-sidebar-surface) !important;
   border-color: var(--tg-sidebar-border) !important;
@@ -374,14 +384,19 @@ section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button {
 }}
 
 section[data-testid="stSidebar"] .stButton > button:not([kind="primary"]) *,
+section[data-testid="stSidebar"] .stDownloadButton > button *,
+section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button *,
 section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button * {{
   color: var(--tg-sidebar-text) !important;
 }}
 
 section[data-testid="stSidebar"] .stButton > button:not([kind="primary"]):hover,
+section[data-testid="stSidebar"] .stDownloadButton > button:hover,
+section[data-testid="stSidebar"] [data-testid="stDownloadButton"] button:hover,
 section[data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] button:hover {{
   background-color: var(--tg-aubergine-mid) !important;
   border-color: var(--tg-accent-bright) !important;
+  color: var(--tg-sidebar-text) !important;
 }}
 
 section[data-testid="stSidebar"] [data-testid="stToggle"] [data-baseweb="checkbox"] input:checked + div,
