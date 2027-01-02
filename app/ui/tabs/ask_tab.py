@@ -98,12 +98,14 @@ def render_ask_tab(
                 ):
                     queued_q = q_text
 
-        voice_q: str | None = None
-        pending_audio: tuple[bytes, str, str] | None = None
+        # Rotating widget key resets st.audio_input cleanly after transcription (no broken playback notice).
+        voice_nonce = int(st.session_state.get("tg_voice_widget_nonce", 0))
+        voice_q: str | None = st.session_state.pop("tg_pending_voice_q", None)
+        pending_audio: tuple[bytes, str] | None = None
         with st.expander("Ask by voice (microphone → Gemini transcription)"):
             audio_clip = st.audio_input(
                 "Record a question about this incident",
-                key="tg_voice_input",
+                key=f"tg_voice_input_{voice_nonce}",
                 label_visibility="collapsed",
             )
             if audio_clip is not None:
@@ -114,21 +116,21 @@ def render_ask_tab(
                     pending_audio = (
                         audio_bytes,
                         getattr(audio_clip, "type", None) or "audio/wav",
-                        clip_hash,
                     )
             if st.session_state.get("tg_last_transcript"):
                 st.caption(f"Last heard: *{st.session_state['tg_last_transcript']}*")
-            st.caption("Tip: If the recorder shows a browser playback notice after stopping, click ↻ to record again — your transcript is already sent.")
 
         if pending_audio is not None:
-            a_bytes, a_mime, _ = pending_audio
+            a_bytes, a_mime = pending_audio
             with st.spinner("Transcribing spoken question…"):
                 tx = transcribe_voice_question(a_bytes, mime_type=a_mime)
             if tx["ok"]:
-                voice_q = tx["transcript"]
-                st.session_state["tg_last_transcript"] = voice_q
-                st.success(f"Heard: *{voice_q}*")
+                st.session_state["tg_last_transcript"] = tx["transcript"]
+                st.session_state["tg_pending_voice_q"] = tx["transcript"]
+                st.session_state["tg_voice_widget_nonce"] = voice_nonce + 1
+                st.rerun()
             else:
+                st.session_state["tg_voice_widget_nonce"] = voice_nonce + 1
                 st.warning(str(tx["error"]))
 
         typed_q = st.chat_input(
@@ -179,55 +181,77 @@ def render_ask_tab(
                 safe_js_text = json.dumps(str(st.session_state["tg_last_spoken_text"]))
                 st.iframe(
                     f"""
-                    <div style="display:flex;align-items:center;gap:8px;font-family:system-ui,sans-serif;font-size:12px;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:system-ui,sans-serif;font-size:12px;">
                       <button onclick="tgSpeak()" style="background:#35213F;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">🔊 Play Reply</button>
                       <button onclick="window.speechSynthesis && window.speechSynthesis.cancel()" style="background:#E9EEF2;color:#25172D;border:1px solid #C9D2DC;border-radius:8px;padding:6px 10px;cursor:pointer;">Stop</button>
-                      <span style="color:#584462;">Browser live voice ready</span>
+                      <span id="tgVoiceLabel" style="color:#584462;">Loading female voice…</span>
                     </div>
                     <script>
                       const tgMsg = {safe_js_text};
+                      const tgMaleBlock = /(daniel|alex|fred|albert|ralph|rishi|aaron|arthur|oliver|tom|bruce|gordon|lee|malcolm|reed|david|mark|george|ryan|guy|jacob|chris|andrew|brian|eric|roger|steffan|bad news|good news|boing|bubbles|cellos|jester|junior|organ|superstar|trinoids|whisper|zarvox|wobble|bahh|bells|\\bmale\\b)/i;
+                      const tgFemaleRank = [
+                        /^samantha$/i,
+                        /samantha/i,
+                        /karen/i,
+                        /moira/i,
+                        /tessa/i,
+                        /kathy/i,
+                        /google uk english female/i,
+                        /microsoft aria/i,
+                        /microsoft zira/i,
+                        /victoria/i,
+                        /fiona/i,
+                        /veena/i,
+                        /lekha/i,
+                        /serena/i,
+                        /female|woman/i,
+                      ];
                       function tgPickFemaleVoice() {{
                         const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-                        const preferred = [
-                          /google uk english female/i,
-                          /google us english/i,
-                          /samantha/i,
-                          /karen/i,
-                          /moira/i,
-                          /tessa/i,
-                          /veena/i,
-                          /lekha/i,
-                          /microsoft aria/i,
-                          /microsoft zira/i,
-                          /victoria/i,
-                          /fiona/i,
-                          /female|woman/i,
-                        ];
-                        for (const rx of preferred) {{
-                          const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en') && rx.test(v.name));
+                        const enNonMale = voices.filter(
+                          (v) => v.lang && v.lang.toLowerCase().startsWith('en') && !tgMaleBlock.test(v.name)
+                        );
+                        for (const rx of tgFemaleRank) {{
+                          const match = enNonMale.find((v) => rx.test(v.name));
                           if (match) return match;
                         }}
-                        return voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en')) || voices[0] || null;
+                        return enNonMale[0] || null;
                       }}
                       function tgSpeak() {{
                         if (!('speechSynthesis' in window)) return;
                         window.speechSynthesis.cancel();
                         const u = new SpeechSynthesisUtterance(tgMsg);
                         const chosen = tgPickFemaleVoice();
-                        if (chosen) u.voice = chosen;
-                        u.lang = (chosen && chosen.lang) || 'en-US';
+                        const lbl = document.getElementById('tgVoiceLabel');
+                        if (chosen) {{
+                          u.voice = chosen;
+                          u.lang = chosen.lang || 'en-US';
+                          if (lbl) lbl.textContent = 'Voice: ' + chosen.name + ' (' + chosen.lang + ')';
+                        }} else {{
+                          u.lang = 'en-US';
+                          if (lbl) lbl.textContent = 'Voice: no female English voice installed';
+                          return;
+                        }}
                         u.rate = 1.02;
-                        u.pitch = 1.04;
+                        u.pitch = 1.05;
                         window.speechSynthesis.speak(u);
                       }}
-                      if ('speechSynthesis' in window && window.speechSynthesis.getVoices().length === 0) {{
-                        window.speechSynthesis.onvoiceschanged = () => tgSpeak();
-                      }} else {{
-                        tgSpeak();
+                      let tgSpokenOnce = false;
+                      function tgTryAutoSpeak() {{
+                        if (tgSpokenOnce) return;
+                        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+                        if (vs.length > 0) {{
+                          tgSpokenOnce = true;
+                          tgSpeak();
+                        }}
+                      }}
+                      if ('speechSynthesis' in window) {{
+                        tgTryAutoSpeak();
+                        window.speechSynthesis.onvoiceschanged = tgTryAutoSpeak;
                       }}
                     </script>
                     """,
-                    height=42,
+                    height=44,
                 )
                 if tts_note:
                     st.caption(tts_note)
