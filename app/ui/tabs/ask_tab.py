@@ -56,16 +56,16 @@ def render_ask_tab(
             st.rerun()
 
         live_voice_out = st.toggle(
-            "Live Voice Mode — speak replies aloud",
+            "Live Voice Mode — speak replies aloud (Leda)",
             value=False,
             key="tg_live_voice_out",
-            help="Browser instant voice speaks immediately (0 ms). Optional Gemini neural TTS falls back cleanly on timeout.",
+            help="Uses Gemini neural TTS voice 'Leda' when live LLM mode is active.",
         )
-        voice_engine = "Browser instant voice (0 ms)"
+        voice_engine = "Gemini neural TTS — Leda"
         if live_voice_out:
             voice_engine = st.radio(
                 "Voice engine",
-                options=["Browser instant voice (0 ms)", "Gemini neural TTS (6s cap, auto-fallback)"],
+                options=["Gemini neural TTS — Leda", "Browser fallback (manual play)"],
                 index=0,
                 horizontal=True,
                 label_visibility="collapsed",
@@ -151,25 +151,25 @@ def render_ask_tab(
             )
             history.append({"role": "assistant", **reply})
 
-            # Optional spoken voice output (instant browser voice default, or Gemini neural TTS with 6s fallback)
+            # Optional spoken voice output (Gemini neural TTS 'Leda' default)
             if live_voice_out:
                 spoken_txt = build_spoken_summary(reply["answer"])
                 st.session_state["tg_last_spoken_text"] = spoken_txt
                 if voice_engine.startswith("Gemini") and not deterministic_mode:
-                    with st.spinner("Generating Gemini voice reply…"):
-                        tts = synthesize_speech_wav(reply["answer"])
+                    with st.spinner("Generating Leda voice reply…"):
+                        tts = synthesize_speech_wav(reply["answer"], voice_name="Leda")
                     if tts["ok"]:
                         st.session_state["tg_last_tts_bytes"] = tts["wav_bytes"]
-                        st.session_state["tg_last_tts_note"] = f"Spoken via Gemini TTS (`{tts['model']}`)"
+                        st.session_state["tg_last_tts_note"] = f"Spoken via Gemini TTS — **Leda** (`{tts['model']}`)"
                     else:
                         st.session_state["tg_last_tts_bytes"] = None
                         st.session_state["tg_last_tts_note"] = str(tts["error"])
                 elif voice_engine.startswith("Gemini") and deterministic_mode:
                     st.session_state["tg_last_tts_bytes"] = None
-                    st.session_state["tg_last_tts_note"] = "Offline rules mode — using instant browser voice."
+                    st.session_state["tg_last_tts_note"] = "Offline rules mode — switch to live Gemini mode to speak with **Leda**."
                 else:
                     st.session_state["tg_last_tts_bytes"] = None
-                    st.session_state["tg_last_tts_note"] = "Instant browser voice (0 ms)."
+                    st.session_state["tg_last_tts_note"] = "Browser fallback ready (click Play Reply)."
 
         if live_voice_out and st.session_state.get("tg_last_spoken_text"):
             tts_bytes = st.session_state.get("tg_last_tts_bytes")
@@ -178,13 +178,14 @@ def render_ask_tab(
                 st.audio(tts_bytes, format="audio/wav", autoplay=True)
                 st.caption(tts_note)
             else:
+                if tts_note:
+                    st.caption(tts_note)
                 safe_js_text = json.dumps(str(st.session_state["tg_last_spoken_text"]))
                 st.iframe(
                     f"""
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:system-ui,sans-serif;font-size:12px;">
-                      <button onclick="tgSpeak()" style="background:#35213F;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">🔊 Play Reply</button>
+                      <button onclick="tgSpeak()" style="background:#35213F;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">🔊 Play Reply (browser fallback)</button>
                       <button onclick="window.speechSynthesis && window.speechSynthesis.cancel()" style="background:#E9EEF2;color:#25172D;border:1px solid #C9D2DC;border-radius:8px;padding:6px 10px;cursor:pointer;">Stop</button>
-                      <span style="color:#584462;">No custom voice selected (using neutral default)</span>
                     </div>
                     <script>
                       const tgMsg = {safe_js_text};
@@ -199,8 +200,6 @@ def render_ask_tab(
                     """,
                     height=44,
                 )
-                if tts_note:
-                    st.caption(tts_note)
 
         chat_box = st.container(height=420, border=True)
         with chat_box:

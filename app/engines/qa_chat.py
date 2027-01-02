@@ -87,7 +87,7 @@ def synthesize_speech_wav(
     *,
     llm_config: LLMConfig | None = None,
     tts_model: str | None = None,
-    voice_name: str | None = None,
+    voice_name: str = "Leda",
     transport: httpx.BaseTransport | None = None,
 ) -> dict[str, Any]:
     """
@@ -125,32 +125,34 @@ def synthesize_speech_wav(
     headers = {"Content-Type": "application/json", "x-goog-api-key": cfg.api_key}
 
     try:
-        with httpx.Client(timeout=min(6.0, max(2.0, cfg.timeout_seconds)), transport=transport) as client:
+        with httpx.Client(timeout=min(30.0, max(20.0, cfg.timeout_seconds)), transport=transport) as client:
             resp = client.post(url, json=payload, headers=headers)
         if resp.status_code != 200:
             return {
                 "ok": False,
                 "wav_bytes": b"",
                 "spoken_text": spoken,
-                "error": f"Gemini TTS unavailable (HTTP {resp.status_code}) — using browser voice.",
+                "error": f"Gemini TTS ({voice_name}) unavailable (HTTP {resp.status_code}).",
                 "model": model,
+                "voice_name": voice_name,
             }
         data = resp.json()
         parts = data["candidates"][0]["content"]["parts"]
         inline = next((p.get("inlineData") or p.get("inline_data") for p in parts if isinstance(p, dict) and (p.get("inlineData") or p.get("inline_data"))), None)
         if not inline or not inline.get("data"):
-            return {"ok": False, "wav_bytes": b"", "spoken_text": spoken, "error": "No audio returned by TTS.", "model": model}
+            return {"ok": False, "wav_bytes": b"", "spoken_text": spoken, "error": "No audio returned by TTS.", "model": model, "voice_name": voice_name}
         raw_audio = base64.b64decode(inline["data"])
         mime = str(inline.get("mimeType") or inline.get("mime_type") or "audio/pcm").lower()
         wav_bytes = raw_audio if mime.startswith("audio/wav") or raw_audio[:4] == b"RIFF" else _pcm16_to_wav(raw_audio)
-        return {"ok": True, "wav_bytes": wav_bytes, "spoken_text": spoken, "error": None, "model": model}
+        return {"ok": True, "wav_bytes": wav_bytes, "spoken_text": spoken, "error": None, "model": model, "voice_name": voice_name}
     except Exception as exc:  # noqa: BLE001 - safe fallback boundary
         return {
             "ok": False,
             "wav_bytes": b"",
             "spoken_text": spoken,
-            "error": f"TTS error ({type(exc).__name__}) — using browser voice.",
+            "error": f"Gemini TTS ({voice_name}) error ({type(exc).__name__}).",
             "model": model,
+            "voice_name": voice_name,
         }
 
 
