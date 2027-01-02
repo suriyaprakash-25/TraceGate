@@ -87,7 +87,7 @@ def synthesize_speech_wav(
     *,
     llm_config: LLMConfig | None = None,
     tts_model: str | None = None,
-    voice_name: str = "Kore",
+    voice_name: str = "Vindemiatrix",
     transport: httpx.BaseTransport | None = None,
 ) -> dict[str, Any]:
     """
@@ -114,7 +114,7 @@ def synthesize_speech_wav(
     model = (tts_model or os.getenv("LLM_TTS_MODEL") or _DEFAULT_TTS_MODEL).strip()
     url = _GEMINI_URL.format(model=model)
     payload = {
-        "contents": [{"parts": [{"text": f"Speak clearly, calmly, and concisely as an engineering advisor: {spoken}"}]}],
+        "contents": [{"parts": [{"text": f"Speak warmly, softly, and calmly at a relaxed pace as a soothing engineering advisor: {spoken}"}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {

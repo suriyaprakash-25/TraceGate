@@ -184,38 +184,66 @@ def render_ask_tab(
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:system-ui,sans-serif;font-size:12px;">
                       <button onclick="tgSpeak()" style="background:#35213F;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;">🔊 Play Reply</button>
                       <button onclick="window.speechSynthesis && window.speechSynthesis.cancel()" style="background:#E9EEF2;color:#25172D;border:1px solid #C9D2DC;border-radius:8px;padding:6px 10px;cursor:pointer;">Stop</button>
-                      <span id="tgVoiceLabel" style="color:#584462;">Loading female voice…</span>
+                      <select id="tgVoicePick" onchange="tgOnVoiceChange()" title="Choose a soothing female voice" style="background:#FAF8FC;color:#25172D;border:1px solid #C9D2DC;border-radius:8px;padding:5px 8px;font-size:12px;cursor:pointer;"></select>
+                      <span id="tgVoiceLabel" style="color:#584462;">Loading soothing voice…</span>
                     </div>
                     <script>
                       const tgMsg = {safe_js_text};
-                      const tgMaleBlock = /(daniel|alex|fred|albert|ralph|rishi|aaron|arthur|oliver|tom|bruce|gordon|lee|malcolm|reed|david|mark|george|ryan|guy|jacob|chris|andrew|brian|eric|roger|steffan|bad news|good news|boing|bubbles|cellos|jester|junior|organ|superstar|trinoids|whisper|zarvox|wobble|bahh|bells|\\bmale\\b)/i;
-                      const tgFemaleRank = [
-                        /^samantha$/i,
-                        /samantha/i,
-                        /karen/i,
-                        /moira/i,
-                        /tessa/i,
-                        /kathy/i,
+                      const tgStoreKey = 'tg_soothing_voice';
+                      const tgMaleBlock = /(daniel|alex|fred|albert|ralph|rishi|aaron|arthur|oliver|tom|bruce|gordon|lee|malcolm|reed|david|mark|george|ryan|guy|jacob|chris|andrew|brian|eric|roger|steffan|eddy|grandpa|rocko|evan|nathan|matthew|james|paul|peter|thomas|aman|bad news|good news|boing|bubbles|cellos|jester|junior|organ|superstar|trinoids|whisper|zarvox|wobble|bahh|bells|\\bmale\\b)/i;
+                      const tgSoothingRank = [
                         /google uk english female/i,
-                        /microsoft aria/i,
-                        /microsoft zira/i,
-                        /victoria/i,
+                        /moira/i,
+                        /karen/i,
+                        /tessa/i,
+                        /serena/i,
                         /fiona/i,
+                        /microsoft aria/i,
                         /veena/i,
                         /lekha/i,
-                        /serena/i,
+                        /kathy/i,
+                        /victoria/i,
+                        /microsoft zira/i,
+                        /samantha/i,
                         /female|woman/i,
                       ];
-                      function tgPickFemaleVoice() {{
+                      function tgRankScore(v) {{
+                        const idx = tgSoothingRank.findIndex((rx) => rx.test(v.name));
+                        return idx === -1 ? tgSoothingRank.length : idx;
+                      }}
+                      function tgGetFemaleVoices() {{
                         const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-                        const enNonMale = voices.filter(
-                          (v) => v.lang && v.lang.toLowerCase().startsWith('en') && !tgMaleBlock.test(v.name)
-                        );
-                        for (const rx of tgFemaleRank) {{
-                          const match = enNonMale.find((v) => rx.test(v.name));
-                          if (match) return match;
+                        return voices
+                          .filter((v) => v.lang && v.lang.toLowerCase().startsWith('en') && !tgMaleBlock.test(v.name))
+                          .sort((a, b) => tgRankScore(a) - tgRankScore(b));
+                      }}
+                      function tgPopulateSelect(list, selectedName) {{
+                        const sel = document.getElementById('tgVoicePick');
+                        if (!sel) return;
+                        sel.innerHTML = '';
+                        for (const v of list) {{
+                          const opt = document.createElement('option');
+                          opt.value = v.name;
+                          opt.textContent = v.name + ' (' + v.lang + ')';
+                          if (v.name === selectedName) opt.selected = true;
+                          sel.appendChild(opt);
                         }}
-                        return enNonMale[0] || null;
+                      }}
+                      function tgPickFemaleVoice() {{
+                        const list = tgGetFemaleVoices();
+                        if (!list.length) return null;
+                        let saved = '';
+                        try {{ saved = window.localStorage.getItem(tgStoreKey) || ''; }} catch (_) {{}}
+                        const chosen = list.find((v) => v.name === saved) || list[0];
+                        tgPopulateSelect(list, chosen.name);
+                        return chosen;
+                      }}
+                      function tgOnVoiceChange() {{
+                        const sel = document.getElementById('tgVoicePick');
+                        if (sel && sel.value) {{
+                          try {{ window.localStorage.setItem(tgStoreKey, sel.value); }} catch (_) {{}}
+                        }}
+                        tgSpeak();
                       }}
                       function tgSpeak() {{
                         if (!('speechSynthesis' in window)) return;
@@ -226,14 +254,14 @@ def render_ask_tab(
                         if (chosen) {{
                           u.voice = chosen;
                           u.lang = chosen.lang || 'en-US';
-                          if (lbl) lbl.textContent = 'Voice: ' + chosen.name + ' (' + chosen.lang + ')';
+                          if (lbl) lbl.textContent = 'Soothing pace · ' + chosen.name;
                         }} else {{
                           u.lang = 'en-US';
-                          if (lbl) lbl.textContent = 'Voice: no female English voice installed';
+                          if (lbl) lbl.textContent = 'No female English voice installed';
                           return;
                         }}
-                        u.rate = 1.02;
-                        u.pitch = 1.05;
+                        u.rate = 0.93;
+                        u.pitch = 0.98;
                         window.speechSynthesis.speak(u);
                       }}
                       let tgSpokenOnce = false;
@@ -251,7 +279,7 @@ def render_ask_tab(
                       }}
                     </script>
                     """,
-                    height=44,
+                    height=46,
                 )
                 if tts_note:
                     st.caption(tts_note)
